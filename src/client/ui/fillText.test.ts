@@ -1,25 +1,50 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '../../content/index.ts';
+import { itemEffects } from '../../content/items/index.ts';
+import { rules } from '../../content/match/rules.ts';
+import type { Description } from './describe.ts';
+import { describeAbility, describeEffect, describeItem, describeOath, describeSigil } from './describe.ts';
 import { fillText } from './fillText.ts';
 import { text } from './text.ts';
 
-describe('ability texts', () => {
+function expectReadable({ name, body, use = '', lines = [] }: Description): void {
+  expect(name).not.toBe('');
+  expect([name, body, use, ...lines].join(' ')).not.toMatch(/[{}]|NaN|undefined/);
+}
+
+describe('texts', () => {
   const champions = content.units.filter(({ kind }) => kind === 'champion');
 
   it('exist for every champion ability and only use real values', () => {
     for (const champion of champions) {
       const passive = text.passives[champion.passive!.id];
-      expect(fillText(passive.body, champion.passive!.values, 1)).not.toMatch(/[{}]|NaN|undefined/);
-      for (const ability of Object.values(champion.abilities)) {
-        const entry = text.abilities[ability.id];
-        expect(entry, ability.id).toBeDefined();
-        const filled = fillText(entry.body, ability.values, 1);
-        expect(filled).not.toMatch(/[{}]|NaN|undefined/);
-      }
+      expectReadable({ name: passive.name, body: fillText(passive.body, champion.passive!.values) });
+      for (const ability of Object.values(champion.abilities)) expectReadable(describeAbility(ability, 1));
     }
   });
 
-  it('shows shares as percent and picks the rank', () => {
-    expect(fillText('{damage} and {slow}', { damage: [10, 20], slow: [0.35] }, 2)).toBe('20 and 35%');
+  it('exist for everything a match hands out', () => {
+    for (const item of content.items) expectReadable(describeItem(item));
+    for (const talisman of content.talismans) expectReadable(describeAbility(talisman, 1));
+    for (const { def } of content.common) expectReadable(describeAbility(def, 1));
+    for (const { id } of content.oaths) expectReadable(describeOath(id));
+    for (const id of rules.colossus.sigils) expectReadable(describeSigil(id, 2));
+    for (const { id, badge } of [...content.effects, ...itemEffects]) {
+      if (badge) expect(describeEffect(id, 2).body, id).not.toBe('');
+    }
+    for (const camp of Object.keys(rules.camps)) expect(text.camps[camp]).toBeDefined();
+  });
+
+  it('every item with an effect or a key says what it does', () => {
+    for (const item of content.items) {
+      const { body, use } = describeItem(item);
+      if (item.effect) expect(body, item.id).not.toBe('');
+      if (item.active) expect(use, item.id).toBeTruthy();
+    }
+  });
+
+  it('shows shares as percent, what is missing to the whole, and picks the rank', () => {
+    const values = { damage: [10, 20], slow: [0.35], taken: 0.7 };
+    expect(fillText('{damage} and {slow%} and {taken!}', values, 2)).toBe('20 and 35% and 30%');
   });
 });

@@ -20,3 +20,10 @@ export const portraits = collect('portrait');
 export const icons = Object.fromEntries(
   Object.entries(collect('icon')).map(([name, url]) => [name.replace('_', '.'), url]),
 );
+
+const itemPictures = collect('item');
+/** By item id. The satchel keeps its picture while it grows. */
+export const itemPicture = (id: string): string | undefined => itemPictures[id.replace(/_[23]$/, '')];
+export const lanternPicture = itemPictures.lantern_charge;
+/** By id of the Oath. */
+export const oathPictures = collect('oath');
