@@ -148,6 +148,7 @@ export class Bars {
         if (layer !== (actor.id === player ? 2 : champion ? 1 : 0)) continue;
         if (!actor.model.root.visible || (view.flags & FLAG.alive) === 0 || i >= CAPACITY) continue;
         const small = def.radius < 0.6;
+        const giant = def.radius > 1.8 && def.kind !== 'structure';
         const pool = Math.max(1, view.maxHealth);
         const total = Math.max(1, (view.health + view.shield) / pool);
         this.anchor.setXYZW(
@@ -155,7 +156,7 @@ export class Bars {
           view.x,
           def.height + 0.35 + view.lift + actor.floor,
           -view.y,
-          champion ? 104 + BADGE : small ? 48 : 76,
+          champion ? 104 + BADGE : small ? 48 : giant ? 170 : 76,
         );
         this.values.setXYZW(
           i,
@@ -167,7 +168,7 @@ export class Bars {
         this.extra.setXYZW(
           i,
           pool * total,
-          champion ? 17 : small ? 8 : 11,
+          champion ? 17 : small ? 8 : giant ? 14 : 11,
           view.maxMana > 0 ? 1 : 0,
           champion ? Math.min(LEVELS, view.level) : 0,
         );

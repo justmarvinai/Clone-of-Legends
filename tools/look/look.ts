@@ -5,6 +5,7 @@
 import { SnapshotBuffer, TICK_MS } from '../../src/client/game/snapshots.ts';
 import { Picture } from '../../src/client/render/picture.ts';
 import type { QualityLevel } from '../../src/client/render/quality.ts';
+import { content } from '../../src/content/index.ts';
 import { effectDamage } from '../../src/sim/abilities/blocks.ts';
 import type { Unit } from '../../src/sim/core/unit.ts';
 import { createBarrier } from '../../src/sim/systems/barriers.ts';
@@ -83,7 +84,12 @@ function show(visual: string, seconds: number): void {
   const { x, y } = player;
   const radius = number('radius', 3);
   const all = /^item\.(umbrella|kettle|embers)|^talisman\.(cinder|waygate)|smoke/;
-  if (visual === 'fall') {
+  if (content.units.some(({ id, kind }) => id === visual && kind === 'monster')) {
+    // A monster that is angry at the player, who can take a beating.
+    const beast = world.spawn({ def: visual, team: 2, x: x + 4.5, y, facing: Math.PI });
+    player.health = player.stats.health;
+    effectDamage(world, player, beast, { amount: 1, type: 'true', visual: 'item.tally' });
+  } else if (visual === 'fall') {
     // Brings down the closest standing structure.
     const gap = (unit: Unit) => Math.hypot(unit.x - x, unit.y - y);
     const standing = world.units.filter(({ def, alive }) => def.kind === 'structure' && alive);
@@ -102,9 +108,9 @@ function show(visual: string, seconds: number): void {
 }
 
 /**
- * One order of the command line: `x,y[,zoom]`, `hero[,zoom]` or `fight[,zoom]`. In front of it may stand
+ * One order of the command line: `x,y[,zoom]`, `hero[,zoom]`, `fight[,zoom]` or the id of a unit like `colossus`. In front of it may stand
  * `+30` to let the match run on, or `fx item.umbrella 0.3` to see an effect at that age. `fx fall 0.8` brings
- * down the structure next to the player.
+ * down the structure next to the player, `fx eclipse 3` calls a monster that attacks the player.
  */
 function visit(order: string): string {
   const words = order.split(' ');
@@ -119,7 +125,7 @@ function visit(order: string): string {
       ? player
       : parts[0] === 'fight'
         ? heroes.reduce((best, next) => (crowd(next) > crowd(best) ? next : best))
-        : null;
+        : world.units.find(({ def, alive }) => alive && def.id === parts[0]);
   const [x, y] = middle ? [middle.x, middle.y] : [Number(parts[0]), Number(parts[1])];
   const report = shoot(x, y, Number(parts[middle ? 1 : 2] ?? 32));
   const { size } = picture.actors.actors;
