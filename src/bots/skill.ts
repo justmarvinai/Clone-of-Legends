@@ -19,6 +19,6 @@ export const STEADY: Skill = {
   aimError: 0.09,
   lead: 0.75,
   pause: 0.5,
-  lastHits: 0.75,
+  lastHits: 0.85,
   nerve: 0.5,
 };

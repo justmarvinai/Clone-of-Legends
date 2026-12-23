@@ -1,6 +1,7 @@
 /** Life in a lane: stand behind the own wave, take last hits, poke, push. */
 import type { Unit } from '../sim/core/unit.ts';
 import type { World } from '../sim/core/world.ts';
+import { attackInterval } from '../sim/systems/combat.ts';
 import type { Bot } from './bot.ts';
 import { closestTo, isEscorted, judge, towerOver } from './fight.ts';
 import { attackDamage } from './strength.ts';
@@ -9,6 +10,8 @@ import { attackDamage } from './strength.ts';
 const LANE_WIDTH = 12;
 /** Distance to an enemy minion at which it is somebody's business. */
 const WORK_RANGE = 11;
+/** Minions hit in turns: only this share of the expected harm is certain. A blow too early is a blow lost. */
+const SURE = 0.5;
 
 export interface Front {
   /** Furthest own minion and closest enemy minion along the lane. */
@@ -82,7 +85,9 @@ interface Work {
 /** The minion that falls to one more attack, or the one that soon will. */
 function pickMinion(world: World, bot: Bot, foes: readonly Unit[], push: boolean): Work | null {
   const { unit } = bot;
-  const flight = unit.def.attack!.projectileSpeed;
+  const { projectileSpeed: flight, windup } = unit.def.attack!;
+  // From the decision to the blow, with half a look of the bot in between.
+  const swing = windup * attackInterval(unit) + 0.07;
   const incoming = pressure(bot);
   const ready = Math.max(0, unit.attackReadyAt - world.time);
   let best: Work | null = null;
@@ -99,9 +104,9 @@ function pickMinion(world: World, bot: Bot, foes: readonly Unit[], push: boolean
     const harm = attackDamage(unit, foe);
     const walk =
       Math.max(0, gap - unit.stats.range - unit.def.radius - foe.def.radius) / unit.stats.moveSpeed;
-    const delay = 0.28 + Math.max(walk, ready) + (flight > 0 ? gap / flight : 0);
+    const delay = swing + Math.max(walk, ready) + (flight > 0 ? gap / flight : 0);
     const loss = incoming.get(foe.id) ?? 0;
-    const left = foe.health - loss * delay;
+    const left = foe.health - loss * delay * SURE;
     // Nobody gets all of them. Which ones are missed is decided per minion, not per look.
     const wanted = ((foe.id * 7919) % 100) / 100 <= bot.skill.lastHits;
     const worth = foe.def.worth?.gold ?? 0;

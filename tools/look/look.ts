@@ -9,6 +9,7 @@ import { content } from '../../src/content/index.ts';
 import { effectDamage } from '../../src/sim/abilities/blocks.ts';
 import type { Unit } from '../../src/sim/core/unit.ts';
 import { createBarrier } from '../../src/sim/systems/barriers.ts';
+import { killUnit } from '../../src/sim/systems/death.ts';
 import { createZone } from '../../src/sim/systems/zones.ts';
 import { SimHost } from '../../src/worker/host.ts';
 
@@ -95,7 +96,7 @@ function show(visual: string, seconds: number): void {
     const gap = (unit: Unit) => Math.hypot(unit.x - x, unit.y - y);
     const standing = world.units.filter(({ def, alive }) => def.kind === 'structure' && alive);
     const target = standing.reduce((best, next) => (gap(next) < gap(best) ? next : best));
-    effectDamage(world, player, target, { amount: 1e6, type: 'true', visual: 'item.tally' });
+    killUnit(world, target, player);
   } else if (visual === 'item.screen') {
     const place = { x: x + 1.3, y, dirX: 1, dirY: 0, width: 3.8 };
     createBarrier(world, player, { visual, ...place, duration: 3, screen: true });
