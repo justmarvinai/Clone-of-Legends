@@ -1,6 +1,10 @@
+import { endTemporaryEffects } from '../core/effects.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
+import { monsterFell } from './camps.ts';
+import { giveGold, respawnTime, rewardMinion, rewardTakedown } from './economy.ts';
 import { clearActions } from './orders.ts';
+import { fall, relight } from './structures.ts';
 
 export function killUnit(world: World, unit: Unit, killer: Unit): void {
   if (!unit.alive) return;
@@ -11,9 +15,41 @@ export function killUnit(world: World, unit: Unit, killer: Unit): void {
   unit.shields.length = 0;
   unit.motion = null;
   unit.lift = 0;
+  unit.stealthUntil = 0;
   unit.respawnAt = unit.def.respawn === undefined ? Infinity : world.time + unit.def.respawn;
   world.emit({ type: 'death', unit: unit.id, killer: killer.id, x: unit.x, y: unit.y });
-  killer.def.passive?.onTakedown?.(world, killer, unit);
+  for (const effect of killer.effects.slice()) effect.def.onKill?.(world, killer, unit, effect);
+  if (world.match) settle(world, unit, killer);
+  endTemporaryEffects(world, unit);
+}
+
+/** What the fall of a unit means for the match. */
+function settle(world: World, unit: Unit, killer: Unit): void {
+  const match = world.match!;
+  const { rules } = match;
+  switch (unit.def.kind) {
+    case 'champion':
+      if (!unit.hero) return;
+      unit.respawnAt = world.time + respawnTime(rules, unit.level, world.time);
+      if (unit.team !== 2) match.teams[unit.team === 0 ? 1 : 0].kills++;
+      rewardTakedown(world, rules, unit, killer);
+      return;
+    case 'minion':
+      rewardMinion(world, rules, unit, killer);
+      return;
+    case 'monster':
+      rewardMinion(world, rules, unit, killer);
+      monsterFell(world, match, unit, killer);
+      return;
+    case 'structure':
+      fall(world, match, unit, killer);
+      return;
+    case 'ward':
+      if (!killer.hero || unit.def.detects) return;
+      killer.hero.lanternsBroken++;
+      giveGold(world, killer, rules.lantern.gold, unit);
+      return;
+  }
 }
 
 export function reviveUnit(world: World, unit: Unit): void {
@@ -29,4 +65,5 @@ export function reviveUnit(world: World, unit: Unit): void {
   unit.lastDamagedAt = -1e9;
   unit.memory = {};
   world.emit({ type: 'spawn', unit: unit.id });
+  if (world.match && unit.def.kind === 'structure') relight(world, world.match, unit);
 }

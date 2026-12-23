@@ -1,7 +1,8 @@
 import { abilityDamage, burst, enemiesInCircle } from '../../../sim/abilities/blocks.ts';
-import type { PassiveDef } from '../../../sim/core/defs.ts';
+import type { EffectDef } from '../../../sim/core/effects.ts';
 import { setMod, type Unit } from '../../../sim/core/unit.ts';
-import { MAX_LEVEL, type World } from '../../../sim/core/world.ts';
+import type { World } from '../../../sim/core/world.ts';
+import { MAX_LEVEL } from '../../../sim/systems/levels.ts';
 import { applyStatus } from '../../../sim/systems/status.ts';
 
 /** `Unit.stance` of Brannoch. */
@@ -18,7 +19,7 @@ const values = {
 };
 
 /** Every third ability that hits somebody rings the bell. At level 16 (Apex) the ring slows. */
-export const toll: PassiveDef = {
+export const toll: EffectDef = {
   id: 'brannoch.toll',
   values,
   onTick(world, unit) {
@@ -62,6 +63,7 @@ export function countToll(world: World, unit: Unit): void {
       amount,
       type: 'magic',
       visual: 'brannoch.toll',
+      area: true,
       dirX: (target.x - unit.x) / gap,
       dirY: (target.y - unit.y) / gap,
     });

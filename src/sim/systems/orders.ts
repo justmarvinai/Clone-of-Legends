@@ -1,8 +1,12 @@
 import type { Command } from '../core/commands.ts';
+import { LARGEST } from '../core/neighbours.ts';
 import { isEnemy, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
-import { requestCast } from './casting.ts';
+import { interruptCast, requestCast } from './casting.ts';
+import { applyHeroCommand } from './heroes.ts';
 import { canSee } from './vision.ts';
+
+const around: Unit[] = [];
 
 export function clearActions(unit: Unit): void {
   unit.order = 'idle';
@@ -24,9 +28,12 @@ export function cancelAttack(world: World, unit: Unit): void {
 }
 
 export function applyCommand(world: World, unit: Unit, command: Command): void {
+  if (unit.hero && applyHeroCommand(world, unit, unit.hero, command)) return;
   if (!unit.alive) return;
+  // A channel ends as soon as the unit wants to do anything else.
+  if (unit.cast?.ability.def.channel) interruptCast(world, unit);
   if (command.type === 'cast') {
-    requestCast(world, unit, command.slot, command.x, command.y);
+    requestCast(world, unit, command.slot, command.x, command.y, command.target ?? 0);
     return;
   }
   // Orders given during a cast wait for its end. The latest one wins.
@@ -43,14 +50,17 @@ export function applyCommand(world: World, unit: Unit, command: Command): void {
       break;
     case 'attack': {
       const target = world.unit(command.target);
-      if (!target?.alive || !isEnemy(unit, target) || !canSee(world, unit.team, target)) return;
+      if (!target?.alive || target.guarded || !isEnemy(unit, target) || !canSee(world, unit.team, target))
+        return;
       if (unit.target !== target.id) cancelAttack(world, unit);
+      unit.championsOnly = false;
       unit.order = 'attack';
       unit.target = target.id;
       unit.repathAt = 0;
       break;
     }
     case 'attackMove': {
+      unit.championsOnly = command.champions === true;
       const target = pickTarget(world, unit, command.x, command.y);
       // Repeated clicks must not restart a running wind-up on the same target.
       if (!target || target.id !== unit.target) cancelAttack(world, unit);
@@ -84,6 +94,8 @@ function setGoal(unit: Unit, x: number, y: number): void {
 const NOTICE = 3;
 /** Clicking this close to an enemy means that enemy. */
 const CLICK_RADIUS = 2;
+/** Resting monsters are left alone unless the click was this close to them. */
+const DISTURB_RADIUS = 5;
 
 /**
  * Attack-move target: the enemy at the click when there is one, otherwise the closest enemy.
@@ -93,15 +105,20 @@ export function pickTarget(world: World, unit: Unit, clickX?: number, clickY?: n
   const reach = unit.stats.range + unit.def.radius + NOTICE;
   let best: Unit | null = null;
   let bestScore = Infinity;
-  for (const other of world.units) {
-    if (!other.alive || !isEnemy(unit, other)) continue;
+  for (const other of world.neighbours.near(unit.x, unit.y, reach + LARGEST, around)) {
+    if (other.guarded || !isEnemy(unit, other)) continue;
+    if (unit.championsOnly && other.def.kind !== 'champion') continue;
     const near = Math.hypot(other.x - unit.x, other.y - unit.y);
     if (near > reach + other.def.radius || !canSee(world, unit.team, other)) continue;
     let score = near;
+    let fromClick = Infinity;
     if (clickX !== undefined && clickY !== undefined) {
-      const fromClick = Math.hypot(other.x - clickX, other.y - clickY);
-      if (fromClick <= CLICK_RADIUS + other.def.radius) score = fromClick - 1000;
+      fromClick = Math.hypot(other.x - clickX, other.y - clickY) - other.def.radius;
+      if (fromClick <= CLICK_RADIUS) score = fromClick - 1000;
     }
+    if (other.def.kind === 'ward' && fromClick > CLICK_RADIUS) continue;
+    if (other.def.kind === 'monster' && other.team === 2 && !other.memory.awake && fromClick > DISTURB_RADIUS)
+      continue;
     if (score < bestScore) {
       bestScore = score;
       best = other;

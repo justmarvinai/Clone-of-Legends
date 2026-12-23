@@ -6,8 +6,11 @@ export const DUSK = 1;
 export const NEUTRAL = 2;
 export type TeamId = 0 | 1 | 2;
 
-export const SLOTS = ['Q', 'W', 'E', 'R', 'D', 'F'] as const;
+/** Abilities, two Talismans, six item slots, the Lantern and the way home. */
+export const SLOTS = ['Q', 'W', 'E', 'R', 'D', 'F', '1', '2', '3', '4', '5', '6', 'L', 'B'] as const;
 export type Slot = (typeof SLOTS)[number];
+/** Slots of the six items, in order. */
+export const ITEM_KEYS = ['1', '2', '3', '4', '5', '6'] as const;
 
 /** Seconds a unit needs for a half turn. */
 export const HALF_TURN_TIME = 0.08;
@@ -19,4 +22,4 @@ export const COOLDOWN_BUFFER = 0.2;
 export const THINK_RATE = 8;
 
 /** How far units see, by kind. */
-export const SIGHT = { champion: 13, minion: 9, structure: 12, monster: 7, training: 0 } as const;
+export const SIGHT = { champion: 13, minion: 9, structure: 12, monster: 9, ward: 9, training: 0 } as const;

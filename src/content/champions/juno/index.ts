@@ -1,4 +1,4 @@
-import type { UnitDef } from '../../../sim/core/defs.ts';
+import { emptyStats, type UnitDef } from '../../../sim/core/defs.ts';
 import { blink } from '../../talismans/blink.ts';
 import { canonize, censer, recoil, ricochet } from './abilities.ts';
 import { vigil } from './vigil.ts';
@@ -10,23 +10,17 @@ export const juno: UnitDef = {
   radius: 0.75,
   height: 2.7,
   base: {
+    ...emptyStats(),
     health: 610,
     healthRegen: 0.9,
     mana: 320,
     manaRegen: 1.8,
     attack: 60,
-    power: 0,
     armor: 24,
     resist: 30,
     attackSpeed: 0.7,
-    crit: 0,
-    haste: 0,
-    pierce: 0,
-    piercePercent: 0,
-    lifesteal: 0,
     range: 7.6,
     moveSpeed: 5.5,
-    tenacity: 0,
   },
   growth: {
     health: 96,

@@ -1,9 +1,9 @@
 /** Small helpers for simulation tests. */
 
 import { TICK_RATE } from './core/constants.ts';
-import type { Content, MapDef, MapSpawn, UnitDef } from './core/defs.ts';
-import { emptyStats } from './core/defs.ts';
+import { type Content, emptyStats, type UnitDef } from './core/defs.ts';
 import type { SimEvent } from './core/events.ts';
+import type { MapDef, MapSpawn } from './core/mapdef.ts';
 import { World } from './core/world.ts';
 
 export const field: MapDef = {
@@ -34,8 +34,19 @@ export const target: UnitDef = {
   attack: { windup: 0.3, projectileSpeed: 0, visual: 'fist' },
 };
 
+/** Content without items, Talismans and the like. */
+export const NOTHING: Content = {
+  units: [],
+  maps: [],
+  items: [],
+  talismans: [],
+  oaths: [],
+  effects: [],
+  common: [],
+};
+
 export function makeWorld(spawns: MapSpawn[], units: UnitDef[] = [archer, target], seed = 1): World {
-  const content: Content = { units, maps: [field] };
+  const content: Content = { ...NOTHING, units, maps: [field] };
   return new World(content, { seed, map: 'field', spawns });
 }
 

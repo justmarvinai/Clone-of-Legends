@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MapSpawn } from '../../sim/core/defs.ts';
+import type { MapSpawn } from '../../sim/core/mapdef.ts';
 import { World } from '../../sim/core/world.ts';
 import { content } from '../index.ts';
 

@@ -1,4 +1,4 @@
-import type { Obstacle, Scenery } from '../../sim/core/defs.ts';
+import type { Obstacle, Scenery } from '../../sim/core/mapdef.ts';
 import footprints from './footprints.json' with { type: 'json' };
 
 const outlines: Record<string, readonly number[]> = footprints;

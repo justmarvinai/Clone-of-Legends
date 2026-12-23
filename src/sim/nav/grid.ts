@@ -1,5 +1,6 @@
-import type { MapDef } from '../core/defs.ts';
+import type { BrushPatch, Ledge, MapDef } from '../core/mapdef.ts';
 import { distance, pointInPolygon } from '../core/math.ts';
+import { stripDistance, Terrain } from '../core/terrain.ts';
 
 export const CELL = 0.5;
 const FAR = 1e9;
@@ -14,7 +15,11 @@ export class NavGrid {
   readonly minX: number;
   readonly minY: number;
   readonly clearance: Float32Array;
-  private readonly blocked: Uint8Array;
+  readonly blocked: Uint8Array;
+  /** Number of the brush patch that covers a cell, 0 for none. */
+  readonly brush: Uint8Array;
+  /** One-way drops, by the cell where they start. */
+  readonly drops = new Map<number, { cell: number; toX: number; toY: number; length: number }>();
 
   constructor(map: MapDef) {
     this.cols = Math.round(map.width / CELL);
@@ -23,8 +28,55 @@ export class NavGrid {
     this.minY = -map.height / 2;
     this.blocked = new Uint8Array(this.cols * this.rows);
     this.clearance = new Float32Array(this.cols * this.rows);
+    this.brush = new Uint8Array(this.cols * this.rows);
+    if (map.carve) this.block(new Terrain(map));
     for (const obstacle of map.obstacles) this.rasterise(obstacle.points);
     this.computeClearance();
+    for (const [i, patch] of (map.brush ?? []).entries()) this.grow(patch, i + 1);
+    for (const ledge of map.ledges ?? []) this.addDrop(ledge);
+  }
+
+  private block(terrain: Terrain): void {
+    for (let row = 0; row < this.rows; row++) {
+      for (let col = 0; col < this.cols; col++) {
+        if (terrain.depthAt(this.xOf(col), this.yOf(row)) > 0) this.blocked[row * this.cols + col] = 1;
+      }
+    }
+  }
+
+  private grow(patch: BrushPatch, id: number): void {
+    const reach = patch.width / 2;
+    const xs = patch.points.filter((_, i) => i % 2 === 0);
+    const ys = patch.points.filter((_, i) => i % 2 === 1);
+    const row1 = Math.min(this.rows - 1, this.rowOf(Math.max(...ys) + reach));
+    const col1 = Math.min(this.cols - 1, this.colOf(Math.max(...xs) + reach));
+    for (let row = Math.max(0, this.rowOf(Math.min(...ys) - reach)); row <= row1; row++) {
+      for (let col = Math.max(0, this.colOf(Math.min(...xs) - reach)); col <= col1; col++) {
+        const i = row * this.cols + col;
+        if (!this.blocked[i] && stripDistance(patch, this.xOf(col), this.yOf(row)) <= 0) this.brush[i] = id;
+      }
+    }
+  }
+
+  /** Every cell near the upper end of a ledge leads down to the same place. */
+  private addDrop({ from, to }: Ledge): void {
+    const cell = this.rowOf(to[1]) * this.cols + this.colOf(to[0]);
+    const length = distance(from[0], from[1], to[0], to[1]);
+    const start = this.rowOf(from[1]) * this.cols + this.colOf(from[0]);
+    if (this.blocked[cell] || this.blocked[start]) throw new Error(`Ledge at ${from} ends in the rock`);
+    this.drops.set(start, {
+      cell,
+      toX: this.xOf(this.colOf(to[0])),
+      toY: this.yOf(this.rowOf(to[1])),
+      length,
+    });
+  }
+
+  brushAt(x: number, y: number): number {
+    const col = this.colOf(x);
+    const row = this.rowOf(y);
+    if (col < 0 || row < 0 || col >= this.cols || row >= this.rows) return 0;
+    return this.brush[row * this.cols + col];
   }
 
   private rasterise(points: readonly number[]): void {
@@ -103,15 +155,35 @@ export class NavGrid {
     return this.clearance[row * this.cols + col] >= radius;
   }
 
-  /** True when a unit of this radius can walk the straight segment. */
+  /** True when a unit of this radius can walk the straight segment. Visits every cell the segment touches. */
   lineClear(ax: number, ay: number, bx: number, by: number, radius: number): boolean {
-    const length = distance(ax, ay, bx, by);
-    const steps = Math.max(1, Math.ceil(length / (CELL * 0.4)));
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      if (!this.walkable(ax + (bx - ax) * t, ay + (by - ay) * t, radius)) return false;
+    const { cols, rows, clearance } = this;
+    let col = this.colOf(ax);
+    let row = this.rowOf(ay);
+    const endCol = this.colOf(bx);
+    const endRow = this.rowOf(by);
+    const dx = bx - ax;
+    const dy = by - ay;
+    const stepCol = dx > 0 ? 1 : -1;
+    const stepRow = dy > 0 ? 1 : -1;
+    const perCol = dx === 0 ? Infinity : CELL / Math.abs(dx);
+    const perRow = dy === 0 ? Infinity : CELL / Math.abs(dy);
+    const edgeX = this.minX + (col + (dx > 0 ? 1 : 0)) * CELL;
+    const edgeY = this.minY + (row + (dy > 0 ? 1 : 0)) * CELL;
+    let nextCol = dx === 0 ? Infinity : (edgeX - ax) / dx;
+    let nextRow = dy === 0 ? Infinity : (edgeY - ay) / dy;
+    for (let left = Math.abs(endCol - col) + Math.abs(endRow - row); ; left--) {
+      if (col < 0 || row < 0 || col >= cols || row >= rows || clearance[row * cols + col] < radius)
+        return false;
+      if (left <= 0) return true;
+      if (nextCol < nextRow) {
+        col += stepCol;
+        nextCol += perCol;
+      } else {
+        row += stepRow;
+        nextRow += perRow;
+      }
     }
-    return true;
   }
 
   /** Writes the walkable point closest to (x, y) into `out`. Returns false when there is none. */

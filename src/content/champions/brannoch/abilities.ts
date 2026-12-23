@@ -1,7 +1,7 @@
 import { abilityDamage, burst, enemiesInCircle, enemiesInCone } from '../../../sim/abilities/blocks.ts';
 import { type AbilityDef, atRank } from '../../../sim/core/defs.ts';
 import { segmentDistance } from '../../../sim/core/math.ts';
-import { abilityIn, setMod, type Unit } from '../../../sim/core/unit.ts';
+import { abilityIn, canStrike, setMod, type Unit } from '../../../sim/core/unit.ts';
 import type { World } from '../../../sim/core/world.ts';
 import { createBarrier } from '../../../sim/systems/barriers.ts';
 import { push, startCharge } from '../../../sim/systems/motion.ts';
@@ -29,8 +29,7 @@ export const barredWay: AbilityDef = {
     const reach = value('reach');
     const hit = world.units.filter(
       (unit) =>
-        unit.alive &&
-        unit.team !== caster.team &&
+        canStrike(caster, unit) &&
         segmentDistance(unit.x, unit.y, x + dirY * half, y - dirX * half, x - dirY * half, y + dirX * half) <=
           reach + unit.def.radius,
     );
@@ -68,7 +67,8 @@ function shockwave(world: World, unit: Unit): boolean {
   burst(world, unit, 'brannoch.release', value('range'));
   const hit = enemiesInCone(world, unit, dirX, dirY, value('range'), value('spread'));
   for (const target of hit) {
-    abilityDamage(world, unit, target, { amount, type: 'magic', visual: 'brannoch.release', dirX, dirY });
+    const visual = 'brannoch.release';
+    abilityDamage(world, unit, target, { amount, type: 'magic', visual, area: true, dirX, dirY });
     push(world, target, dirX, dirY, value('push'), 0.25, 0.3);
   }
   if (hit.length > 0) countToll(world, unit);
@@ -226,6 +226,7 @@ export const closingTime: AbilityDef = {
           amount,
           type: 'magic',
           visual: 'brannoch.vice',
+          area: true,
           dirX: dirX * side,
           dirY: dirY * side,
         });

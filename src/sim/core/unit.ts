@@ -1,16 +1,18 @@
 import type { Motion } from '../systems/motion.ts';
 import type { Status } from '../systems/status.ts';
 import type { Command } from './commands.ts';
-import type { Slot, TeamId } from './constants.ts';
+import { SIGHT, type Slot, type TeamId } from './constants.ts';
 import {
   type AbilityDef,
   emptyStats,
-  type MapSpawn,
   type StatMod,
   type StatName,
   type Stats,
   type UnitDef,
 } from './defs.ts';
+import type { Effect } from './effects.ts';
+import type { Hero } from './hero.ts';
+import type { MapSpawn } from './mapdef.ts';
 
 export type OrderKind = 'idle' | 'move' | 'attack' | 'attackMove' | 'hold';
 
@@ -31,6 +33,8 @@ export interface ActiveCast {
   y: number;
   dirX: number;
   dirY: number;
+  /** Only for abilities that are aimed at one unit. */
+  target: Unit | null;
 }
 
 export interface Shield {
@@ -60,6 +64,15 @@ export interface Unit {
   stats: Stats;
   mods: Map<string, StatMod>;
   statsDirty: boolean;
+  /** Passive, items, Oaths, buffs: everything that listens to what happens to the unit. */
+  effects: Effect[];
+  /** Champions only. */
+  hero: Hero | null;
+  /** The champion who put this unit into the world, 0 for none. */
+  owner: number;
+  bornAt: number;
+  /** Leaves the world by itself at this time. */
+  expiresAt: number;
 
   order: OrderKind;
   orderX: number;
@@ -69,7 +82,9 @@ export interface Unit {
   /** Last order given while a cast was running. */
   buffered: Command | null;
   /** Cast waiting for the running cast or a nearly finished cooldown. */
-  queuedCast: { slot: Slot; x: number; y: number; until: number } | null;
+  queuedCast: { slot: Slot; x: number; y: number; target: number; until: number } | null;
+  /** Attack-moving only looks for champions. */
+  championsOnly: boolean;
 
   /** True while the current order wants the unit to walk along its path. */
   walking: boolean;
@@ -101,12 +116,22 @@ export interface Unit {
   statuses: Status[];
   lastDamagedAt: number;
   lastDamagedBy: number;
+  /** Last time it fought: dealt or took damage. */
+  lastFoughtAt: number;
+  /** Last time it dashed or blinked by itself. */
+  lastDashAt: number;
   /** The unit keeps looking in one direction while it walks. */
   facingLocked: boolean;
   /** What a champion is doing besides walking and casting. The meaning belongs to the champion, 0 is nothing. */
   stance: number;
   /** Per team: whether it sees this unit. Only kept up to date on maps with fog. */
   seen: [boolean, boolean, boolean];
+  /** Number of the brush patch it stands in, 0 for none. */
+  brush: number;
+  stealthUntil: number;
+  revealedUntil: [number, number];
+  /** Nobody can hurt it at the moment, for example a tower behind another one. */
+  guarded: boolean;
   /** Named numbers for passives and scripted units. */
   memory: Record<string, number>;
 }
@@ -137,12 +162,18 @@ export function createUnit(id: number, def: UnitDef, defIndex: number, spawn: Ma
     stats: emptyStats(),
     mods: new Map(),
     statsDirty: true,
+    effects: [],
+    hero: null,
+    owner: 0,
+    bornAt: 0,
+    expiresAt: Infinity,
     order: 'idle',
     orderX: spawn.x,
     orderY: spawn.y,
     target: 0,
     buffered: null,
     queuedCast: null,
+    championsOnly: false,
     walking: false,
     goalX: spawn.x,
     goalY: spawn.y,
@@ -165,9 +196,15 @@ export function createUnit(id: number, def: UnitDef, defIndex: number, spawn: Ma
     statuses: [],
     lastDamagedAt: -1e9,
     lastDamagedBy: 0,
+    lastFoughtAt: -1e9,
+    lastDashAt: -1e9,
     facingLocked: false,
     stance: 0,
     seen: [true, true, true],
+    brush: 0,
+    stealthUntil: 0,
+    revealedUntil: [0, 0],
+    guarded: false,
     memory: {},
   };
   refreshStats(unit);
@@ -181,19 +218,22 @@ export function refreshStats(unit: Unit): void {
   if (!unit.statsDirty) return;
   unit.statsDirty = false;
   const { base, growth } = unit.def;
+  const eyes = unit.def.sight ?? SIGHT[unit.def.kind];
   const steps = unit.level - 1;
   const oldHealth = unit.stats.health;
   const oldMana = unit.stats.mana;
   for (const name of STAT_NAMES) {
     const grown = (growth[name] ?? 0) * steps;
-    let flat = name === 'attackSpeed' ? base.attackSpeed : base[name] + grown;
+    let flat = name === 'attackSpeed' ? base.attackSpeed : name === 'sight' ? eyes : base[name] + grown;
     const start = flat;
     let percent = name === 'attackSpeed' ? grown : 0;
+    let total = 1;
     for (const mod of unit.mods.values()) {
       flat += mod.flat?.[name] ?? 0;
       percent += mod.percent?.[name] ?? 0;
+      total += mod.total?.[name] ?? 0;
     }
-    unit.stats[name] = Math.max(0, flat + start * percent);
+    unit.stats[name] = Math.max(0, (flat + start * percent) * total);
   }
   if (unit.health > 0) {
     unit.health = Math.max(
@@ -217,4 +257,10 @@ export function abilityIn(unit: Unit, slot: Slot): AbilityState | undefined {
 
 export function isEnemy(a: Unit, b: Unit): boolean {
   return a.team !== b.team;
+}
+
+/** Whom abilities strike: living enemies, but neither buildings nor Lanterns. */
+export function canStrike(source: Unit, unit: Unit): boolean {
+  const { kind } = unit.def;
+  return unit.alive && unit.team !== source.team && kind !== 'structure' && kind !== 'ward' && !unit.guarded;
 }

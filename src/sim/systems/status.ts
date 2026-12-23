@@ -1,18 +1,36 @@
+import type { Control } from '../core/effects.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { interruptCast } from './casting.ts';
 
-export type StatusKind = 'slow' | 'root' | 'silence' | 'stun' | 'fear' | 'ground' | 'disarm';
+export type StatusKind =
+  | 'slow'
+  | 'root'
+  | 'silence'
+  | 'stun'
+  | 'fear'
+  | 'ground'
+  | 'disarm'
+  /** Healing is weaker by the strength. */
+  | 'wound'
+  /** Dashes are shorter by the strength. */
+  | 'hobble';
 
 export interface Status {
   kind: StatusKind;
   source: number;
   until: number;
-  /** Slow: share of move speed lost. Other kinds ignore it. */
+  /** Share that is lost: speed for slows, healing for wounds, length for hobbles. Other kinds ignore it. */
   strength: number;
 }
 
 const MIN_SPEED_SHARE = 0.2;
+/** Kinds that take away control over the own champion. Items and Oaths react to these. */
+const CONTROL: readonly StatusKind[] = ['slow', 'root', 'silence', 'stun', 'fear', 'ground', 'disarm'];
+
+export function isControl(kind: StatusKind): boolean {
+  return CONTROL.includes(kind);
+}
 
 export function applyStatus(
   world: World,
@@ -22,16 +40,50 @@ export function applyStatus(
   source: Unit,
   strength = 1,
 ): void {
-  if (!target.alive) return;
-  const lasting = duration * (1 - Math.min(0.8, target.stats.tenacity));
-  target.statuses.push({ kind, source: source.id, until: world.time + lasting, strength });
-  world.emit({ type: 'status', unit: target.id, kind, duration: lasting });
+  if (!target.alive || target.def.kind === 'structure' || target.def.kind === 'ward') return;
+  const control: Control = { kind, duration, strength };
+  if (isControl(kind)) {
+    for (const effect of target.effects) effect.def.onControlled?.(world, target, source, control, effect);
+    for (const effect of source.effects) effect.def.onControl?.(world, source, target, control, effect);
+    control.duration *= 1 - Math.min(0.8, target.stats.tenacity);
+    if (kind === 'slow') control.strength *= 1 - Math.min(0.9, target.stats.slowResist);
+    if (control.duration <= 0) return;
+    noteFight(world, source, target);
+  } else {
+    const same = target.statuses.find((old) => old.kind === kind && old.strength === strength);
+    if (same) {
+      same.until = Math.max(same.until, world.time + duration);
+      return;
+    }
+  }
+  target.statuses.push({
+    kind,
+    source: source.id,
+    until: world.time + control.duration,
+    strength: control.strength,
+  });
+  world.emit({ type: 'status', unit: target.id, kind, duration: control.duration });
   if (kind === 'stun' || kind === 'silence' || kind === 'fear') interruptCast(world, target);
+}
+
+/** Two units fight: both are in combat, and a champion who hurts a champion is remembered. */
+export function noteFight(world: World, source: Unit, target: Unit): void {
+  if (source === target) return;
+  source.lastFoughtAt = target.lastFoughtAt = world.time;
+  if (source.hero && target.hero && source.team !== target.team)
+    target.hero.hurtBy.set(source.id, world.time);
 }
 
 export function hasStatus(unit: Unit, kind: StatusKind): boolean {
   for (const status of unit.statuses) if (status.kind === kind) return true;
   return false;
+}
+
+/** Strongest status of a kind, 0 when there is none. */
+export function strengthOf(unit: Unit, kind: StatusKind): number {
+  let most = 0;
+  for (const status of unit.statuses) if (status.kind === kind) most = Math.max(most, status.strength);
+  return most;
 }
 
 function hasAny(unit: Unit, a: StatusKind, b: StatusKind, c: StatusKind): boolean {
@@ -62,9 +114,14 @@ export function canDash(unit: Unit): boolean {
 
 /** Only the strongest slow counts. */
 export function currentSpeed(unit: Unit): number {
-  let slow = 0;
-  for (const status of unit.statuses) if (status.kind === 'slow') slow = Math.max(slow, status.strength);
-  return unit.stats.moveSpeed * Math.max(MIN_SPEED_SHARE, 1 - slow);
+  return unit.stats.moveSpeed * Math.max(MIN_SPEED_SHARE, 1 - strengthOf(unit, 'slow'));
+}
+
+/** Takes everything away that hinders the unit. */
+export function cleanse(unit: Unit): void {
+  for (let i = unit.statuses.length - 1; i >= 0; i--) {
+    if (unit.statuses[i].source !== unit.id) unit.statuses.splice(i, 1);
+  }
 }
 
 export function updateStatuses(world: World, unit: Unit): void {

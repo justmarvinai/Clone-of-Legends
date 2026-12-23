@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Slot } from '../../../sim/core/constants.ts';
-import type { MapSpawn } from '../../../sim/core/defs.ts';
+import type { MapSpawn } from '../../../sim/core/mapdef.ts';
 import { World } from '../../../sim/core/world.ts';
 import { hasStatus } from '../../../sim/systems/status.ts';
 import { ofType, run } from '../../../sim/testkit.ts';
