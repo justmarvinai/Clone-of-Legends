@@ -1,0 +1,136 @@
+# Architecture
+
+Everything runs in the player's browser. Vercel only serves static files, so there are no functions, no
+database and no running costs.
+
+## Stack
+
+| Concern | Choice | Why |
+|---|---|---|
+| Language | TypeScript, strict | One language for sim, bots, client and tests |
+| Build | Vite, pnpm | Fast reloads, content-hashed static output for Vercel |
+| 3D | three.js, `WebGLRenderer` (WebGL2) | Runs everywhere, best with many meshes. See D-003 |
+| Effects | custom GLSL, `postprocessing` | Full control of the look, cheap bloom and grading |
+| UI | React, zustand, CSS Modules | Complex menus and shop. Health bars and text over units are drawn in WebGL |
+| Audio | Web Audio API directly | Precise mixing, ducking and voice limits |
+| Simulation | own TypeScript code in a Web Worker | Deterministic, headless, never blocks a frame |
+| Physics, pathfinding | own 2D code | A MOBA is a 2D game drawn in 3D. A physics engine would only add weight |
+| Assets | scripted Blender (`bpy`) + Python, run offline | Real sculpting, baking and rendering, all from code. See D-004 |
+| Tests | Vitest, Playwright | Sim and balance in Node, real browser for the client |
+| Format, lint | Biome | One fast tool, also enforces import boundaries |
+| Saves | IndexedDB, versioned | Settings, history, mastery |
+
+## Big picture
+
+```
+  main thread                                   worker
+ ┌──────────────────────────────┐   commands   ┌───────────────────────────┐
+ │ input → intents              │ ───────────▶ │ sim (60 ticks/s)          │
+ │ renderer, HUD, audio         │              │  systems, abilities, nav  │
+ │ interpolates between ticks   │ ◀─────────── │ bots (issue commands)     │
+ └──────────────────────────────┘  snapshots   └───────────────────────────┘
+                                   + events            ▲ same code
+                                            headless runner in Node (tests, balance)
+```
+
+- **Commands** are the only way to act: move, attack, cast, level up, buy, ping. Player and bots use the same type.
+- **Snapshots** carry the state the player's team may know, as transferable typed arrays, once per tick.
+- **Events** carry moments: hit, cast start, death, gold gained. Effects, sound and UI feedback hang off these.
+
+Since the snapshot is filtered by vision, the client can never accidentally draw what the player should not see.
+
+## Folders
+
+```
+src/
+  sim/        rules engine. No DOM, no three.js, no React, no Math.random, no Date
+    core/       loop, entities, seeded random, events, commands
+    systems/    movement, combat, projectiles, status, vision, economy, structures, waves, jungle
+    abilities/  shared building blocks (dash, line shot, zone, tether, wall)
+    nav/        grid, any-angle A*, lane flow fields, local avoidance
+  content/    data and scripts: champions/, items/, map/, units/, talismans/, oaths/
+  bots/       perception, planning, tactics, per-champion profiles
+  worker/     hosts sim and bots, message protocol
+  client/
+    render/     scene, terrain, units, effects, fog, light field, camera, quality levels
+    input/      key bindings, targeting, casting modes
+    audio/      mixer, voices, music states
+    ui/         menus, champion select, HUD, shop, scoreboard, settings
+    app/        startup, screen flow, saves
+tools/
+  forge/      Python: models, animation, textures, icons, portraits, sound
+  headless/   match runner, tournaments, balance reports
+assets/       generated files that ship, plus manifest.json. Never edited by hand
+tests/        e2e/, perf/ (unit tests sit next to the code)
+```
+
+Allowed imports: `sim` → nothing outside `sim`. `content` → `sim`. `bots` → `sim`, `content`.
+`worker` → those three. `client` → `content` (data only), shared protocol types, never sim internals. Enforced by lint.
+
+## Simulation
+
+- **60 ticks per second**, fixed. Vision updates at 10 Hz. Each bot decides about 8 times per second, spread over ticks.
+  The rate is one constant and all data is in seconds, so it can change.
+- Entities are plain objects with typed components. We have around 200, so clarity beats an ECS library.
+- System order per tick: commands → bots → status → movement → casts and attacks → projectiles → damage → deaths → economy → waves → vision → snapshot.
+- **Damage goes through one pipeline** with hook points (before, after mitigation, on hit, on takedown). Items, Oaths and passives register there.
+- Abilities are data plus a small script composed from shared building blocks. New mechanics become building blocks, not special cases.
+- Seeded random only. A match is its seed plus the command log, which gives us bug reproduction and replays.
+  Replays are guaranteed on the same browser engine only, because engines may differ in trigonometry.
+
+### Pathfinding
+
+0.5-unit grid (520 × 340 cells) with clearance values per unit size. A* on the grid, then line-of-sight smoothing.
+Lane minions follow precomputed flow fields. Temporary walls (Brannoch, Dunmarrow) mark cells and trigger
+re-paths nearby only. Path requests have a per-tick budget.
+
+## Rendering
+
+- Fixed-angle perspective camera, so culling is simple and hidden sides cost nothing.
+- **Champions**: skinned meshes with animation blending and additive layers (lean, aim, flinch).
+- **Minions and camps**: instanced, with animation baked into a texture. One draw call per type.
+- **Terrain**: chunks with blended painted layers. Props are instanced or merged.
+- **Light field and fog of war**: two small textures from the sim, smoothed on the GPU and sampled by every world material.
+- One shadow-casting sun, snapped to texels, covering only the visible area.
+- **Effects**: pooled, instanced particles, ribbons, ground decals and mesh effects. No allocation during play.
+- Frame order: world → decals → effects → outlines for hovered units → bloom → grading → antialiasing → bars and numbers.
+- All shaders are compiled during loading. First cast of an ability must not stutter.
+
+## Performance budgets
+
+| Budget | Target |
+|---|---|
+| Frame rate, integrated laptop graphics, 1080p, Medium | 60 fps, worst 1% above 45 |
+| Frame rate, mid-range gaming PC, High | 144 fps |
+| Draw calls / triangles in a teamfight | ≤ 300 / ≤ 600k |
+| Sim tick, 99th percentile | ≤ 4 ms |
+| Main-thread script per frame | ≤ 5 ms |
+| Input to visible reaction | ≤ 50 ms average |
+| Download until menu / until match | ≤ 4 MB / ≤ 20 MB |
+| Everything | ≤ 45 MB |
+| Memory | ≤ 700 MB |
+
+Champion assets load only for the ten in the match. Dynamic resolution keeps the frame rate if the GPU falls behind.
+
+## Hosting
+
+- Static build. `vercel.json` sets long-lived caching for hashed files and security headers.
+- Hobby includes 100 GB transfer a month: about 4,000 first visits at 25 MB each. Returning players load almost nothing.
+- Hobby is for personal, non-commercial use.
+- Assets are generated on a dev machine and committed. Vercel never needs Blender.
+- Every push gets a preview deployment, `main` is production.
+
+## Testing
+
+| Layer | What it proves |
+|---|---|
+| Unit | formulas, targeting, status rules, item effects, pathfinding |
+| Champion | each ability does what its description says, in a scripted scene |
+| Determinism | same seed and commands give the same state hash |
+| Headless matches | full bot games end, no stuck units, no NaN, tick budget holds |
+| Balance | hundreds of bot games: win rates, game length, gold curves |
+| Browser | start → select → play → win screen, without console errors |
+| Visual | screenshots of fixed scenes, looked at by the agent and compared |
+| Performance | scripted teamfight. Real FPS needs a real GPU, so the player confirms it (dev overlay copies a report) |
+
+Independent checks run in parallel. The default check should stay under about a minute, and large balance runs are separate.

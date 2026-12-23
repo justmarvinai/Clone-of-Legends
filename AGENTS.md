@@ -1,0 +1,70 @@
+# Agent guide
+
+**Sunderlight** (working title) is an original single-player 5v5 lane MOBA for the browser: TypeScript, three.js, static on Vercel.
+One human plays with 4 allied bots against 5 enemy bots.
+
+## Before you start
+
+1. Read the status line in `ROADMAP.md`. **Write no game code before the user has given the GO for that milestone.**
+2. Read the doc for the area you touch:
+
+| Topic | File |
+|---|---|
+| Rules, map, economy, numbers | `docs/GAME_DESIGN.md` |
+| Champion kits | `docs/CHAMPIONS.md` |
+| Items | `docs/ITEMS.md` |
+| Code structure, budgets, testing | `docs/ARCHITECTURE.md` |
+| Bots | `docs/BOT_AI.md` |
+| Models, effects, UI look, audio, asset pipeline | `docs/ART_DIRECTION.md` |
+| Why things are the way they are | `docs/DECISIONS.md` |
+| What the user wants | `USER_QUESTIONS.md` |
+
+## Rules that must not break
+
+1. **Original content only.** No names, kits, map layouts, items, icons, sounds or text from League of Legends or any other game. When something ends up looking like an existing one, change it.
+2. **The simulation is pure.** `src/sim` imports nothing from outside itself and uses no DOM, `Math.random` or `Date`. Same seed and commands give the same result.
+3. **Bots do not cheat.** Command interface only, team vision only, no hidden stats.
+4. **Numbers live in `src/content`**, never in systems or UI. Times in seconds, distances in units.
+5. **All damage goes through the damage pipeline.** All UI text goes through the text table.
+6. **No allocation in hot paths** during a match: pool entities, effects and vectors.
+7. **`assets/` is generated.** Change the script in `tools/forge` and regenerate.
+8. **Every hitbox matches its effect.** What the player sees is what hits.
+9. **No servers, API keys or paid services.** Licenses of dependencies must allow free redistribution.
+
+## Working style
+
+- Finish things. No stubs, no "coming soon", no silent TODOs. If something is postponed, write it into `ROADMAP.md`.
+- Prefer building blocks over special cases. A second similar mechanic is the moment to extract one.
+- Files stay under about 400 lines, one champion per folder.
+- Look at what you built: start the game, take a screenshot, open it. Type checks do not find ugly or broken.
+- Say plainly what was not verified. Real frame rate, mouse feel and sound need the user's machine.
+
+## Commands
+
+Not available yet, they arrive with M1:
+
+| Command | Purpose |
+|---|---|
+| `pnpm dev` | local game |
+| `pnpm check` | types, lint and unit tests in parallel, under about a minute |
+| `pnpm test:e2e` | browser tests |
+| `pnpm match --seed 1` | one headless bot match with report |
+| `pnpm league --matches 200` | balance run over all cores |
+| `pnpm forge <asset>` | regenerate assets |
+| `pnpm build` | production build |
+
+## Done means
+
+- [ ] Works in the running game, seen in a screenshot or a test
+- [ ] `pnpm check` is green, new rules have tests
+- [ ] Budgets hold
+- [ ] Bots can use it and play against it
+- [ ] Docs, `ROADMAP.md` checkboxes and `CHANGELOG.md` updated in the same commit
+
+## Adding a champion
+
+Kit in `docs/CHAMPIONS.md` → data and script → ability tests → bot profile → model, rig, animation → effects and sound → icons and portrait → presets → headless matches → quality gate in `docs/ART_DIRECTION.md`.
+
+## Git
+
+Small commits, imperative subject lines, one topic each. Never commit secrets, caches or Blender environments. Pull requests only when the user wants them (see Q19).

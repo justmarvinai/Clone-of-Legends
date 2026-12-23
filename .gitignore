@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vercel/
+.env*
+!.env.example
+*.log
+.DS_Store
+.venv/
+__pycache__/
+*.blend1
+playwright-report/
+test-results/
+coverage/
