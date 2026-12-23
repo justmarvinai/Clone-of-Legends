@@ -219,4 +219,7 @@ it('only allows to give up after a while', () => {
   skipTo(world, rules.surrenderFrom);
   act(world, heroes[0], { type: 'surrender' });
   expect(world.match!.winner).toBe(1);
+  const lit = world.units.filter(({ def, alive }) => def.id.startsWith('daywell') && alive);
+  expect(lit.map(({ team }) => team)).toEqual([1]);
+  expect(world.match!.teams[1].towers).toBe(0);
 });

@@ -21,6 +21,8 @@ export class CameraRig {
   readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 4, 140);
   readonly focus = new Vector3();
   locked = true;
+  /** Place of a big moment. While it is set, the camera glides there and stays. */
+  guide: { x: number; y: number } | null = null;
   distance = ZOOM.start;
   private wantedDistance = ZOOM.start;
   private shakeAmount = 0;
@@ -63,7 +65,11 @@ export class CameraRig {
     w: number,
     h: number,
   ): void {
-    if (this.locked && hero) {
+    if (this.guide) {
+      const glide = 1 - Math.exp(-dt * 4);
+      this.focus.x += (this.guide.x - this.focus.x) * glide;
+      this.focus.z += (-this.guide.y - this.focus.z) * glide;
+    } else if (this.locked && hero) {
       // Close to rigid, with just enough softness to hide direction changes.
       const follow = 1 - Math.exp(-dt * 24);
       this.focus.x += (hero.x - this.focus.x) * follow;

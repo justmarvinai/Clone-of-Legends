@@ -7,7 +7,7 @@ import { updateCasting } from '../systems/casting.ts';
 import { updateColossus } from '../systems/colossus.ts';
 import { updateCombat } from '../systems/combat.ts';
 import { moveDaylight } from '../systems/daylight.ts';
-import { reviveUnit } from '../systems/death.ts';
+import { killUnit, reviveUnit } from '../systems/death.ts';
 import { updateEclipse } from '../systems/eclipse.ts';
 import { updateIncome } from '../systems/economy.ts';
 import { updateHeroes } from '../systems/heroes.ts';
@@ -30,7 +30,7 @@ import { addEffect, type EffectDef, updateEffects } from './effects.ts';
 import type { SimEvent } from './events.ts';
 import { createHero, type Role } from './hero.ts';
 import type { Loadout } from './items.ts';
-import type { MapDef, MapSpawn } from './mapdef.ts';
+import { type MapDef, type MapSpawn, TIER } from './mapdef.ts';
 import { createMatch, type Match } from './match.ts';
 import { Neighbours } from './neighbours.ts';
 import { Rng } from './rng.ts';
@@ -221,6 +221,11 @@ export class World {
     const { match } = this;
     if (!match || unit.team === 2 || this.time < match.rules.surrenderFrom) return;
     this.finish(unit.team === 0 ? 1 : 0, true);
+    // Whoever gives up lets their light go out.
+    const well = match.structures.find(
+      ({ team, spawn }) => team === unit.team && spawn.tier === TIER.daywell,
+    );
+    if (well) killUnit(this, well, well);
   }
 
   train(unit: Unit, command: TrainingCommand): void {

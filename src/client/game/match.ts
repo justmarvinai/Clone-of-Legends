@@ -65,6 +65,11 @@ export function resetMatch(player: number, team: 0 | 1): void {
   useMatch.setState({ ...EMPTY, player, team });
 }
 
+/** After the end the numbers stand still, although the last blows are still being struck. */
+export function receive(view: MatchView): void {
+  if ((useMatch.getState().view?.winner ?? -1) < 0) useMatch.setState({ view });
+}
+
 function newsOf(event: SimEvent): News | null {
   switch (event.type) {
     case 'takedown': {

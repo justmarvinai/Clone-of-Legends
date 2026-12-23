@@ -24,7 +24,7 @@ import { Benchmark } from './benchmark.ts';
 import { useHud } from './hud.ts';
 import { HudFeed } from './hudFeed.ts';
 import { Kit } from './kit.ts';
-import { follow, resetMatch, useMatch } from './match.ts';
+import { follow, receive, resetMatch, useMatch } from './match.ts';
 import { Meter } from './meter.ts';
 import { writeReport } from './report.ts';
 import { SnapshotBuffer } from './snapshots.ts';
@@ -246,7 +246,7 @@ export class Session {
       return;
     }
     if (message.type === 'match') {
-      useMatch.setState({ view: message.view });
+      receive(message.view);
       this.picture.world.follow(message.view);
       return;
     }
@@ -265,6 +265,14 @@ export class Session {
       this.feed.damage.add(this.snapshots.simTime, event.amount);
     } else if (event.type === 'castRejected' || event.type === 'refused') {
       useHud.setState({ notice: { text: text.reject[event.reason], at: this.clock } });
+    } else if (event.type === 'victory') this.watchFall(event.team);
+  }
+
+  /** The match is over: everybody watches the Daywell of the losing side go out. */
+  private watchFall(winner: number): void {
+    for (const { def, view } of this.picture.actors.actors.values()) {
+      if (def.id.startsWith('daywell') && view.team !== winner)
+        this.picture.rig.guide = { x: view.x, y: view.y };
     }
   }
 

@@ -122,6 +122,7 @@ export class Picture {
       if (view.team !== viewer.team || !(view.flags & FLAG.alive)) continue;
       this.watchers.push({ x: view.x, y: view.y, sight: SIGHT[content.units[view.def].kind] });
     }
+    if (rig.guide) this.watchers.push({ ...rig.guide, sight: SIGHT.structure });
     world.update(dt, rig, this.watchers);
     actors.update(snapshots.units, dt, time);
     effects.update(snapshots, dt, time, stage.width, stage.height);
