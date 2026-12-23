@@ -1,44 +1,13 @@
+import { presetOf } from '../../content/champions/presets.ts';
 import { abilityIn } from '../../sim/core/unit.ts';
 import type { Profile } from './profile.ts';
 
 const BRACED = 1;
 
 export const brannochProfile: Profile = {
-  champion: 'brannoch',
-  roles: ['high', 'wild', 'support'],
+  ...presetOf('brannoch'),
   spacing: 1,
   skills: ['Q', 'E', 'W'],
-  loadout: (role) => ({
-    talismans:
-      role === 'wild' ? ['blink', 'brand'] : ['blink', role === 'support' ? 'shared_breath' : 'waygate'],
-    oaths: ['last_wall', role === 'support' ? 'night_watch' : 'hearthbread', 'unbowed'],
-  }),
-  build: (role) => ({
-    start: [
-      role === 'wild' ? 'trackers_knife' : role === 'support' ? 'wayfarers_satchel' : 'dented_shield',
-      'glowroot',
-    ],
-    items:
-      role === 'support'
-        ? [
-            'worn_boots',
-            'shared_umbrella',
-            'drillmaster_boots',
-            'pilgrims_kettle',
-            'iron_choir',
-            'millstone',
-            'quietus_mantle',
-          ]
-        : [
-            'worn_boots',
-            role === 'wild' ? 'bramblecoat' : 'kilnwork_plate',
-            'pilgrim_boots',
-            role === 'wild' ? 'kilnwork_plate' : 'thistle_collar',
-            'iron_choir',
-            'quietus_mantle',
-            'oxblood_heart',
-          ],
-  }),
   fight({ world, unit, foe, gap, foes, dirX, dirY, chances, ready, cast }) {
     if (unit.stance === BRACED) {
       // Lets go of the stored blows when somebody stands close, or just before the time runs out.

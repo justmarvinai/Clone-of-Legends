@@ -1,9 +1,7 @@
+import type { Preset } from '../../content/champions/presets.ts';
 import type { Slot } from '../../sim/core/constants.ts';
-import type { Role } from '../../sim/core/hero.ts';
-import type { Loadout } from '../../sim/core/items.ts';
 import type { Unit } from '../../sim/core/unit.ts';
 import type { World } from '../../sim/core/world.ts';
-import type { Build } from '../shopping.ts';
 
 /** What a profile gets to decide with. */
 export interface Moment {
@@ -28,15 +26,11 @@ export interface Moment {
 }
 
 /** How a champion is played by a bot. */
-export interface Profile {
-  champion: string;
-  roles: readonly Role[];
+export interface Profile extends Preset {
   /** Distance it likes to keep in a fight. */
   spacing: number;
   /** Order in which basic abilities are maxed. */
   skills: readonly Slot[];
-  loadout: (role: Role) => Loadout;
-  build: (role: Role) => Build;
   /** One step of a serious fight. Returns true when it did something other than attacking. */
   fight: (moment: Moment) => boolean;
   /** Cheap hits while laning. */

@@ -1,13 +1,8 @@
+import type { Build } from '../content/champions/presets.ts';
 import type { ItemDef } from '../sim/core/items.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import type { World } from '../sim/core/world.ts';
 import { itemById, plan, whyNotBuy } from '../sim/systems/shop.ts';
-
-/** What a champion buys, in order. */
-export interface Build {
-  start: readonly string[];
-  items: readonly string[];
-}
 
 /** In the bag, or already built into something in the bag. */
 function owned(world: World, unit: Unit, id: string): boolean {

@@ -1,26 +1,10 @@
+import { presetOf } from '../../content/champions/presets.ts';
 import type { Profile } from './profile.ts';
 
 export const junoProfile: Profile = {
-  champion: 'juno',
-  roles: ['low', 'mid'],
+  ...presetOf('juno'),
   spacing: 7.2,
   skills: ['Q', 'E', 'W'],
-  loadout: (role) => ({
-    talismans: ['blink', role === 'mid' ? 'cinder_trail' : 'stoneskin'],
-    oaths: ['long_blade', 'coin_purse', 'last_word'],
-  }),
-  build: () => ({
-    start: ['apprentice_blade', 'glowroot'],
-    items: [
-      'worn_boots',
-      'splinterstring',
-      'fletchers_boots',
-      'sunsplitter',
-      'wallbreaker_bolt',
-      'red_thread',
-      'last_lamp',
-    ],
-  }),
   fight({ unit, foe, gap, foes, chances, ready, cast, ahead, dirX, dirY }) {
     const low = foe.health / foe.stats.health;
     const close = gap < 4;
