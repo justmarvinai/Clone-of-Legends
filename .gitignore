@@ -11,3 +11,6 @@ __pycache__/
 playwright-report/
 test-results/
 coverage/
+
+# Forge intermediates
+tools/forge/out/
