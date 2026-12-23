@@ -280,7 +280,11 @@ export class World {
     }
     this.pending.length = 0;
 
-    for (const unit of this.units) {
+    // A coin decides who acts first. Waves march in step, so any fixed order would favour one side.
+    const count = this.units.length;
+    const back = this.rng.int(2) === 1;
+    for (let i = 0; i < count; i++) {
+      const unit = this.units[back ? count - 1 - i : i];
       if (!unit.alive) {
         if (this.time >= unit.respawnAt) reviveUnit(this, unit);
         continue;
@@ -296,7 +300,8 @@ export class World {
       regenerate(unit);
       updateCasting(this, unit);
     }
-    for (const unit of this.units) {
+    for (let i = 0; i < count; i++) {
+      const unit = this.units[back ? count - 1 - i : i];
       if (!unit.alive) continue;
       updateMotion(this, unit);
       if (!unit.motion) updateCombat(this, unit);

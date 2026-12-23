@@ -37,3 +37,16 @@ half a minute, the result is the same byte for byte, and 1 GB of Blender is no l
 text stay sharp at any resolution, and measuring the graphics time stays simple.
 
 **D-012 · Minions step aside for champions of their own side.** *Why*: with everybody solid, melee champions spun around behind their own wave. Enemy minions still block, so waves keep their meaning.
+
+**D-013 · Structures are part of the walk grid.** *Why*: units used to push around towers on their own and got stuck when a goal lay straight behind one.
+Now every path leads around them, and walking to hit one ends at its near side.
+
+**D-014 · Walls crumble from minute 26.** *Why*: one in five bot matches lasted longer than 38 minutes. More damage to structures ends stalemates without changing any fight.
+
+**D-015 · High Road is north for both sides.** *Why*: "my left lane" would mean something else for each team, and pings, minimap and text talk about the same place.
+
+**D-016 · Bots play the same seats as the player.** A match can start at any minute, with bots on all ten seats until the player takes over.
+*Why*: late-game situations can be tested in seconds, by hand and by scripts.
+
+**D-017 · A coin decides every tick who acts first.** *Why*: waves march in step and strike in the same tick. With a fixed order one side won every even duel
+between minions, its middle wave always pushed, and it won 61% of 57 matches. Taking turns was no better, because the blows fall at regular ticks.

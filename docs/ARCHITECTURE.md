@@ -35,6 +35,7 @@ database and no running costs.
 
 - **Commands** are the only way to act: move, attack, cast, level up, buy, ping. Player and bots use the same type.
 - **Snapshots** carry the state the player's team may know, as transferable typed arrays, once per tick.
+- **Match view**: gold, scores, timers, shop and what the team sees, ten times a second (`worker/report.ts`). After the end the last one stays on screen.
 - **Events** carry moments: hit, cast start, death, gold gained. Effects, sound and UI feedback hang off these.
 
 Since the snapshot is filtered by vision, the client can never accidentally draw what the player should not see.
@@ -48,7 +49,7 @@ src/
     systems/    movement, combat, projectiles, status, vision, economy, structures, waves, jungle
     abilities/  shared building blocks (dash, line shot, zone, tether, wall)
     nav/        grid, any-angle A*, lane flow fields, local avoidance
-  content/    data and scripts: champions/, items/, map/, units/, talismans/, oaths/
+  content/    data and scripts: champions/, items/, map/, armies/, monsters/, match/, talismans/, oaths/
   bots/       perception, planning, tactics, per-champion profiles
   worker/     hosts sim and bots, message protocol
   client/
@@ -60,7 +61,8 @@ src/
     app/        startup, screen flow, saves
 tools/
   forge/      Python: models, animation, textures. Browser page: icons, portraits
-  headless/   match runner, tournaments, balance reports
+  headless/   match runner, endurance run. Tournaments and balance reports follow with M4
+  look/       pictures of any place on the map at any minute of a real match
   film.ts     frame by frame pictures of the running game
 assets/       generated files that ship. Vite lists them at build time. Never edited by hand
 tests/        e2e/, perf/ (unit tests sit next to the code)
@@ -73,19 +75,25 @@ Allowed imports: `sim` → nothing outside `sim`. `content` → `sim`. `bots` �
 
 - **60 ticks per second**, fixed. Vision updates at 10 Hz. Each bot decides about 8 times per second, spread over ticks.
   The rate is one constant and all data is in seconds, so it can change.
+- Who acts first in a tick is random, otherwise one side would win every even duel (D-017).
 - Entities are plain objects with typed components. We have around 200, so clarity beats an ECS library.
 - System order per tick: commands → bots → status → movement → casts and attacks → projectiles → damage → deaths → economy → waves → vision → snapshot.
 - **Damage goes through one pipeline** with hook points (before, after mitigation, on hit, on takedown). Items, Oaths and passives register there.
 - Abilities are data plus a small script composed from shared building blocks. New mechanics become building blocks, not special cases.
 - Seeded random only. A match is its seed plus the command log, which gives us bug reproduction and replays.
   A map can have a `lead`: seconds that are simulated before the player joins (performance scene).
-  Replays are guaranteed on the same browser engine only, because engines may differ in trigonometry.
+  Replays are guaranteed on the same browser engine only, because engines differ in trigonometry:
+  the same seed has a different winner in Node and in Chromium after half an hour.
 
 ### Pathfinding
 
 0.5-unit grid (520 × 340 cells) with clearance values per unit size. A* on the grid, then line-of-sight smoothing.
 Lane minions follow precomputed flow fields. Temporary walls (Brannoch, Dunmarrow) mark cells and trigger
 re-paths nearby only. Path requests have a per-tick budget.
+
+- **Structures** press their round shape into the grid (`NavGrid.occupy`) and free it when they fall. Sight ignores them.
+- `nearestWalkable` never answers with a pocket too small to leave. Whoever ends up in one anyway walks out by itself.
+- **Sight** has its own grid (`nav/sight.ts`): rock, brush and closed gates block it. Each team's view is one bit field.
 
 ## Rendering
 
@@ -102,7 +110,15 @@ re-paths nearby only. Path requests have a per-tick budget.
   Colours above 1 glow. Materials of the world must not convert colours themselves.
 - **Quality**: Low, Medium and High differ in resolution, samples, shadow size, bloom and plants, never in what can be seen of a fight.
   `ResolutionGovernor` lowers the resolution when the graphics card falls behind.
+- **Big map**: rock faces, ground and plants are built in squares when a match loads, and only squares near the picture are drawn.
+- **Shadows**: every second reed of a brush throws one, as nobody sees the difference.
 - All shaders are compiled during loading. First cast of an ability must not stutter.
+
+## Test links
+
+`?yard&champion=brannoch` opens the practice lane. `?match` opens a match without the lobby, with any of `champion`, `role`
+(`high`, `wild`, `mid`, `low`, `support`), `side` (`dawn`, `dusk`), `talismans`, `oaths`, `seed` and `minute`.
+With `minute=12` bots play all ten seats up to that minute, then the player takes over.
 
 ## Performance budgets
 
@@ -138,7 +154,7 @@ Champion assets load only for the ten in the match. Dynamic resolution keeps the
 | Determinism | same seed and commands give the same state hash |
 | Headless matches | full bot games end, no stuck units, no NaN, tick budget holds |
 | Balance | hundreds of bot games: win rates, game length, gold curves |
-| Browser | start → select → play → win screen, without console errors |
+| Browser | lobby, start, shop, scoreboard, practice lane, without console errors. Never against a server that is already running |
 | Visual | screenshots of fixed scenes, looked at by the agent and compared |
 | Performance | scripted teamfight. Real FPS needs a real GPU, so the player confirms it (dev overlay copies a report) |
 

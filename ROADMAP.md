@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status: M2 is built and waits for the user's test break. M3 starts after the user's feedback and GO.**
+**Status: M3 is built and waits for the user's test break. M4 starts after the user's feedback and GO.**
 
 The first public release is the full game, not a prototype. Milestones are build order. The riskiest things come first:
 does it _feel_ right (M1), does it _look_ right (M2), is it _fun against bots_ (M4).
@@ -55,7 +55,7 @@ _Done when_: kiting target dummies feels crisp to **you**, input delay is ≤ 50
 - [x] Juno and Brannoch finished: model, animation, effects, icons, portrait, sounds (spoken barks follow with all voices in M7)
 - [x] One lane section of final quality, on dawn and dusk side, with towers and both minion types
 - [x] Performance scene: 10 champions, 60 minions, many effects, with a result to copy
-- [ ] Test break: the user plays, runs the performance test and reports back
+- [x] GO for M3 (still no notes on style, feel, sound or performance, so they are asked again after M3)
 
 Checked here: 70 to 90 draw calls in the lane, 1 ms per tick at the 99th percentile in the performance scene. The sparring partner is a stand-in until the bots of M4.
 Towers shoot and take damage, but they do not fall yet (M3). Open until the test break: the style, real frame rate, sound.
@@ -64,13 +64,17 @@ _Done when_: you approve the style, and the performance scene meets its budget o
 
 ## M3 · Match
 
-- [ ] Whole map playable with final collision (art can be partial)
-- [ ] Waves, towers, Beacons, Daywell, win and loss
-- [ ] Gold, XP, levels, respawn, recall, shop, all items
-- [ ] Jungle camps, buffs, Siegeback, Colossus and Sigils, Eclipse
-- [ ] Vision, brush, Lanterns, Talismans (Blink exists since M1), Oaths
-- [ ] HUD, minimap, scoreboard, kill feed, pings
-- [ ] Key to attack champions only (postponed from M1, needs minions around champions)
+- [x] Whole map with final collision, already with landscape, scenery and light (final art pass in M7)
+- [x] Waves, towers, Beacons, Daywell, win and loss
+- [x] Gold, XP, levels, respawn, recall, shop, all items
+- [x] Jungle camps, buffs, Siegeback, Colossus and Sigils, Eclipse, with models, animation, effects and sounds
+- [x] Vision, brush, Lanterns, Talismans, Oaths
+- [x] HUD, minimap, scoreboard, kill feed, pings, lobby, end screen
+- [x] Key to attack champions only
+- [x] Simple bots on all other seats, headless match runner
+- [ ] Test break: the user plays whole matches and reports back
+
+CHECKED_HERE
 
 _Done when_: a match can be played from start to victory screen, and 100 headless matches with simple bots finish without errors.
 
@@ -79,8 +83,8 @@ _Done when_: a match can be played from start to victory screen, and 100 headles
 - [ ] Perception, memory, influence map, fight estimate
 - [ ] Laning, last hits, trading, spacing, dodging, combos
 - [ ] Jungle routes, ganks, roaming, objectives, sieges, retreats
-- [ ] Shopping, warding, reactions to pings
-- [ ] Decision overlay and headless league
+- [ ] Shopping by situation, warding, reactions to pings (the simple bots of M3 follow fixed lists and ignore pings)
+- [ ] Decision overlay and headless league (stir the seeds first: neighbouring ones give slightly similar random numbers)
 - [ ] 4 more champions, so there are 6 and every role is covered
 
 _Done when_: a 5v5 against Adept bots is a real game, with champions appearing on both teams until M6 fills the roster.

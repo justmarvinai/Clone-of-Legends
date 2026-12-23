@@ -42,8 +42,9 @@ Champions are individuals with their own motives, and fight for either side.
 | 4:30 | First **Colossus** walks the Seam |
 | 8:00 | **Siegeback** camp appears |
 | 18:00 | First **Eclipse** can be fought |
-| 24:00 | Waves carry two Rams, respawn timers near their cap |
-| 22–28 | Target length of an even match |
+| 24:00 | Every wave carries a Ram, two from 30:00 on |
+| 26:00 | Walls begin to **crumble**: structures take 10% more damage with every further minute |
+| 22–32 | Target length of an even match. Simple bots of M3 average 30 minutes |
 
 Phases to design for: **laning** (0–10), **roaming and objectives** (10–18), **sieges and teamfights** (18+).
 
@@ -69,7 +70,10 @@ teams get identical distances and angles.
    ● tower   ▲ camp   N / S = the two Hollows in the Seam
 ```
 
-- **High Road**: ridge lane. Long sight lines, narrow brush, one drop-down ledge into the jungle per side.
+The lanes have the same names for both sides: High Road is always the northern one.
+
+- **High Road**: ridge lane. Long sight lines, narrow brush.
+- **Ledges**: both outer lanes have one drop per side into the jungle below. A click past the edge jumps down, nobody walks back up.
 - **Sundial Way** (mid): shortest lane, through a wide plaza around a shattered sundial. Two curved rim walls
   shield opposite quarters of the plaza, so each side has one safe flank and one exposed flank.
 - **Low Road**: terraces with ankle-deep water, denser brush, built for 2v2.
@@ -85,6 +89,9 @@ out of combat for 4 s you gain 8% move speed and light health regeneration. Terr
 shadows, ambient sound and lamps all follow the boundary. It is never a combat stat, so it
 rewards winning without deciding fights.
 
+Towers carry the light: around every standing structure and lamp the ground keeps the colour of its side.
+When the Daywell falls or a side gives up, its light goes out for good.
+
 ### Structures (per team)
 
 - 3 towers per lane: **Outer**, **Inner**, **Gate**. A tower is protected until the one in front of it falls.
@@ -92,13 +99,14 @@ rewards winning without deciding fights.
 - 2 **Core towers** and the **Daywell**. Destroy the enemy Daywell to win.
 - Towers **crack** at 66% and 33% health. Each crack pays gold to nearby attackers, so early pressure is rewarded.
 - Targeting: closest minion first. Hitting an enemy champion under their tower pulls its fire onto you. Consecutive
-  shots on one champion ramp up. Towers take far less damage when no enemy minions are near.
+  shots on one champion ramp up. Towers take far less damage when no enemy minions are near, and none from abilities.
+- Structures are solid. Paths lead around them, and nobody hides or gets stuck behind one.
 
 Minions step aside for champions of their own side. Enemy minions stand in the way, so a wave is also a wall.
 
 ## 5. Units
 
-**Waves**: 3 Shieldhands (melee), 3 Slingers (ranged), plus a Ram (siege) every third wave, then more often.
+**Waves**: 3 Shieldhands (melee), 3 Slingers (ranged), plus a Ram (siege) every third wave, every second from 15:00, every wave from 24:00.
 Zealots replace the Ram in a lane with a dark Beacon.
 
 **Camps** (each side has six, respawn 1:45, buff camps 4:00):
@@ -161,7 +169,7 @@ Tenacity shortens everything but airborne.
 - Turning is fast (≤ 80 ms for 180°) and never delays a cast.
 - Dashes, blinks and Talismans react on the next simulation tick.
 - Quick cast by default, with range indicators on hold. Normal cast and per-ability settings are available.
-- Attack-move, attack-move-click, stop, hold, target champions only, camera lock, camera snap to allies.
+- Attack-move, attack-move-click, stop, hold, attack champions only (while `C` is held), camera lock, show off (`V`).
 - Hits produce feedback on several channels: flash, damage number, sound, small stagger, health bar notch.
   Screen shake only for ultimates and structures, with a slider.
 
@@ -198,11 +206,29 @@ Tenacity shortens everything but airborne.
 - *Oath of the Red Harvest*: takedowns shorten your basic cooldowns and grant speed.
 - *Oath of the Patient Eye*: damage from long range marks the target, and allies' next hit deals bonus damage.
 
-Twelve minors cover lane sustain, gold, tower damage, vision, tenacity and scaling. Every champion has a recommended preset.
+Twelve minors:
+
+| | |
+|---|---|
+| Hearthbread | faster recovery when nobody has hurt you for 6 s |
+| Second Helping | takedowns give back 12% of missing health and mana |
+| Coin Purse | every fifth last hit pays 12 more gold |
+| Stonebreaker | 12% more damage to structures |
+| Night Watch | Lanterns burn longer and see further, breaking one pays 15 more gold |
+| Unbowed | 12% Tenacity, 10% more under 40% health |
+| Slow Bloom | 12 Haste from level 8 on |
+| Deep Well | ability hits on champions add 20 mana, up to 300 |
+| Fleet Foot | 3% move speed, 2% more in your own light |
+| Thick Skin | attacks of champions deal a little less damage |
+| Last Word | 7% more damage to champions under 35% health |
+| Tinker | Talismans are ready 15% sooner |
+
+Every champion has a recommended preset per role. The choice is remembered per champion and role.
 
 ## 9. Vision
 
-- Fog of war, brush, and **Lanterns** (wards): 2 charges, 100 s, invisible after 1 s.
+- Fog of war with real lines of sight: rock, closed gates and brush hide what is behind them. From inside a brush you see out.
+- **Lanterns** (wards): 2 charges, a new one every 90 s, burn for 100 s, invisible after 1 s, three per champion. Breaking one pays 25 gold.
 - **Snuffer** (consumable): reveals and disables Lanterns in an area until destroyed.
 - Hidden states: *stealth* (revealed by towers and Snuffers) and *brush* (revealed by entering).
 - Bots see only what their team sees.
