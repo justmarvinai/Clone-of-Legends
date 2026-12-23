@@ -150,9 +150,9 @@ function slideAlongWall(world: World, unit: Unit, dirX: number, dirY: number, st
 function recoverFromWall(world: World, unit: Unit, step: number): void {
   const spot = { x: unit.x, y: unit.y };
   unit.repathAt = 0;
-  if (world.grid.walkable(unit.x, unit.y, unit.def.radius)) return;
   if (!world.grid.nearestWalkable(unit.x, unit.y, unit.def.radius, spot)) return;
-  const gap = distance(unit.x, unit.y, spot.x, spot.y) || 1;
+  const gap = distance(unit.x, unit.y, spot.x, spot.y);
+  if (gap === 0) return;
   const share = Math.min(1, step / gap);
   unit.x += (spot.x - unit.x) * share;
   unit.y += (spot.y - unit.y) * share;

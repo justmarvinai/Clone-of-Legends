@@ -11,6 +11,7 @@ export function killUnit(world: World, unit: Unit, killer: Unit): void {
   unit.alive = false;
   unit.health = 0;
   clearActions(unit);
+  if (unit.def.kind === 'structure') world.grid.vacate(unit.x, unit.y);
   unit.statuses.length = 0;
   unit.shields.length = 0;
   unit.motion = null;
@@ -65,5 +66,7 @@ export function reviveUnit(world: World, unit: Unit): void {
   unit.lastDamagedAt = -1e9;
   unit.memory = {};
   world.emit({ type: 'spawn', unit: unit.id });
-  if (world.match && unit.def.kind === 'structure') relight(world, world.match, unit);
+  if (unit.def.kind !== 'structure') return;
+  world.grid.occupy(unit.x, unit.y, unit.def.radius);
+  if (world.match) relight(world, world.match, unit);
 }

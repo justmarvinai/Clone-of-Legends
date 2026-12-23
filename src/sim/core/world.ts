@@ -125,7 +125,10 @@ export class World {
     this.units.push(unit);
     this.byId.set(unit.id, unit);
     if (unit.def.passive) addEffect(this, unit, unit.def.passive, { key: 'passive' });
-    if (this.match && unit.def.kind === 'structure') this.match.structures.push(unit);
+    if (unit.def.kind === 'structure') {
+      this.grid.occupy(unit.x, unit.y, unit.def.radius);
+      this.match?.structures.push(unit);
+    }
     if (unit.def.kind === 'champion' && !this.match) assignRanks(unit);
     learnFixed(unit);
     this.emit({ type: 'spawn', unit: unit.id });

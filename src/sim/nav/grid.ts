@@ -4,6 +4,10 @@ import { stripDistance, Terrain } from '../core/terrain.ts';
 
 export const CELL = 0.5;
 const FAR = 1e9;
+/** No walking body is larger. Further away from a structure nothing changes. */
+const WIDEST = 3.2;
+/** Free cells that hang together with fewer others are gaps between rocks. Nobody gets out of them again. */
+const POCKET = 12;
 
 /**
  * Walkability of a map. Every cell knows its clearance, the distance to the nearest obstacle,
@@ -15,6 +19,10 @@ export class NavGrid {
   readonly minX: number;
   readonly minY: number;
   readonly clearance: Float32Array;
+  /** Clearance without the structures. */
+  private readonly rock: Float32Array;
+  private readonly pocket = new Int32Array(POCKET);
+  private readonly bodies: { x: number; y: number; radius: number }[] = [];
   readonly blocked: Uint8Array;
   /** Number of the brush patch that covers a cell, 0 for none. */
   readonly brush: Uint8Array;
@@ -32,6 +40,7 @@ export class NavGrid {
     if (map.carve) this.block(new Terrain(map));
     for (const obstacle of map.obstacles) this.rasterise(obstacle.points);
     this.computeClearance();
+    this.rock = this.clearance.slice();
     for (const [i, patch] of (map.brush ?? []).entries()) this.grow(patch, i + 1);
     for (const ledge of map.ledges ?? []) this.addDrop(ledge);
   }
@@ -93,6 +102,39 @@ export class NavGrid {
     for (let row = Math.max(0, this.rowOf(y0)); row <= Math.min(this.rows - 1, this.rowOf(y1)); row++) {
       for (let col = Math.max(0, this.colOf(x0)); col <= Math.min(this.cols - 1, this.colOf(x1)); col++) {
         if (pointInPolygon(this.xOf(col), this.yOf(row), points)) this.blocked[row * this.cols + col] = 1;
+      }
+    }
+  }
+
+  /** Something that never moves stands here from now on. Paths lead around it, sight is not affected. */
+  occupy(x: number, y: number, radius: number): void {
+    this.bodies.push({ x, y, radius });
+    this.press(x, y, radius);
+  }
+
+  /** What stood here is gone. */
+  vacate(x: number, y: number): void {
+    const index = this.bodies.findIndex((body) => body.x === x && body.y === y);
+    if (index < 0) return;
+    const [{ radius }] = this.bodies.splice(index, 1);
+    this.eachCell(x, y, radius + WIDEST, (cell) => {
+      this.clearance[cell] = this.rock[cell];
+    });
+    for (const body of this.bodies) this.press(body.x, body.y, body.radius);
+  }
+
+  private press(x: number, y: number, radius: number): void {
+    this.eachCell(x, y, radius + WIDEST, (cell, gap) => {
+      this.clearance[cell] = Math.min(this.clearance[cell], Math.max(0, gap - radius));
+    });
+  }
+
+  private eachCell(x: number, y: number, reach: number, visit: (cell: number, gap: number) => void): void {
+    const col1 = Math.min(this.cols - 1, this.colOf(x + reach));
+    const row1 = Math.min(this.rows - 1, this.rowOf(y + reach));
+    for (let row = Math.max(0, this.rowOf(y - reach)); row <= row1; row++) {
+      for (let col = Math.max(0, this.colOf(x - reach)); col <= col1; col++) {
+        visit(row * this.cols + col, distance(x, y, this.xOf(col), this.yOf(row)));
       }
     }
   }
@@ -186,9 +228,27 @@ export class NavGrid {
     }
   }
 
+  /** False for cells in tiny pockets that a unit of this radius cannot leave. */
+  private leadsOn(start: number, radius: number): boolean {
+    const { cols, clearance, pocket } = this;
+    pocket[0] = start;
+    let count = 1;
+    for (let i = 0; i < count; i++) {
+      for (let side = 0; side < 4; side++) {
+        const cell = pocket[i] + (side < 2 ? 1 : cols) * (side % 2 === 0 ? 1 : -1);
+        if (cell < 0 || cell >= clearance.length || clearance[cell] < radius) continue;
+        const known = pocket.indexOf(cell);
+        if (known >= 0 && known < count) continue;
+        pocket[count++] = cell;
+        if (count === POCKET) return true;
+      }
+    }
+    return false;
+  }
+
   /** Writes the walkable point closest to (x, y) into `out`. Returns false when there is none. */
   nearestWalkable(x: number, y: number, radius: number, out: { x: number; y: number }): boolean {
-    if (this.walkable(x, y, radius)) {
+    if (this.walkable(x, y, radius) && this.leadsOn(this.rowOf(y) * this.cols + this.colOf(x), radius)) {
       out.x = x;
       out.y = y;
       return true;
@@ -207,7 +267,7 @@ export class NavGrid {
         for (let c = col - ring; c <= col + ring; c += step) {
           if (c < 0 || c >= this.cols || this.clearance[r * this.cols + c] < radius) continue;
           const d = distance(x, y, this.xOf(c), this.yOf(r));
-          if (d < best) {
+          if (d < best && this.leadsOn(r * this.cols + c, radius)) {
             best = d;
             out.x = this.xOf(c);
             out.y = this.yOf(r);

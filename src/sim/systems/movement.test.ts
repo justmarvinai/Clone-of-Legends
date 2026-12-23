@@ -47,6 +47,38 @@ describe('walking', () => {
     expect(far(1)).toBeGreaterThan(1.5);
   });
 
+  it('finds its way past a structure that leaves only a narrow gap to the wall', () => {
+    const tower = { ...target, id: 'tower', kind: 'structure' as const, radius: 1.4, anchored: true };
+    // The wall ends at (10.5, 8): the straight way to the goal touches the tower.
+    const world = makeWorld(
+      [
+        { def: 'archer', team: 0, x: 6, y: 7.6 },
+        { def: 'tower', team: 0, x: 8, y: 10.4 },
+      ],
+      [archer, tower],
+    );
+    const [walker] = world.units;
+    world.issue(walker.id, { type: 'move', x: 16, y: 10 });
+    run(world, 4);
+    expect(walker.x).toBeCloseTo(16, 1);
+  });
+
+  it('walks up to the near side of a structure to hit it', () => {
+    const tower = { ...target, id: 'tower', kind: 'structure' as const, radius: 3, anchored: true };
+    const world = makeWorld(
+      [
+        { def: 'target', team: 0, x: -20, y: 0 },
+        { def: 'tower', team: 1, x: -8, y: 0 },
+      ],
+      [{ ...target, radius: 0.95, base: { ...target.base, range: 0.5 } }, tower],
+    );
+    const [fighter, wall] = world.units;
+    world.issue(fighter.id, { type: 'attack', target: wall.id });
+    run(world, 4);
+    expect(wall.health).toBeLessThan(wall.stats.health);
+    expect(Math.abs(fighter.y)).toBeLessThan(0.5);
+  });
+
   it('walks around units that stand in the way', () => {
     const world = makeWorld([
       { def: 'archer', team: 0, x: -10, y: 0 },

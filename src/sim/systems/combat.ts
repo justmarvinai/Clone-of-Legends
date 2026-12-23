@@ -96,8 +96,12 @@ function walkTo(unit: Unit, x: number, y: number): void {
 function engage(world: World, unit: Unit, target: Unit, chase: boolean): void {
   if (!inAttackRange(unit, target)) {
     unit.walking = chase;
-    unit.goalX = target.x;
-    unit.goalY = target.y;
+    // A structure is as solid as rock: walk to the side of it that faces the unit.
+    const { x, y } = target;
+    const solid = target.def.kind === 'structure' ? unit.def.radius + target.def.radius : 0;
+    const share = solid / (Math.hypot(unit.x - x, unit.y - y) || 1);
+    unit.goalX = x + (unit.x - x) * share;
+    unit.goalY = y + (unit.y - y) * share;
     return;
   }
   unit.walking = false;
