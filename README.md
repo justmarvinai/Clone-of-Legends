@@ -2,7 +2,15 @@
 
 An original 5v5 lane MOBA for the browser. You and four bot allies against five bot opponents, on a map where daylight itself is the front line.
 
-**Status:** planning. Nothing playable yet, see [ROADMAP.md](ROADMAP.md).
+**Status:** milestone 1 of 10. One champion in a training yard, with placeholder art. See [ROADMAP.md](ROADMAP.md).
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Needs Node 22.18 or newer, pnpm 10 and a browser with WebGL 2.
+
 
 - Answered questions: [USER_QUESTIONS.md](USER_QUESTIONS.md)
 - The game: [design](docs/GAME_DESIGN.md), [champions](docs/CHAMPIONS.md), [items](docs/ITEMS.md)

@@ -18,7 +18,7 @@ database and no running costs.
 | Assets | scripted Blender (`bpy`) + Python, run offline | Real sculpting, baking and rendering, all from code. See D-004 |
 | Tests | Vitest, Playwright | Sim and balance in Node, real browser for the client |
 | Format, lint | Biome | One fast tool, also enforces import boundaries |
-| Saves | IndexedDB, versioned | Settings, history, mastery |
+| Saves | localStorage for settings, IndexedDB for history and mastery (M8) | Versioned |
 
 ## Big picture
 
@@ -56,6 +56,7 @@ src/
     input/      key bindings, targeting, casting modes
     audio/      mixer, voices, music states
     ui/         menus, champion select, HUD, shop, scoreboard, settings
+    game/       match session: worker, snapshots, performance and damage meters
     app/        startup, screen flow, saves
 tools/
   forge/      Python: models, animation, textures, icons, portraits, sound
@@ -65,7 +66,7 @@ tests/        e2e/, perf/ (unit tests sit next to the code)
 ```
 
 Allowed imports: `sim` → nothing outside `sim`. `content` → `sim`. `bots` → `sim`, `content`.
-`worker` → those three. `client` → `content` (data only), shared protocol types, never sim internals. Enforced by lint.
+`worker` → those three. `client` → `content` (data only), shared protocol types, never sim internals. Enforced by `src/boundaries.test.ts`.
 
 ## Simulation
 

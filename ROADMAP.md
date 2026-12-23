@@ -1,67 +1,77 @@
 # Roadmap
 
-**Status: M0 finished, all questions answered. Waiting for the user's GO for M1.**
+**Status: M1 is built and waits for the user's test break. M2 starts after the user's feedback and GO.**
 
 The first public release is the full game, not a prototype. Milestones are build order. The riskiest things come first:
-does it *feel* right (M1), does it *look* right (M2), is it *fun against bots* (M4).
+does it _feel_ right (M1), does it _look_ right (M2), is it _fun against bots_ (M4).
 
 Each milestone ends with a playable build on `main`, all checks green, updated docs, a changelog entry
 and a **test break**: the user gets a short checklist, plays, and gives feedback before the next milestone starts.
 
-| | Milestone | Result |
-|---|---|---|
-| **M0** | Plan | Design, architecture, questions |
-| **M1** | Feel | One champion that is a joy to move and fight with |
-| **M2** | Look | Two finished champions on a finished piece of map |
-| **M3** | Match | A complete match from first wave to victory |
-| **M4** | Opponents | 5v5 against bots that play the whole game |
-| **M5** | Roster I | 10 champions |
-| **M6** | Roster II | 20 champions |
-| **M7** | World | Final map, creatures, effects, music and sound |
-| **M8** | Around the match | Menus, champion select, tutorial, training, history |
-| **M9** | Mastery | Bots at all four levels, balance |
-| **M10** | Release | Performance, compatibility, polish, 1.0 |
+|         | Milestone        | Result                                              |
+| ------- | ---------------- | --------------------------------------------------- |
+| **M0**  | Plan             | Design, architecture, questions                     |
+| **M1**  | Feel             | One champion that is a joy to move and fight with   |
+| **M2**  | Look             | Two finished champions on a finished piece of map   |
+| **M3**  | Match            | A complete match from first wave to victory         |
+| **M4**  | Opponents        | 5v5 against bots that play the whole game           |
+| **M5**  | Roster I         | 10 champions                                        |
+| **M6**  | Roster II        | 20 champions                                        |
+| **M7**  | World            | Final map, creatures, effects, music and sound      |
+| **M8**  | Around the match | Menus, champion select, tutorial, training, history |
+| **M9**  | Mastery          | Bots at all four levels, balance                    |
+| **M10** | Release          | Performance, compatibility, polish, 1.0             |
 
 ---
 
 ## M0 · Plan
+
 - [x] Check the stack: Vercel limits, renderer choice, headless rendering, Blender pipeline
 - [x] Game design, champions, items, architecture, bot, art and quality docs
 - [x] Questions with defaults
 - [x] Answers received and docs updated
-- [ ] GO for M1
+- [x] GO for M1
 
 ## M1 · Feel
-- [ ] Project setup, checks, CI, Vercel-ready build
-- [ ] Simulation core: ticks, worker, commands, snapshots, seeded random, determinism test
-- [ ] Movement, pathfinding, unit avoidance
-- [ ] Attacks with wind-up and cancel, projectiles, damage pipeline, control effects
-- [ ] Ability building blocks, Juno Marrable fully playable with simple shapes
-- [ ] Camera, controls, casting modes, indicators, input buffering
-- [ ] Headless runner, dev overlay (fps, tick time, input delay)
 
-*Done when*: kiting target dummies feels crisp to **you**, input delay is ≤ 50 ms on average, ticks are ≤ 4 ms at the 99th percentile.
+- [x] Project setup, checks, CI, Vercel-ready build
+- [x] Simulation core: ticks, worker, commands, snapshots, seeded random, determinism test
+- [x] Movement, pathfinding, unit avoidance
+- [x] Attacks with wind-up and cancel, projectiles, damage pipeline, control effects
+- [x] Ability building blocks, Juno Marrable fully playable with simple shapes
+- [x] Camera, controls, casting modes, indicators, input buffering
+- [x] Headless runner, dev overlay (fps, tick time, input delay)
+- [ ] Test break: the user plays and reports back
+
+Checked here: ticks 0.1 ms at the 99th percentile in the yard and 3.2 ms with 162 units. Input delay 28 ms on average from
+key press to finished picture at 60 fps, with drawing switched off. Open until the test break: feel, real frame rate and sound.
+
+_Done when_: kiting target dummies feels crisp to **you**, input delay is ≤ 50 ms on average, ticks are ≤ 4 ms at the 99th percentile.
 
 ## M2 · Look
+
 - [ ] Asset pipeline: sculpt, rig, animate, bake, export, compress, manifest
 - [ ] World shading, light boundary, shadows, fog of war, grading
 - [ ] Juno and Brannoch finished: model, animation, effects, icons, portrait, sounds
 - [ ] One lane section of final quality, on dawn and dusk side, with a tower and both minion types
 - [ ] Performance scene: 10 champions, 60 minions, many effects
 
-*Done when*: you approve the style, and the performance scene meets its budget on your computer.
+_Done when_: you approve the style, and the performance scene meets its budget on your computer.
 
 ## M3 · Match
+
 - [ ] Whole map playable with final collision (art can be partial)
 - [ ] Waves, towers, Beacons, Daywell, win and loss
 - [ ] Gold, XP, levels, respawn, recall, shop, all items
 - [ ] Jungle camps, buffs, Siegeback, Colossus and Sigils, Eclipse
-- [ ] Vision, brush, Lanterns, Talismans, Oaths
+- [ ] Vision, brush, Lanterns, Talismans (Blink exists since M1), Oaths
 - [ ] HUD, minimap, scoreboard, kill feed, pings
+- [ ] Key to attack champions only (postponed from M1, needs minions around champions)
 
-*Done when*: a match can be played from start to victory screen, and 100 headless matches with simple bots finish without errors.
+_Done when_: a match can be played from start to victory screen, and 100 headless matches with simple bots finish without errors.
 
 ## M4 · Opponents
+
 - [ ] Perception, memory, influence map, fight estimate
 - [ ] Laning, last hits, trading, spacing, dodging, combos
 - [ ] Jungle routes, ganks, roaming, objectives, sieges, retreats
@@ -69,59 +79,66 @@ and a **test break**: the user gets a short checklist, plays, and gives feedback
 - [ ] Decision overlay and headless league
 - [ ] 4 more champions, so there are 6 and every role is covered
 
-*Done when*: a 5v5 against Adept bots is a real game, with champions appearing on both teams until M6 fills the roster.
+_Done when_: a 5v5 against Adept bots is a real game, with champions appearing on both teams until M6 fills the roster.
 
 ## M5 · Roster I
+
 - [ ] Champions 7–10 complete, with bot profiles
 - [ ] Production time and quality checks per champion refined
 
-*Done when*: ten different champions fill a match, each passing the quality gate.
+_Done when_: ten different champions fill a match, each passing the quality gate.
 
 ## M6 · Roster II
+
 - [ ] Champions 11–20 complete, with bot profiles
 
-*Done when*: 20 champions, no two feel alike, win rates in bot matches between 43% and 57%.
+_Done when_: 20 champions, no two feel alike, win rates in bot matches between 43% and 57%.
 
 ## M7 · World
+
 - [ ] Final map art, props, water, weather, ambient life
 - [ ] All creatures and structures, destruction, Colossus and Eclipse presentation
 - [ ] Full effects pass, adaptive music, complete sound set, announcer
 
-*Done when*: no placeholder is left in a match.
+_Done when_: no placeholder is left in a match.
 
 ## M8 · Around the match
+
 - [ ] Main menu, champion select, Oath and item presets, loading screen
 - [ ] End screen with graphs, history, mastery
 - [ ] Guided first match, training ground
 - [ ] Settings: graphics, controls, audio, interface, accessibility
 
-*Done when*: a newcomer gets from the link into a first match without help.
+_Done when_: a newcomer gets from the link into a first match without help.
 
 ## M9 · Mastery
+
 - [ ] Four difficulty levels tuned against each other
 - [ ] Balance from large headless leagues: champions, items, Oaths, objectives, match length
 - [ ] Your feedback from real matches
 
-*Done when*: targets in `docs/BOT_AI.md` are met, and you find Adept beatable and Master hard but fair.
+_Done when_: targets in `docs/BOT_AI.md` are met, and you find Adept beatable and Master hard but fair.
 
 ## M10 · Release
+
 - [ ] Load time, memory over several matches, weak hardware
 - [ ] Browser and screen size matrix, error handling, graphics context loss
 - [ ] Final polish list, release notes, 1.0 on Vercel
 
-*Done when*: all budgets in `docs/ARCHITECTURE.md` hold, and there are no known serious bugs.
+_Done when_: all budgets in `docs/ARCHITECTURE.md` hold, and there are no known serious bugs.
 
 ---
 
 ## Main risks
 
-| Risk | Plan |
-|---|---|
-| Scripted art looks generic | Proven on two champions in M2 before mass production, looked at from the game camera, your approval |
-| Bots feel dumb or robotic | Own milestone after the match works, decision overlay, league measurements, your matches |
-| Too slow on laptops | Performance scene from M2 on, budgets checked every milestone |
-| 20 champions become repetitive | One unique idea each, shared building blocks, per-champion quality gate |
-| No real graphics card or audio here | Dev overlay report and a play-test checklist for you |
+| Risk                                | Plan                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Scripted art looks generic          | Proven on two champions in M2 before mass production, looked at from the game camera, your approval |
+| Bots feel dumb or robotic           | Own milestone after the match works, decision overlay, league measurements, your matches            |
+| Too slow on laptops                 | Performance scene from M2 on, budgets checked every milestone                                       |
+| 20 champions become repetitive      | One unique idea each, shared building blocks, per-champion quality gate                             |
+| No real graphics card or audio here | Dev overlay report and a play-test checklist for you                                                |
 
 ## Later, not in 1.0
+
 Swift mode, more champions, other maps, replays with free camera, cloud saves, more languages.

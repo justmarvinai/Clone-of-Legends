@@ -8,16 +8,16 @@ One human plays with 4 allied bots against 5 enemy bots.
 1. Read the status line in `ROADMAP.md`. **Write no game code before the user has given the GO for that milestone.**
 2. Read the doc for the area you touch:
 
-| Topic | File |
-|---|---|
-| Rules, map, economy, numbers | `docs/GAME_DESIGN.md` |
-| Champion kits | `docs/CHAMPIONS.md` |
-| Items | `docs/ITEMS.md` |
-| Code structure, budgets, testing | `docs/ARCHITECTURE.md` |
-| Bots | `docs/BOT_AI.md` |
+| Topic                                           | File                    |
+| ----------------------------------------------- | ----------------------- |
+| Rules, map, economy, numbers                    | `docs/GAME_DESIGN.md`   |
+| Champion kits                                   | `docs/CHAMPIONS.md`     |
+| Items                                           | `docs/ITEMS.md`         |
+| Code structure, budgets, testing                | `docs/ARCHITECTURE.md`  |
+| Bots                                            | `docs/BOT_AI.md`        |
 | Models, effects, UI look, audio, asset pipeline | `docs/ART_DIRECTION.md` |
-| Why things are the way they are | `docs/DECISIONS.md` |
-| What the user decided | `USER_QUESTIONS.md` |
+| Why things are the way they are                 | `docs/DECISIONS.md`     |
+| What the user decided                           | `USER_QUESTIONS.md`     |
 
 ## Rules that must not break
 
@@ -41,17 +41,16 @@ One human plays with 4 allied bots against 5 enemy bots.
 
 ## Commands
 
-Not available yet, they arrive with M1:
-
 | Command | Purpose |
 |---|---|
 | `pnpm dev` | local game |
-| `pnpm check` | types, lint and unit tests in parallel, under about a minute |
-| `pnpm test:e2e` | browser tests |
-| `pnpm match --seed 1` | one headless bot match with report |
-| `pnpm league --matches 200` | balance run over all cores |
-| `pnpm forge <asset>` | regenerate assets |
+| `pnpm check` | types, lint and unit tests in parallel, a few seconds |
+| `pnpm format` | fix formatting and simple lint findings |
 | `pnpm build` | production build |
+| `pnpm test:e2e --trace off` | browser tests against the last build, so build first |
+| `pnpm soak --minutes 5 --seed 1 --crowd 150` | simulation with random commands: finds broken states, measures ticks |
+
+Later: `pnpm match` and `pnpm league` (M4), `pnpm forge <asset>` (M2).
 
 ## Done means
 

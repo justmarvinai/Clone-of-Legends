@@ -147,7 +147,7 @@ Stern nun with a rifle taller than she is, incense smoking from the barrel.
 - **Passive, Vigil**: standing still for up to 1.5 s adds range. *Apex*: and Pierce.
 - **Q, Ricochet**: a shot that jumps to an enemy behind the first, harder if the first one dies.
 - **W, Censer**: a smoke cloud nobody can see into from outside.
-- **E, Recoil**: fires forward and is thrown backward.
+- **E, Recoil**: fires forward and is thrown backward. The next attack is ready at once.
 - **R, Canonize**: aims for 1 s, then one shot across the lane, stronger for each unit it passes through.
 - *Weak to*: anything that forces her to move.
 
