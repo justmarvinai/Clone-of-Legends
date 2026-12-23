@@ -1,10 +1,11 @@
+import type { EffectDef } from '../../sim/core/effects.ts';
 import type { ItemDef } from '../../sim/core/items.ts';
 import { components } from './components.ts';
-import { fighterItems } from './fighter.ts';
+import { fighterEffects, fighterItems } from './fighter.ts';
 import { mageItems } from './mage.ts';
-import { marksmanItems } from './marksman.ts';
-import { allBoots, starters } from './starters.ts';
-import { supportItems } from './support.ts';
+import { marksmanEffects, marksmanItems } from './marksman.ts';
+import { allBoots, starterEffects, starters } from './starters.ts';
+import { supportEffects, supportItems } from './support.ts';
 import { tankItems } from './tank.ts';
 
 /** Every item in the order of the shop. */
@@ -17,4 +18,12 @@ export const items: readonly ItemDef[] = [
   ...mageItems,
   ...tankItems,
   ...supportItems,
+];
+
+/** Badges that items put on champions. The interface reads their numbers. */
+export const itemEffects: readonly EffectDef[] = [
+  ...starterEffects,
+  ...marksmanEffects,
+  ...fighterEffects,
+  ...supportEffects,
 ];

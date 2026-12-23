@@ -13,6 +13,9 @@ import { WOUND } from './components.ts';
 const crack: EffectDef = { id: 'debuff.crack', badge: 'bad', values: {}, maxStacks: 5 };
 const tally: EffectDef = { id: 'debuff.tally', badge: 'bad', values: {}, maxStacks: 5 };
 
+/** Badges these items hand out. */
+export const marksmanEffects: readonly EffectDef[] = [crack, tally];
+
 export const marksmanItems: readonly ItemDef[] = [
   {
     id: 'sunsplitter',

@@ -21,6 +21,9 @@ const braced: EffectDef = {
   },
 };
 
+/** Badges these items hand out. */
+export const fighterEffects: readonly EffectDef[] = [page, stripped, braced];
+
 export const fighterItems: readonly ItemDef[] = [
   {
     id: 'quarrels_end',

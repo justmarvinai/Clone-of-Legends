@@ -16,6 +16,9 @@ const sap: EffectDef = {
   },
 };
 
+/** Badges these items hand out. */
+export const starterEffects: readonly EffectDef[] = [sap];
+
 /** Pays the support when somebody nearby gets the last hit, and grows twice while doing so. */
 function satchel(stage: number): EffectDef {
   return {

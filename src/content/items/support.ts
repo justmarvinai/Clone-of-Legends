@@ -62,6 +62,9 @@ const drumming: EffectDef = {
   },
 };
 
+/** Badges these items hand out. */
+export const supportEffects: readonly EffectDef[] = [sheltered, lullaby, knot, drumming];
+
 export const supportItems: readonly ItemDef[] = [
   {
     id: 'shared_umbrella',
