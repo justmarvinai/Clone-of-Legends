@@ -178,6 +178,13 @@ function growBrush(map: MapDef, land: Land, material: MeshLambertMaterial, group
     }
     const mesh = plant(spots, geometry, material, [0.82, 1.18]);
     mesh.castShadow = true;
+    // Half of the reeds are enough for a closed shadow. They stand in a mixed order, so no gap opens.
+    mesh.onBeforeShadow = () => {
+      mesh.count = Math.ceil(spots.length / 2);
+    };
+    mesh.onAfterShadow = () => {
+      mesh.count = spots.length;
+    };
     mesh.name = 'brush';
     group.add(mesh);
   });

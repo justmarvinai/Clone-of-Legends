@@ -34,6 +34,7 @@ test('attacks, casts and shows what happened', async ({ page }) => {
 
   await page.keyboard.press('KeyQ');
   await expect(page.locator('[data-slot=Q]')).toHaveAttribute('data-state', 'waiting', { timeout: 10_000 });
+  await page.keyboard.press('F2');
   await expect(page.getByTestId('perf').locator('dl > div', { hasText: 'Input delay' })).toContainText('ms');
   expect(problems).toEqual([]);
 });

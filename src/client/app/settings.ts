@@ -37,7 +37,7 @@ export const useSettings = create<Settings>()(
       cameraLocked: true,
       volume: 0.6,
       shake: 1,
-      overlay: true,
+      overlay: false,
       quality: 'high',
       dynamicResolution: true,
       keys: {},
@@ -49,6 +49,11 @@ export const useSettings = create<Settings>()(
       loadouts: {},
       set: (change) => set(change),
     }),
-    { name: 'sunderlight.settings', version: 1 },
+    {
+      name: 'sunderlight.settings',
+      version: 2,
+      // Until version 2 the performance numbers were always on, now they cover a real match.
+      migrate: (saved) => ({ ...(saved as Settings), overlay: false }),
+    },
   ),
 );
