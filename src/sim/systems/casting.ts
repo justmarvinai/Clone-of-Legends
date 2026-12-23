@@ -26,6 +26,7 @@ function whyNot(world: World, unit: Unit, ability: AbilityState): RejectReason |
 export function requestCast(world: World, unit: Unit, slot: Slot, x: number, y: number): void {
   const ability = abilityIn(unit, slot);
   if (!ability) return;
+  if (canCast(unit) && ability.def.recast?.(world, unit)) return;
   if (unit.cast && ability.rank > 0) {
     unit.queuedCast = { slot, x, y, until: unit.cast.releaseAt + QUEUE_GRACE };
     return;
@@ -70,7 +71,7 @@ function releaseCast(world: World, unit: Unit): void {
   const { ability } = cast;
   const { targeting } = ability.def;
   // The origin may have moved during the wind-up, so the target point is resolved now.
-  if (targeting.shape === 'circle') {
+  if (targeting.shape === 'circle' || targeting.shape === 'gate' || targeting.shape === 'vice') {
     const range = atRank(ability.def.values[targeting.range], ability.rank);
     const dx = cast.x - unit.x;
     const dy = cast.y - unit.y;

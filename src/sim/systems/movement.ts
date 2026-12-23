@@ -2,6 +2,7 @@ import { DT } from '../core/constants.ts';
 import { distance, segmentDistance } from '../core/math.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
+import { routeAroundBarriers } from './barriers.ts';
 import { faceToward } from './combat.ts';
 import { canMove, currentSpeed } from './status.ts';
 
@@ -39,6 +40,7 @@ function ensurePath(world: World, unit: Unit): void {
   if (path.length > 0 && !expired) return;
   if (path.length === 0 && unit.repathAt > world.time) return;
   world.pathfinder.find(unit.x, unit.y, unit.goalX, unit.goalY, unit.def.radius, path);
+  if (world.barriers.length > 0) routeAroundBarriers(world, unit, path);
   unit.pathStep = 0;
   unit.repathAt = world.time + CHASE_REPATH;
 }

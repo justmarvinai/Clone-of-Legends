@@ -5,6 +5,7 @@ import {
   ABILITY_SLOTS,
   ABILITY_STRIDE,
   type AbilityView,
+  BARRIER_STRIDE,
   type FromWorker,
   PROJECTILE_STRIDE,
   UNIT_FIELDS,
@@ -39,6 +40,19 @@ export interface ZoneView {
   team: number;
 }
 
+/** A gate. `half` is half of its width, the direction points across it. */
+export interface BarrierView {
+  id: number;
+  visual: string;
+  x: number;
+  y: number;
+  dirX: number;
+  dirY: number;
+  half: number;
+  remaining: number;
+  team: number;
+}
+
 interface Frame {
   tick: number;
   ack: number;
@@ -48,6 +62,8 @@ interface Frame {
   projectileCount: number;
   zones: ZoneView[];
   zoneCount: number;
+  barriers: BarrierView[];
+  barrierCount: number;
 }
 
 type Snapshot = Extract<FromWorker, { type: 'snapshot' }>;
@@ -73,6 +89,8 @@ export class SnapshotBuffer {
   projectileCount = 0;
   zones: readonly ZoneView[] = [];
   zoneCount = 0;
+  readonly barriers: BarrierView[] = [];
+  barrierCount = 0;
   readonly abilities: AbilityView[] = ABILITY_SLOTS.map((slot) => ({
     slot,
     rank: -1,
@@ -102,6 +120,8 @@ export class SnapshotBuffer {
       projectileCount: 0,
       zones: [],
       zoneCount: 0,
+      barriers: [],
+      barrierCount: 0,
     };
     this.decode(message, frame);
     this.frames.push(frame);
@@ -152,6 +172,20 @@ export class SnapshotBuffer {
       zone.team = data[at + 6];
       at += ZONE_STRIDE;
     }
+    frame.barrierCount = message.barriers;
+    for (let i = 0; i < message.barriers; i++) {
+      const barrier = reuse(frame.barriers, i, blankBarrier);
+      barrier.id = data[at];
+      barrier.visual = this.visuals[data[at + 1]];
+      barrier.x = data[at + 2];
+      barrier.y = data[at + 3];
+      barrier.dirX = data[at + 4];
+      barrier.dirY = data[at + 5];
+      barrier.half = data[at + 6];
+      barrier.remaining = data[at + 7];
+      barrier.team = data[at + 8];
+      at += BARRIER_STRIDE;
+    }
   }
 
   /** Builds the picture for `now` and hands every event that has become due to `onEvent`. */
@@ -169,6 +203,7 @@ export class SnapshotBuffer {
 
     this.blendUnits(from, to, blend);
     this.blendProjectiles(from, to, blend);
+    this.blendBarriers(from, to, blend);
     this.zones = to.zones;
     this.zoneCount = to.zoneCount;
 
@@ -209,14 +244,27 @@ export class SnapshotBuffer {
       const next = to.projectiles[i];
       const view = reuse(this.projectiles, i, blankProjectile);
       Object.assign(view, next);
-      for (let j = 0; j < from.projectileCount; j++) {
-        const last = from.projectiles[j];
-        if (last.id !== next.id) continue;
-        view.x = last.x + (next.x - last.x) * blend;
-        view.y = last.y + (next.y - last.y) * blend;
-        break;
-      }
+      blendInto(view, from.projectiles, from.projectileCount, blend);
     }
+  }
+
+  private blendBarriers(from: Frame, to: Frame, blend: number): void {
+    this.barrierCount = to.barrierCount;
+    for (let i = 0; i < to.barrierCount; i++) {
+      const view = reuse(this.barriers, i, blankBarrier);
+      Object.assign(view, to.barriers[i]);
+      blendInto(view, from.barriers, from.barrierCount, blend);
+    }
+  }
+}
+
+function blendInto(view: Moving, from: readonly Moving[], count: number, blend: number): void {
+  for (let j = 0; j < count; j++) {
+    const last = from[j];
+    if (last.id !== view.id) continue;
+    view.x = last.x + (view.x - last.x) * blend;
+    view.y = last.y + (view.y - last.y) * blend;
+    return;
   }
 }
 
@@ -228,6 +276,16 @@ function reuse<T>(list: T[], i: number, create: () => T): T {
 
 function blankZone(): ZoneView {
   return { id: 0, visual: '', x: 0, y: 0, radius: 0, remaining: 0, team: 0 };
+}
+
+interface Moving {
+  id: number;
+  x: number;
+  y: number;
+}
+
+function blankBarrier(): BarrierView {
+  return { id: 0, visual: '', x: 0, y: 0, dirX: 1, dirY: 0, half: 0, remaining: 0, team: 0 };
 }
 
 function blankProjectile(): ProjectileView {

@@ -10,8 +10,11 @@ import type { Rgba } from './particles.ts';
 
 const CAPACITY = 160;
 
-/** 0 ring, 1 line with arrow head, 2 filled circle, 3 expanding shock ring, 4 sundial ticks for clicks. */
-export type DecalShape = 0 | 1 | 2 | 3 | 4;
+/**
+ * 0 ring, 1 line with arrow head, 2 filled circle, 3 expanding shock ring, 4 sundial ticks for clicks,
+ * 5 box, 6 cone, 7 expanding shock cone.
+ */
+export type DecalShape = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 /** Flat shapes on the ground: team rings, aiming aids, warnings, shock waves. Rebuilt every frame. */
 export class Decals {
@@ -97,6 +100,25 @@ export class Decals {
             float width = mix(0.22, 0.02, vLook.y);
             float d = r - at * (1.0 - width);
             alpha = smoothstep(width, 0.0, abs(d)) * (1.0 - vLook.y);
+          } else if (vLook.x > 4.5 && vLook.x < 5.5) {
+            vec2 gap = vHalf - abs(p);
+            float edge = min(gap.x, gap.y);
+            float soft = fwidth(edge) * 1.2;
+            alpha = 0.2 + 0.8 * (1.0 - smoothstep(0.05, 0.05 + soft, edge));
+          } else if (vLook.x > 5.5) {
+            // Opening angle in vLook.y, for shock cones the age in vLook.z.
+            float angle = abs(atan(vUv.y, vUv.x));
+            float side = (vLook.y * 0.5 - angle) * r * vHalf.x;
+            float edge = min(side, (1.0 - r) * vHalf.x);
+            float soft = fwidth(edge) * 1.2;
+            float inside = smoothstep(-soft, soft, edge);
+            if (vLook.x < 6.5) {
+              alpha = inside * (0.16 + 0.14 * r + 0.75 * (1.0 - smoothstep(0.05, 0.05 + soft, edge)));
+            } else {
+              float at = 1.0 - (1.0 - vLook.z) * (1.0 - vLook.z);
+              float front = smoothstep(0.3, 0.0, abs(r - at * 0.92));
+              alpha = smoothstep(0.0, 0.5, side) * (front + 0.25 * step(r, at)) * (1.0 - vLook.z) * step(r, 1.0);
+            }
           } else {
             // A small sundial: eight ticks draw in while their shadow turns.
             float ease = 1.0 - (1.0 - vLook.y) * (1.0 - vLook.y);
@@ -159,6 +181,25 @@ export class Decals {
   ): void {
     const half = length / 2;
     this.add(1, x + dirX * half, y + dirY * half, half, width / 2, Math.atan2(dirY, dirX), color, progress);
+  }
+
+  /** Rectangle around (x, y): `length` along the direction, `width` across. */
+  box(x: number, y: number, dirX: number, dirY: number, length: number, width: number, color: Rgba): void {
+    this.add(5, x, y, length / 2, width / 2, Math.atan2(dirY, dirX), color);
+  }
+
+  /** `spread` is the full opening angle. With an `age` from 0 to 1 it becomes a wave that runs outward. */
+  cone(
+    x: number,
+    y: number,
+    dirX: number,
+    dirY: number,
+    range: number,
+    spread: number,
+    color: Rgba,
+    age?: number,
+  ): void {
+    this.add(age === undefined ? 6 : 7, x, y, range, range, Math.atan2(dirY, dirX), color, spread, age);
   }
 
   end(): void {

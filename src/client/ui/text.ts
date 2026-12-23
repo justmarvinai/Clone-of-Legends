@@ -69,10 +69,16 @@ export const text = {
     input: 'Input delay',
     draw: 'Draw calls',
   },
-  passive: {
-    name: 'Vigil',
-    body: 'Standing still for {fullAfter} s extends your attack range by up to {range}. Walking ends it.',
-  },
+  passives: {
+    'juno.vigil': {
+      name: 'Vigil',
+      body: 'Standing still for {fullAfter} s extends your attack range by up to {range}. Walking ends it.',
+    },
+    'brannoch.toll': {
+      name: 'Toll',
+      body: 'Every third ability that hits somebody rings your bell. It deals {damage} + {perLevel} per level + {healthShare} of your health to everyone around you.',
+    },
+  } as Record<string, { name: string; body: string }>,
   abilities: {
     'juno.ricochet': {
       name: 'Ricochet',
@@ -89,6 +95,22 @@ export const text = {
     'juno.canonize': {
       name: 'Canonize',
       body: 'Take aim for a second, then fire across the yard for {damage} + {attackShare} of your Attack. Grows by {growth} with every unit it passes through.',
+    },
+    'brannoch.gate': {
+      name: 'Barred Way',
+      body: 'Plant a gate for {duration} s that deals {damage} + {healthShare} of your health. Friends walk through it, enemies cannot.',
+    },
+    'brannoch.brace': {
+      name: 'Stand Firm',
+      body: 'Brace behind your door for {duration} s: {share} less damage from the front, but you walk slower and cannot attack. Press again to throw it back: {damage} plus everything the door took.',
+    },
+    'brannoch.charge': {
+      name: 'Shoulder Through',
+      body: 'Charge forward and shove enemies aside for {damage} + {attackShare} of your Attack. Whoever hits a wall or a gate is stunned for {stun} s.',
+    },
+    'brannoch.vice': {
+      name: 'Closing Time',
+      body: 'Two tall gates slide together and carry everyone between them to the middle: {damage} + {healthShare} of your health and a stun of {stun} s.',
     },
     'talisman.blink': {
       name: 'Blink',

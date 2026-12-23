@@ -101,6 +101,12 @@ export interface Unit {
   statuses: Status[];
   lastDamagedAt: number;
   lastDamagedBy: number;
+  /** The unit keeps looking in one direction while it walks. */
+  facingLocked: boolean;
+  /** What a champion is doing besides walking and casting. The meaning belongs to the champion, 0 is nothing. */
+  stance: number;
+  /** Per team: whether it sees this unit. Only kept up to date on maps with fog. */
+  seen: [boolean, boolean, boolean];
   /** Named numbers for passives and scripted units. */
   memory: Record<string, number>;
 }
@@ -159,6 +165,9 @@ export function createUnit(id: number, def: UnitDef, defIndex: number, spawn: Ma
     statuses: [],
     lastDamagedAt: -1e9,
     lastDamagedBy: 0,
+    facingLocked: false,
+    stance: 0,
+    seen: [true, true, true],
     memory: {},
   };
   refreshStats(unit);

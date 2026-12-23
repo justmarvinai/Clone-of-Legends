@@ -14,6 +14,8 @@ export interface HudAbility {
 export interface HudState {
   ready: boolean;
   paused: boolean;
+  /** Index of the own champion in the content. */
+  hero: number;
   health: number;
   maxHealth: number;
   mana: number;
@@ -38,6 +40,7 @@ export interface HudState {
 export const useHud = create<HudState>(() => ({
   ready: false,
   paused: false,
+  hero: 0,
   health: 0,
   maxHealth: 1,
   mana: 0,

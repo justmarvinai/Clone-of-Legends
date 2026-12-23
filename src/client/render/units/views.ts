@@ -37,7 +37,7 @@ export class UnitActors {
       let actor = this.actors.get(id);
       if (!actor) {
         const def = content.units[view.def];
-        const model = factories[def.id]();
+        const model = factories[def.look ?? def.id]();
         this.scene.add(model.root);
         actor = {
           id,

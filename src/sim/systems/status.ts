@@ -2,7 +2,7 @@ import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { interruptCast } from './casting.ts';
 
-export type StatusKind = 'slow' | 'root' | 'silence' | 'stun' | 'fear' | 'ground';
+export type StatusKind = 'slow' | 'root' | 'silence' | 'stun' | 'fear' | 'ground' | 'disarm';
 
 export interface Status {
   kind: StatusKind;
@@ -49,7 +49,7 @@ export function canMove(unit: Unit): boolean {
 }
 
 export function canAttack(unit: Unit): boolean {
-  return unit.motion === null && !hasAny(unit, 'stun', 'fear', 'fear');
+  return unit.motion === null && !hasAny(unit, 'stun', 'fear', 'disarm');
 }
 
 export function canCast(unit: Unit): boolean {

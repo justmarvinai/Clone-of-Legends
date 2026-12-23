@@ -49,4 +49,15 @@ export type SimEvent =
   | { type: 'dash'; unit: number; fromX: number; fromY: number; toX: number; toY: number; duration: number }
   | { type: 'blink'; unit: number; fromX: number; fromY: number; toX: number; toY: number }
   | { type: 'zone'; zone: number; visual: string; x: number; y: number; radius: number; duration: number }
+  /** Something that happens at once in an area: a shockwave, a ring, a blow. */
+  | {
+      type: 'burst';
+      unit: number;
+      visual: string;
+      x: number;
+      y: number;
+      dirX: number;
+      dirY: number;
+      radius: number;
+    }
   | { type: 'levelUp'; unit: number; level: number };

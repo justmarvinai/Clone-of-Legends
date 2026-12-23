@@ -22,6 +22,7 @@ export function inAttackRange(unit: Unit, target: Unit, leeway = 0): boolean {
 }
 
 export function faceToward(unit: Unit, x: number, y: number): void {
+  if (unit.facingLocked) return;
   unit.facing = turnToward(unit.facing, Math.atan2(y - unit.y, x - unit.x), TURN_STEP);
 }
 

@@ -1,5 +1,6 @@
-import { content } from '../content/index.ts';
+import { content, rivalOf } from '../content/index.ts';
 import type { Command, TrainingCommand } from '../sim/core/commands.ts';
+import { DUSK } from '../sim/core/constants.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import { World } from '../sim/core/world.ts';
@@ -23,9 +24,15 @@ export class SimHost {
   ) {
     this.clock = clock;
     this.world = new World(content, { seed: options.seed, map: options.map });
-    const { start } = this.world.map;
+    const { start, rival } = this.world.map;
     this.player = this.world.spawn({ def: options.champion, team: PLAYER_TEAM, x: start.x, y: start.y });
     this.world.train(this.player, { type: 'setLevel', level: options.level });
+    if (rival) this.world.spawn({ def: rivalOf(options.champion), team: DUSK, ...rival, facing: Math.PI });
+    for (const unit of this.world.units) {
+      if (unit !== this.player && unit.def.kind === 'champion') {
+        this.world.train(unit, { type: 'setLevel', level: options.level });
+      }
+    }
     this.world.events.length = 0;
   }
 
@@ -60,6 +67,7 @@ export class SimHost {
       units: encoder.units,
       projectiles: encoder.projectiles,
       zones: encoder.zones,
+      barriers: encoder.barriers,
       events,
       cost,
       ...(grown ? { visuals: encoder.visuals.slice() } : {}),

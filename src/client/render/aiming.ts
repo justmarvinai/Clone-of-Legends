@@ -36,14 +36,30 @@ export function drawAim(
     if (range < 20) decals.ring(hero.x, hero.y, range, RANGE, 0.05);
     return;
   }
+  const dirX = dx / length;
+  const dirY = dy / length;
+  if (targeting.shape === 'cone') {
+    decals.cone(hero.x, hero.y, dirX, dirY, range, atRank(values[targeting.spread], rank), AREA);
+    return;
+  }
   const reach = Math.min(length, range);
+  const x = hero.x + dirX * reach;
+  const y = hero.y + dirY * reach;
   decals.ring(hero.x, hero.y, range, RANGE, 0.05, 0.04);
-  decals.ring(
-    hero.x + (dx / length) * reach,
-    hero.y + (dy / length) * reach,
-    atRank(values[targeting.radius], rank),
-    AREA,
-    0.07,
-    0.22,
-  );
+  if (targeting.shape === 'circle') {
+    decals.ring(x, y, atRank(values[targeting.radius], rank), AREA, 0.07, 0.22);
+    return;
+  }
+  const width = atRank(values[targeting.width], rank);
+  if (targeting.shape === 'gate') {
+    decals.box(x, y, dirX, dirY, 0.5, width, AREA);
+    return;
+  }
+  const travel = atRank(values[targeting.reach], rank);
+  decals.box(x, y, dirX, dirY, travel * 2, width, AREA);
+  for (const side of [1, -1]) {
+    const gateX = x + dirX * travel * side;
+    const gateY = y + dirY * travel * side;
+    decals.box(gateX, gateY, dirX, dirY, 0.5, width, AREA);
+  }
 }

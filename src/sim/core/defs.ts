@@ -49,6 +49,8 @@ export interface AttackDef {
 
 export interface UnitDef {
   id: string;
+  /** Model and sounds of another unit. Defaults to the own id. */
+  look?: string;
   kind: UnitKind;
   radius: number;
   /** Visual height, used for bars, picking and projectile origins. */
@@ -83,7 +85,12 @@ export interface PassiveDef {
 export type Targeting =
   | { shape: 'self' }
   | { shape: 'line'; range: string; width: string }
-  | { shape: 'circle'; range: string; radius: string };
+  | { shape: 'circle'; range: string; radius: string }
+  /** A gate across the aim direction, centred on the target point. */
+  | { shape: 'gate'; range: string; width: string }
+  /** Two gates that meet at the target point. `reach` is how far each one travels. */
+  | { shape: 'vice'; range: string; width: string; reach: string }
+  | { shape: 'cone'; range: string; spread: string };
 
 export interface AbilityDef {
   id: string;
@@ -101,6 +108,8 @@ export interface AbilityDef {
   /** All tunable numbers, one entry per rank or a single entry for all ranks. */
   values: Record<string, readonly number[]>;
   onStart?: (ctx: AbilityContext) => void;
+  /** Second key press while the ability is still active. Returns true when it used the press. */
+  recast?: (world: World, unit: Unit) => boolean;
   onRelease: (ctx: AbilityContext) => void;
 }
 
@@ -127,6 +136,36 @@ export interface MapDef {
   obstacles: readonly Obstacle[];
   start: { x: number; y: number };
   spawns: readonly MapSpawn[];
+  /** Where the sparring partner of the player starts. */
+  rival?: { x: number; y: number };
+  /** Lane from the dawn side to the dusk side as x0, y0, x1, y1, … Dusk walks it backwards. */
+  lane?: readonly number[];
+  waves?: WaveDef;
+  /** Enemies are only visible near the own team. */
+  fog?: boolean;
+  /** Pieces of scenery. Solid ones also appear in `obstacles`. Only the client reads them. */
+  scenery?: readonly Scenery[];
+  /** Winding dry riverbed, as a line of points. */
+  seam?: readonly number[];
+}
+
+export interface WaveDef {
+  /** Seconds until the first wave, and between waves. */
+  first: number;
+  every: number;
+  /** Unit ids per team, in walking order. */
+  units: readonly [readonly string[], readonly string[]];
+  /** No new wave while a team still has this many. */
+  limit: number;
+}
+
+export interface Scenery {
+  piece: string;
+  x: number;
+  y: number;
+  /** Radians, counter-clockwise. */
+  turn: number;
+  scale: number;
 }
 
 export interface Content {

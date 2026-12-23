@@ -1,5 +1,6 @@
 import { NavGrid } from '../nav/grid.ts';
 import { Pathfinder } from '../nav/pathfinder.ts';
+import { type Barrier, updateBarriers } from '../systems/barriers.ts';
 import { updateCasting } from '../systems/casting.ts';
 import { updateCombat } from '../systems/combat.ts';
 import { reviveUnit } from '../systems/death.ts';
@@ -8,6 +9,8 @@ import { separateUnits, updateMovement } from '../systems/movement.ts';
 import { applyCommand } from '../systems/orders.ts';
 import { type Projectile, updateProjectiles } from '../systems/projectiles.ts';
 import { updateStatuses } from '../systems/status.ts';
+import { updateVision } from '../systems/vision.ts';
+import { updateWaves } from '../systems/waves.ts';
 import { updateZones, type Zone } from '../systems/zones.ts';
 import type { Command, TrainingCommand } from './commands.ts';
 import { DT, type SLOTS, THINK_RATE, TICK_RATE } from './constants.ts';
@@ -20,6 +23,8 @@ const THINK_TICKS = Math.round(TICK_RATE / THINK_RATE);
 /** Levels at which the ultimate gains a rank. */
 const ULTIMATE_LEVELS = [6, 10, 14];
 export const MAX_LEVEL = 16;
+/** Seconds. Longer than the flight of any shot that may still name the unit. */
+const FALLEN_TIME = 2;
 
 export interface WorldOptions {
   seed: number;
@@ -39,6 +44,7 @@ export class World {
   readonly units: Unit[] = [];
   readonly projectiles: Projectile[] = [];
   readonly zones: Zone[] = [];
+  readonly barriers: Barrier[] = [];
   /** Filled during a tick. The host reads and clears it. */
   readonly events: SimEvent[] = [];
   tick = 0;
@@ -46,6 +52,7 @@ export class World {
   readonly training = { noCooldowns: false, freeMana: false };
   private readonly byId = new Map<number, Unit>();
   private readonly pending: { unit: number; command: Command }[] = [];
+  private readonly timers: { at: number; run: () => void }[] = [];
   private lastId = 0;
 
   constructor(content: Content, options: WorldOptions) {
@@ -83,9 +90,27 @@ export class World {
     return unit;
   }
 
+  /** Number of the tick that is closest to a time in seconds. */
+  ticksFor(seconds: number): number {
+    return Math.round(seconds * TICK_RATE);
+  }
+
   /** Queues a command. It takes effect at the start of the next tick. */
   issue(unit: number, command: Command): void {
     this.pending.push({ unit, command });
+  }
+
+  /** Runs something after a delay in seconds, at the end of that tick. */
+  later(seconds: number, run: () => void): void {
+    this.timers.push({ at: this.tick + this.ticksFor(seconds), run });
+  }
+
+  private runTimers(): void {
+    for (let i = 0; i < this.timers.length; i++) {
+      if (this.timers[i].at > this.tick) continue;
+      const [{ run }] = this.timers.splice(i--, 1);
+      run();
+    }
   }
 
   setLevel(unit: Unit, level: number): void {
@@ -166,8 +191,23 @@ export class World {
       updateMovement(this, unit);
     }
     separateUnits(this);
+    updateBarriers(this);
     updateProjectiles(this);
     updateZones(this);
+    this.runTimers();
+    updateWaves(this);
+    this.clearFallen();
+    updateVision(this);
+  }
+
+  /** Units that never come back leave the world a moment after they fell. */
+  private clearFallen(): void {
+    for (let i = this.units.length - 1; i >= 0; i--) {
+      const unit = this.units[i];
+      if (unit.alive || unit.respawnAt !== Infinity || this.time - unit.lastDamagedAt < FALLEN_TIME) continue;
+      this.units.splice(i, 1);
+      this.byId.delete(unit.id);
+    }
   }
 
   /** Number that depends on the whole visible state. Equal runs give equal hashes. */
@@ -188,6 +228,10 @@ export class World {
       if (!shot.active) continue;
       mixer.add(shot.x);
       mixer.add(shot.y);
+    }
+    for (const barrier of this.barriers) {
+      mixer.add(barrier.x);
+      mixer.add(barrier.y);
     }
     return mixer.value;
   }

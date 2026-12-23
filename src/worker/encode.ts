@@ -9,6 +9,7 @@ import {
   ABILITY_SLOTS,
   ABILITY_STRIDE,
   ACTION,
+  BARRIER_STRIDE,
   FLAG,
   PROJECTILE_STRIDE,
   snapshotLength,
@@ -23,6 +24,7 @@ export class SnapshotEncoder {
   units = 0;
   projectiles = 0;
   zones = 0;
+  barriers = 0;
 
   private visualIndex(name: string): number {
     let index = this.names.get(name);
@@ -37,7 +39,7 @@ export class SnapshotEncoder {
   encode(world: World, player: Unit, spare: ArrayBuffer | undefined): ArrayBuffer {
     let activeShots = 0;
     for (const shot of world.projectiles) if (shot.active) activeShots++;
-    const length = snapshotLength(world.units.length, activeShots, world.zones.length);
+    const length = snapshotLength(world.units.length, activeShots, world.zones.length, world.barriers.length);
     const size = Float32Array.BYTES_PER_ELEMENT;
     const fits = spare && spare.byteLength >= length * size;
     const buffer = fits ? spare : new ArrayBuffer(Math.ceil(length * 1.5) * size);
@@ -75,6 +77,20 @@ export class SnapshotEncoder {
       at += ZONE_STRIDE;
       this.zones++;
     }
+    this.barriers = 0;
+    for (const barrier of world.barriers) {
+      out[at] = barrier.id;
+      out[at + 1] = this.visualIndex(barrier.visual);
+      out[at + 2] = barrier.x;
+      out[at + 3] = barrier.y;
+      out[at + 4] = barrier.dirX;
+      out[at + 5] = barrier.dirY;
+      out[at + 6] = barrier.half;
+      out[at + 7] = barrier.until - world.time;
+      out[at + 8] = barrier.source.team;
+      at += BARRIER_STRIDE;
+      this.barriers++;
+    }
     return buffer;
   }
 }
@@ -107,6 +123,7 @@ function writeUnit(world: World, unit: Unit, out: Float32Array, at: number): voi
   if (hasStatus(unit, 'root')) flags |= FLAG.rooted;
   if (hasStatus(unit, 'stun')) flags |= FLAG.stunned;
   if (hasStatus(unit, 'silence')) flags |= FLAG.silenced;
+  if (hasStatus(unit, 'disarm')) flags |= FLAG.disarmed;
 
   let action: number = ACTION.none;
   let progress = 0;
@@ -144,9 +161,10 @@ function writeUnit(world: World, unit: Unit, out: Float32Array, at: number): voi
   out[at + 18] = unit.stats.range;
   out[at + 19] = currentSpeed(unit);
   out[at + 20] = attackInterval(unit);
-  out[at + 21] = unit.memory.vigil ?? 0;
+  out[at + 21] = unit.memory.gauge ?? 0;
   out[at + 22] = unit.walking ? unit.goalX : unit.x;
   out[at + 23] = unit.walking ? unit.goalY : unit.y;
+  out[at + 24] = unit.stance;
 }
 
 export const PLAYER_TEAM: TeamId = DAWN;

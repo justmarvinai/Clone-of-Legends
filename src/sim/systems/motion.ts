@@ -1,5 +1,6 @@
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
+import { runsIntoBarrier } from './barriers.ts';
 import { interruptCast } from './casting.ts';
 import { cancelAttack } from './orders.ts';
 
@@ -14,7 +15,13 @@ export interface Motion {
   startedAt: number;
   duration: number;
   height: number;
+  /** Constant speed instead of a fast start and a soft landing. */
+  steady?: boolean;
+  onStep?: MotionHook;
+  onEnd?: MotionHook;
 }
+
+export type MotionHook = (world: World, unit: Unit) => void;
 
 const spot = { x: 0, y: 0 };
 
@@ -62,7 +69,57 @@ export function blink(world: World, unit: Unit, toX: number, toY: number): void 
   unit.repathAt = 0;
 }
 
-/** Pushes a unit away. Terrain stops it. Distance zero with a height is a knock-up. */
+/** Runs straight ahead until the way ends at terrain or at an enemy gate. */
+export function startCharge(
+  world: World,
+  unit: Unit,
+  dirX: number,
+  dirY: number,
+  length: number,
+  speed: number,
+  onStep: MotionHook,
+  onEnd: MotionHook,
+): void {
+  const reach = freeWay(world, unit, dirX, dirY, length);
+  const toX = unit.x + dirX * reach;
+  const toY = unit.y + dirY * reach;
+  const duration = Math.max(0.05, reach / speed);
+  unit.motion = {
+    forced: false,
+    fromX: unit.x,
+    fromY: unit.y,
+    toX,
+    toY,
+    startedAt: world.time,
+    duration,
+    height: 0,
+    steady: true,
+    onStep,
+    onEnd,
+  };
+  unit.path.length = 0;
+  world.emit({ type: 'dash', unit: unit.id, fromX: unit.x, fromY: unit.y, toX, toY, duration });
+}
+
+/** How far a unit gets in a straight line. */
+function freeWay(world: World, unit: Unit, dirX: number, dirY: number, length: number): number {
+  let reach = 0;
+  const step = 0.25;
+  while (reach < length) {
+    const next = Math.min(length, reach + step);
+    const x = unit.x + dirX * next;
+    const y = unit.y + dirY * next;
+    if (!world.grid.walkable(x, y, unit.def.radius)) break;
+    if (runsIntoBarrier(world, unit, unit.x + dirX * reach, unit.y + dirY * reach, x, y)) break;
+    reach = next;
+  }
+  return reach;
+}
+
+/**
+ * Pushes a unit away. Terrain and enemy gates stop it. Distance zero with a height is a knock-up.
+ * Returns true when something stood in the way.
+ */
 export function push(
   world: World,
   unit: Unit,
@@ -71,15 +128,10 @@ export function push(
   length: number,
   duration: number,
   height: number,
-): void {
-  if (!unit.alive || unit.def.anchored) return;
-  let reach = 0;
-  const step = 0.25;
-  while (reach < length) {
-    const next = Math.min(length, reach + step);
-    if (!world.grid.walkable(unit.x + dirX * next, unit.y + dirY * next, unit.def.radius)) break;
-    reach = next;
-  }
+  onEnd?: MotionHook,
+): boolean {
+  if (!unit.alive || unit.def.anchored) return false;
+  const reach = freeWay(world, unit, dirX, dirY, length);
   interruptCast(world, unit);
   cancelAttack(world, unit);
   unit.motion = {
@@ -91,8 +143,10 @@ export function push(
     startedAt: world.time,
     duration,
     height,
+    onEnd,
   };
   unit.path.length = 0;
+  return reach < length - 1e-6;
 }
 
 export function updateMotion(world: World, unit: Unit): void {
@@ -100,12 +154,14 @@ export function updateMotion(world: World, unit: Unit): void {
   if (!motion) return;
   const t = Math.min(1, (world.time - motion.startedAt) / motion.duration);
   // Fast start, soft landing.
-  const eased = 1 - (1 - t) * (1 - t);
+  const eased = motion.steady ? t : 1 - (1 - t) * (1 - t);
   unit.x = motion.fromX + (motion.toX - motion.fromX) * eased;
   unit.y = motion.fromY + (motion.toY - motion.fromY) * eased;
   unit.lift = 4 * motion.height * t * (1 - t);
-  if (t < 1) return;
+  motion.onStep?.(world, unit);
+  if (t < 1 || unit.motion !== motion) return;
   unit.motion = null;
   unit.lift = 0;
   unit.repathAt = 0;
+  motion.onEnd?.(world, unit);
 }

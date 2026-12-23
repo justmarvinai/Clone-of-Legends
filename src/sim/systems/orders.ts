@@ -13,6 +13,8 @@ export function clearActions(unit: Unit): void {
   unit.cast = null;
   unit.buffered = null;
   unit.queuedCast = null;
+  unit.facingLocked = false;
+  unit.stance = 0;
 }
 
 export function cancelAttack(world: World, unit: Unit): void {

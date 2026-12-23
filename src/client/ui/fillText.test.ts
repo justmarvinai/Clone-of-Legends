@@ -8,6 +8,8 @@ describe('ability texts', () => {
 
   it('exist for every champion ability and only use real values', () => {
     for (const champion of champions) {
+      const passive = text.passives[champion.passive!.id];
+      expect(fillText(passive.body, champion.passive!.values, 1)).not.toMatch(/[{}]|NaN|undefined/);
       for (const ability of Object.values(champion.abilities)) {
         const entry = text.abilities[ability.id];
         expect(entry, ability.id).toBeDefined();

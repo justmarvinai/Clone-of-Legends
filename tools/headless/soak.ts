@@ -1,11 +1,11 @@
 /**
  * Plays random input in the training yard at full speed and reports tick times and broken states.
  *   pnpm soak --minutes 10 --seed 1 --crowd 0
+ * `--map sundial --champion brannoch` runs another map or champion.
  * `--crowd` adds that many wandering units, to measure the load of a full match.
  */
 import { parseArgs } from 'node:util';
 import { content } from '../../src/content/index.ts';
-import { PLAYER_SPAWN } from '../../src/content/map/yard.ts';
 import { TICK_RATE } from '../../src/sim/core/constants.ts';
 import { Rng } from '../../src/sim/core/rng.ts';
 import type { Unit } from '../../src/sim/core/unit.ts';
@@ -16,6 +16,8 @@ const { values } = parseArgs({
   options: {
     minutes: { type: 'string', default: '10' },
     seed: { type: 'string', default: '1' },
+    map: { type: 'string', default: 'yard' },
+    champion: { type: 'string', default: 'juno' },
     crowd: { type: 'string', default: '0' },
     budget: { type: 'string', default: '4' },
   },
@@ -23,8 +25,8 @@ const { values } = parseArgs({
 const seed = Number(values.seed);
 const ticks = Math.round(Number(values.minutes) * 60 * TICK_RATE);
 
-const world = new World(content, { seed, map: 'yard', spawns: [PLAYER_SPAWN] });
-const player = world.units.find((unit) => unit.def.kind === 'champion')!;
+const world = new World(content, { seed, map: values.map });
+const player = world.spawn({ def: values.champion, team: 0, ...world.map.start });
 world.setLevel(player, 11);
 world.training.noCooldowns = true;
 world.training.freeMana = true;
@@ -34,7 +36,7 @@ const crowd: Unit[] = [];
 for (let i = 0; i < Number(values.crowd); i++) {
   const spot = { x: 0, y: 0 };
   world.grid.nearestWalkable(input.range(-45, 45), input.range(-30, 30), 0.8, spot);
-  crowd.push(world.spawn({ def: 'juno', team: i % 2 === 0 ? 0 : 1, ...spot }));
+  crowd.push(world.spawn({ def: i % 4 < 2 ? 'juno' : 'brannoch', team: i % 2 === 0 ? 0 : 1, ...spot }));
 }
 
 const costs = new Float64Array(ticks);

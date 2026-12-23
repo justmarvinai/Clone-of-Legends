@@ -286,6 +286,7 @@ def cliff(seed):
     rng = np.random.default_rng(seed + 100)
     m = piece(f"cliff_{seed}", 5.0, 512)
     m.extent = 1.8
+    m.footprint = [(-1.05, -0.46), (1.05, -0.46), (1.05, 0.34), (-1.05, 0.34)]
     body = m.layer("cliff", 900, voxel=0.032)
     for i in range(7):
         x = -0.9 + i * 0.3 + rng.uniform(-0.06, 0.06)

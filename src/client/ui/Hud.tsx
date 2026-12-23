@@ -1,20 +1,20 @@
 import type { CSSProperties } from 'react';
 import { content } from '../../content/index.ts';
-import { atRank } from '../../sim/core/defs.ts';
+import { type AbilityDef, atRank } from '../../sim/core/defs.ts';
 import { type HudAbility, useHud } from '../game/hud.ts';
 import { fillText } from './fillText.ts';
 import css from './Hud.module.css';
 import { Icon } from './icons.tsx';
 import { text } from './text.ts';
 
-const champion = content.units.find(({ kind }) => kind === 'champion')!;
-
 const percent = (share: number) => ({ '--share': Math.min(1, Math.max(0, share)) }) as CSSProperties;
 
 export function Hud() {
   const hud = useHud();
   if (!hud.ready || hud.abilities.length === 0) return null;
+  const champion = content.units[hud.hero];
   const passive = champion.passive!;
+  const about = text.passives[passive.id];
   return (
     <>
       <div className={css.panel} data-testid="hud">
@@ -22,13 +22,13 @@ export function Hud() {
           <div className={css.dial} data-passive>
             <span className={css.gauge} style={percent(hud.gauge)} />
             <span className={css.icon}>
-              <Icon name="vigil" />
+              <Icon name={passive.id} />
             </span>
             <span className={css.level}>{hud.level}</span>
-            <Tip name={text.passive.name} body={fillText(text.passive.body, passive.values, 1)} />
+            <Tip name={about.name} body={fillText(about.body, passive.values, 1)} />
           </div>
           {hud.abilities.map((ability) => (
-            <Dial key={ability.slot} ability={ability} />
+            <Dial key={ability.slot} def={champion.abilities[ability.slot]!} ability={ability} />
           ))}
         </div>
         <Bar kind="health" value={hud.health} max={hud.maxHealth} />
@@ -54,8 +54,7 @@ function Bar({ kind, value, max }: { kind: 'health' | 'mana'; value: number; max
   );
 }
 
-function Dial({ ability }: { ability: HudAbility }) {
-  const def = champion.abilities[ability.slot]!;
+function Dial({ def, ability }: { def: AbilityDef; ability: HudAbility }) {
   const { rank, remaining, duration, slot } = ability;
   const waiting = remaining > 0;
   const entry = text.abilities[def.id];

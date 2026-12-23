@@ -1,6 +1,14 @@
 import { atRank } from '../../sim/core/defs.ts';
 
-const SHARES = new Set(['attackShare', 'jumpShare', 'jumpShareOnKill', 'slow', 'growth']);
+const SHARES = new Set([
+  'attackShare',
+  'healthShare',
+  'jumpShare',
+  'jumpShareOnKill',
+  'share',
+  'slow',
+  'growth',
+]);
 
 /** Fills `{name}` with the number of the current rank, so texts can never disagree with the rules. */
 export function fillText(

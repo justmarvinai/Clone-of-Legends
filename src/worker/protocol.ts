@@ -22,6 +22,7 @@ export type FromWorker =
       units: number;
       projectiles: number;
       zones: number;
+      barriers: number;
       events: SimEvent[];
       /** Full table of visual names, sent whenever it grows. */
       visuals?: string[];
@@ -29,9 +30,10 @@ export type FromWorker =
       cost: number;
     };
 
-export const UNIT_STRIDE = 24;
+export const UNIT_STRIDE = 25;
 export const PROJECTILE_STRIDE = 7;
 export const ZONE_STRIDE = 7;
+export const BARRIER_STRIDE = 9;
 export const ABILITY_STRIDE = 5;
 export const ABILITY_SLOTS: readonly Slot[] = ['Q', 'W', 'E', 'R', 'D', 'F'];
 
@@ -43,6 +45,7 @@ export const FLAG = {
   rooted: 16,
   stunned: 32,
   silenced: 64,
+  disarmed: 128,
 } as const;
 
 export const ACTION = { none: 0, attack: 1, cast: 2 } as const;
@@ -74,6 +77,8 @@ export interface UnitView {
   resource: number;
   goalX: number;
   goalY: number;
+  /** What a champion is doing besides walking and casting, see `Unit.stance`. */
+  stance: number;
 }
 
 /** Field order inside the typed array. */
@@ -102,6 +107,7 @@ export const UNIT_FIELDS: readonly (keyof UnitView)[] = [
   'resource',
   'goalX',
   'goalY',
+  'stance',
 ];
 
 export interface AbilityView {
@@ -113,11 +119,12 @@ export interface AbilityView {
   usable: boolean;
 }
 
-export function snapshotLength(units: number, projectiles: number, zones: number): number {
+export function snapshotLength(units: number, projectiles: number, zones: number, barriers: number): number {
   return (
     ABILITY_SLOTS.length * ABILITY_STRIDE +
     units * UNIT_STRIDE +
     projectiles * PROJECTILE_STRIDE +
-    zones * ZONE_STRIDE
+    zones * ZONE_STRIDE +
+    barriers * BARRIER_STRIDE
   );
 }

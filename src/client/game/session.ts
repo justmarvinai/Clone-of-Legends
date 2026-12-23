@@ -274,6 +274,7 @@ export class Session {
       this.wasReady.set(slot, rank > 0 ? ready : true);
     }
     useHud.setState({
+      hero: hero.def,
       health: hero.health,
       maxHealth: hero.maxHealth,
       mana: hero.mana,
