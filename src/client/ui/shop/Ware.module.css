@@ -1,0 +1,86 @@
+.ware {
+  position: relative;
+  display: inline-grid;
+  justify-items: center;
+  width: 62px;
+  padding: 3px 3px 1px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: none;
+}
+.ware img {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+}
+.ware b {
+  color: #cdb98f;
+  font: 700 14px / 18px var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.ware:hover {
+  background: #343040;
+}
+.ware[aria-pressed="true"] {
+  border-color: var(--brass);
+  background: #3a3023;
+}
+.ware[data-short] img {
+  filter: saturate(0.6) brightness(0.62);
+}
+.ware[data-short] b {
+  color: #a08f86;
+}
+.ware[data-affordable] img {
+  box-shadow: 0 0 0 2px #e9b24c;
+}
+.ware[data-affordable] b {
+  color: #ffd98f;
+}
+/* A small sun marks what is already in the bag. */
+.ware[data-owned]::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 0;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #1b1a24;
+  border-radius: 50%;
+  background: #9be07f;
+}
+
+.ware[data-size="small"] {
+  width: 50px;
+}
+.ware[data-size="small"] img {
+  width: 43px;
+  height: 43px;
+}
+.ware[data-size="small"] b {
+  font-size: 13px;
+  line-height: 15px;
+}
+.ware span {
+  color: var(--ink);
+  font: 500 14px / 1.15 var(--body);
+}
+.ware:has(span) {
+  align-content: start;
+  width: 108px;
+  padding: 6px 4px 3px;
+}
+.ware[data-size="large"]:has(span) {
+  width: 136px;
+}
+.ware[data-size="large"] img {
+  width: 84px;
+  height: 84px;
+}
+.ware[data-size="large"] span {
+  font: 700 18px / 1.1 var(--display);
+}
+.ware[data-size="large"] b {
+  font-size: 17px;
+  line-height: 22px;
+}

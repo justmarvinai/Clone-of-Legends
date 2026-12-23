@@ -1,0 +1,141 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 22px 18px;
+  border: 1px solid #7d623880;
+  border-radius: 20px;
+  background: #1b1a24ed;
+}
+.picker header {
+  display: flex;
+  justify-content: space-between;
+}
+.picker header button {
+  align-self: start;
+  padding: 3px 13px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 9px;
+  background: none;
+  color: #e9dcc4;
+  font: 500 15px var(--body);
+}
+.picker header button:hover:enabled {
+  background: #343040;
+}
+.picker header button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.picker h2 {
+  margin: 0 0 9px;
+  color: #ffd98f;
+  font: 700 22px var(--display);
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.pair,
+.picker > .options {
+  margin-bottom: 15px;
+}
+.sockets {
+  display: flex;
+  gap: 12px;
+}
+.sockets button {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  padding: 5px;
+  border: 2px dashed #6b6170;
+  border-radius: 17px;
+  background: #121119;
+}
+.sockets button[aria-pressed="true"] {
+  border: 2px solid var(--brass);
+}
+.sockets img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+}
+.sockets kbd {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 23px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 6px;
+  background: #17161f;
+  color: #f1e3c4;
+  font: 700 15px / 20px var(--body);
+  text-align: center;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 9px;
+}
+.pair .options {
+  max-width: 372px;
+}
+.pair[data-wide] .options {
+  max-width: none;
+}
+.option {
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+}
+.option img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  filter: saturate(0.55) brightness(0.72);
+}
+.option:hover img {
+  filter: brightness(1.05);
+}
+.option[aria-pressed="true"] img {
+  box-shadow: 0 0 0 3px var(--brass);
+  filter: none;
+}
+
+/* The explanation has a fixed place, so nothing moves while the mouse wanders over the pictures. */
+.detail {
+  display: flex;
+  flex: 1;
+  gap: 18px;
+  min-height: 118px;
+  margin-top: 4px;
+  padding-top: 15px;
+  border-top: 1px solid #4a4454;
+  color: #e4d8c4;
+  font-size: 17px;
+}
+.detail img {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 18px;
+}
+.detail h3 {
+  margin: 0;
+  color: #fff3d8;
+  font: 700 25px / 1.1 var(--display);
+}
+.warning {
+  margin: 0;
+  color: #ffb08f;
+  font-weight: 700;
+}

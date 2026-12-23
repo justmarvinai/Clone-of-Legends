@@ -1,0 +1,76 @@
+.allies {
+  display: flex;
+  justify-content: end;
+  gap: 13px;
+  margin-bottom: 11px;
+  padding: 0 7px;
+}
+.ally {
+  position: relative;
+  width: 54px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ally img {
+  display: block;
+  width: 50px;
+  height: 50px;
+  margin: 0 auto 5px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #6ea8f5,
+    0 2px 9px #000a;
+}
+.ally[data-fallen] img {
+  filter: grayscale(1) brightness(0.5);
+}
+.ally b {
+  position: absolute;
+  top: 32px;
+  right: -3px;
+  width: 21px;
+  border-radius: 11px;
+  background: #17161f;
+  font: 700 14px / 20px var(--display);
+}
+.ultimate {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  translate: -50%;
+  border: 2px solid #17161f;
+  border-radius: 50%;
+  background: #ffd27a;
+}
+.back {
+  position: absolute;
+  inset: 0 0 auto;
+  color: #fff;
+  font: 700 25px / 50px var(--display);
+  text-shadow: 0 1px 5px #000;
+}
+.bar {
+  display: block;
+  height: 6px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #0e0d14;
+}
+.bar[data-kind="mana"] {
+  height: 4px;
+}
+.bar::before {
+  content: "";
+  display: block;
+  height: 100%;
+  transform: scaleX(var(--share));
+  transform-origin: left;
+  background: #6ea8f5;
+}
+.bar[data-kind="mana"]::before {
+  background: #8f9cc4;
+}

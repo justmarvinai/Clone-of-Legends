@@ -1,0 +1,72 @@
+.feed {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+  zoom: var(--ui);
+  pointer-events: none;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px;
+  border-radius: 27px;
+  background: linear-gradient(90deg, #3d1d1ad9, #1b1a24d9);
+  color: #ffd2c4;
+  animation: arrive 0.25s ease-out;
+}
+.line[data-good] {
+  background: linear-gradient(90deg, #1d3352d9, #1b1a24d9);
+  color: #cfe2ff;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+
+.helpers {
+  display: flex;
+}
+.helpers img + img {
+  margin-left: -7px;
+}
+.structure {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.face {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+}
+.face[data-small] {
+  width: 25px;
+  height: 25px;
+}
+.face[data-fallen] {
+  filter: saturate(0.35) brightness(0.75);
+}
+.face[data-tone="self"] {
+  --tone: #9be07f;
+}
+.face[data-tone="ally"],
+.structure[data-tone="ally"] {
+  --tone: #6ea8f5;
+}
+.face[data-tone="enemy"],
+.structure[data-tone="enemy"] {
+  --tone: #f0684f;
+}
+.structure {
+  color: var(--tone);
+}

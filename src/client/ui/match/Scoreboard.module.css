@@ -1,0 +1,141 @@
+.board {
+  display: grid;
+  grid-template-columns: 690px 690px;
+  gap: 26px;
+  padding: 18px 26px 22px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 24px;
+  background: #1b1a24f4;
+  box-shadow: 0 12px 44px #000b;
+}
+.board[data-final] {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.board section[data-tone="ally"] {
+  --tone: #8fc0ff;
+  --row: #22304899;
+}
+.board section[data-tone="enemy"] {
+  --tone: #ff917c;
+  --row: #42242499;
+}
+.board header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 7px;
+  border-bottom: 2px solid var(--tone);
+  color: var(--tone);
+  font: 700 19px var(--display);
+}
+.board h2 {
+  flex: 1;
+  margin: 0;
+  font: 700 27px / 1 var(--display);
+}
+.board header span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: 58px 1fr 104px 66px 224px;
+  align-items: center;
+  gap: 8px;
+}
+.head {
+  padding: 5px 12px 3px 6px;
+  color: var(--ink-dim);
+  font-size: 13px;
+  text-align: center;
+}
+.row {
+  min-height: 66px;
+  margin-top: 5px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--row);
+  font-variant-numeric: tabular-nums;
+}
+.row[data-self] {
+  border-color: #9be07f;
+}
+
+.face {
+  position: relative;
+  width: 52px;
+  height: 52px;
+}
+.face img {
+  width: 52px;
+  height: 52px;
+}
+.face b {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  width: 23px;
+  border-radius: 12px;
+  background: #17161f;
+  font: 700 15px / 21px var(--display);
+  text-align: center;
+}
+.row[data-fallen] .face b {
+  inset: 0;
+  width: auto;
+  background: none;
+  color: #fff;
+  font-size: 27px;
+  line-height: 52px;
+  text-shadow: 0 1px 5px #000;
+}
+.who {
+  position: relative;
+  min-width: 0;
+}
+.who > b {
+  display: block;
+  font: 700 19px / 1.1 var(--display);
+}
+.who small {
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+.brought {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: flex;
+  gap: 3px;
+  translate: 0 -50%;
+}
+.brought img {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+}
+.record,
+.hits {
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+.items {
+  display: flex;
+  gap: 4px;
+}
+.items img,
+.items i {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #14131b;
+}
