@@ -1,5 +1,7 @@
 import { content } from '../../content/index.ts';
 import type { Command } from '../../sim/core/commands.ts';
+import type { Slot } from '../../sim/core/constants.ts';
+import type { UnitDef } from '../../sim/core/defs.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import {
   ABILITY_SLOTS,
@@ -12,12 +14,16 @@ import {
 } from '../../worker/protocol.ts';
 import { useSettings } from '../app/settings.ts';
 import { Mixer } from '../audio/mixer.ts';
-import { Controls } from '../input/controls.ts';
+import { bindingsOf } from '../input/bindings.ts';
+import { Controls, type UiAction } from '../input/controls.ts';
 import { drawAim } from '../render/aiming.ts';
+import type { ScrollInput } from '../render/camera.ts';
 import type { Picture } from '../render/picture.ts';
 import { text } from '../ui/text.ts';
 import { Benchmark } from './benchmark.ts';
-import { DamageMeter, useHud } from './hud.ts';
+import { useHud } from './hud.ts';
+import { HudFeed } from './hudFeed.ts';
+import { Kit } from './kit.ts';
 import { follow, resetMatch, useMatch } from './match.ts';
 import { Meter } from './meter.ts';
 import { writeReport } from './report.ts';
@@ -25,6 +31,8 @@ import { SnapshotBuffer } from './snapshots.ts';
 
 const HUD_INTERVAL = 33;
 const PERF_INTERVAL = 500;
+/** Scroll input while the camera looks somewhere else: nothing moves it. */
+const STILL: ScrollInput = { x: 0, y: 0, pointerX: 0, pointerY: 0, pointerInside: false };
 
 export interface SessionOptions {
   map: string;
@@ -44,7 +52,8 @@ export class Session {
   private readonly mixer = new Mixer();
   private readonly controls: Controls;
   private readonly snapshots = new SnapshotBuffer();
-  private readonly damage = new DamageMeter();
+  private readonly feed = new HudFeed(this.snapshots, () => this.mixer.play('ready', 0.22));
+  private readonly kit = new Kit();
   private readonly worker: Worker;
   private readonly abort = new AbortController();
   private readonly cursor = { x: 0, y: 0 };
@@ -62,7 +71,9 @@ export class Session {
   private started = false;
   private looking = false;
   private readonly corners = Array.from({ length: 4 }, () => ({ x: 0, y: 0 }));
-  private readonly wasReady = new Map<string, boolean>();
+  /** Place under the cursor while it is on the minimap. */
+  private mapPoint: { x: number; y: number } | null = null;
+  private bindings = bindingsOf({});
 
   constructor(canvas: HTMLCanvasElement, picture: Picture, options: SessionOptions) {
     this.canvas = canvas;
@@ -70,20 +81,25 @@ export class Session {
     this.benchmark = options.benchmark ? new Benchmark() : null;
     const { rig, stage, effects } = picture;
     this.controls = new Controls(canvas, {
+      bindings: () => this.bindings,
       send: (command, at) => this.send(command, at),
       // Computed at the moment of the click. The value of the last frame would miss fast mouse flicks.
       ground: () => {
         this.updateCursor();
         return this.cursor;
       },
+      onMap: () => this.mapPoint !== null,
       hovered: () => {
         this.updateCursor();
         return picture.actors.hovered;
       },
-      aimable: (slot) => (this.snapshots.abilities[ABILITY_SLOTS.indexOf(slot)]?.rank ?? 0) > 0,
+      aimable: (slot) => this.isAimable(slot),
+      learnable: (slot) => this.isLearnable(slot),
       mark: (x, y, attack) => effects.click(x, y, attack),
       castMode: () => useSettings.getState().castMode,
       action: (type) => this.onAction(type),
+      choose: (index) => this.choose(index),
+      wheel: (at) => useHud.setState({ wheel: at }),
       zoom: (steps) => rig.zoom(steps),
       drag: (dx, dy) => {
         if (!rig.locked) rig.drag(dx, dy, stage.height);
@@ -126,7 +142,8 @@ export class Session {
     this.worker.terminate();
     this.mixer.dispose();
     this.picture.dispose();
-    useHud.setState({ ready: false, paused: false, perf: null, abilities: [], benchmark: null });
+    useHud.setState({ ready: false, paused: false, perf: null, abilities: [], benchmark: null, wheel: null });
+    resetMatch(0, 0);
   }
 
   private post(message: ToWorker, transfer: Transferable[] = []): void {
@@ -157,17 +174,48 @@ export class Session {
     useHud.setState({ paused: on });
   }
 
-  private onAction(type: 'lock' | 'overlay' | 'menu'): void {
+  private onAction(type: UiAction): void {
     const settings = useSettings.getState();
+    const { view, shopOpen, scoreOpen } = useMatch.getState();
     if (type === 'lock') settings.set({ cameraLocked: !settings.cameraLocked });
     else if (type === 'overlay') settings.set({ overlay: !settings.overlay });
-    else this.pause(!this.paused);
+    else if (type === 'shop') useMatch.setState({ shopOpen: !shopOpen && view !== null });
+    else if (type === 'score') useMatch.setState({ scoreOpen: view !== null });
+    else if (type === 'scoreEnd') {
+      if (scoreOpen) useMatch.setState({ scoreOpen: false });
+    } else if (shopOpen) useMatch.setState({ shopOpen: false });
+    else if (!view || view.winner < 0) this.pause(!this.paused);
+  }
+
+  private choose(index: 0 | 1): void {
+    const sigil = useMatch.getState().view?.choice?.options[index];
+    if (sigil) this.order({ type: 'choose', sigil });
+  }
+
+  private isAimable(slot: Slot): boolean {
+    const hero = this.snapshots.units.get(this.player);
+    const def = hero && this.equipped(hero).abilities[slot];
+    return def !== undefined && def.targeting.shape !== 'self' && this.rankOf(slot) > 0;
+  }
+
+  private isLearnable(slot: Slot): boolean {
+    return useMatch.getState().view?.own.learnable.includes(slot) ?? false;
+  }
+
+  private rankOf(slot: Slot): number {
+    return this.snapshots.abilities[ABILITY_SLOTS.indexOf(slot)]?.rank ?? 0;
+  }
+
+  /** The champion with its Talismans and items. */
+  private equipped({ def }: UnitView): UnitDef {
+    return this.kit.of(content.units[def], useMatch.getState().view?.heroes[0] ?? null);
   }
 
   private applySettings(): void {
-    const { cameraLocked, volume, shake, quality, dynamicResolution } = useSettings.getState();
+    const { cameraLocked, volume, shake, quality, dynamicResolution, keys } = useSettings.getState();
+    this.bindings = bindingsOf(keys);
     const { rig, effects, stage } = this.picture;
-    rig.locked = cameraLocked && !this.benchmark;
+    rig.locked = cameraLocked && !this.benchmark && !this.looking;
     effects.shakeScale = shake;
     this.mixer.setVolume(volume);
     if (this.benchmark) {
@@ -191,6 +239,7 @@ export class Session {
       const { player, team } = message;
       this.player = player;
       this.mixer.player = player;
+      this.mixer.team = team;
       this.picture.setViewer(player, team);
       resetMatch(player, team);
       return;
@@ -212,8 +261,7 @@ export class Session {
     follow(event, this.snapshots.simTime);
     this.mixer.onEvent(event, (id) => actors.get(id));
     if (event.type === 'damage' && event.source === this.player) {
-      this.damage.add(this.snapshots.simTime, event.amount);
-      this.damage.lastHit = event.amount;
+      this.feed.damage.add(this.snapshots.simTime, event.amount);
     } else if (event.type === 'castRejected' || event.type === 'refused') {
       useHud.setState({ notice: { text: text.reject[event.reason], at: this.clock } });
     }
@@ -255,22 +303,28 @@ export class Session {
     const hero = snapshots.units.get(this.player);
     if (controls.centering && hero) rig.centerOn(hero.x, hero.y);
     if (this.benchmark) rig.centerOn(Math.sin(this.clock * 0.35) * 7, Math.cos(this.clock * 0.22) * 2.5);
-    picture.advance(snapshots, dt, this.clock, this.player, this.looking ? null : controls.scroll);
+    picture.advance(snapshots, dt, this.clock, this.player, this.looking ? STILL : controls.scroll);
     this.updateCursor();
     mixer.ear.x = this.benchmark || !hero ? rig.focus.x : hero.x;
     mixer.ear.y = this.benchmark || !hero ? -rig.focus.z : hero.y;
     if (hero && hero.flags & FLAG.alive && !this.benchmark) {
-      const rank = (slot: (typeof ABILITY_SLOTS)[number]) =>
-        snapshots.abilities[ABILITY_SLOTS.indexOf(slot)].rank;
       const { previewSlot } = useHud.getState();
-      drawAim(effects.decals, hero, content.units[hero.def], rank, controls.aim, previewSlot, this.cursor);
+      const rank = (slot: Slot) => this.rankOf(slot);
+      drawAim(effects.decals, hero, this.equipped(hero), rank, controls.aim, previewSlot, this.cursor);
     }
     picture.render(this.player);
   }
 
   private updateCursor(): void {
-    const { picture, controls, canvas } = this;
-    picture.pick(controls.scroll.pointerX, controls.scroll.pointerY, this.cursor);
+    const { picture, controls, canvas, mapPoint } = this;
+    if (mapPoint) {
+      this.cursor.x = mapPoint.x;
+      this.cursor.y = mapPoint.y;
+      picture.actors.hovered = 0;
+      return;
+    }
+    const { pointerX, pointerY } = controls.scroll;
+    picture.pick(pointerX, pointerY, this.cursor, controls.championsOnly);
     const cursor = controls.aim ? 'aim' : picture.actors.hovered ? 'attack' : 'point';
     if (canvas.dataset.cursor !== cursor) canvas.dataset.cursor = cursor;
   }
@@ -296,28 +350,7 @@ export class Session {
 
   private publishHud(): void {
     const hero = this.snapshots.units.get(this.player);
-    if (!hero) return;
-    for (const { slot, rank, remaining } of this.snapshots.abilities) {
-      const ready = rank > 0 && remaining <= 0;
-      if (ready && this.wasReady.get(slot) === false && !this.benchmark) this.mixer.play('ready', 0.22);
-      this.wasReady.set(slot, rank > 0 ? ready : true);
-    }
-    useHud.setState({
-      hero: hero.def,
-      health: hero.health,
-      maxHealth: hero.maxHealth,
-      mana: hero.mana,
-      maxMana: hero.maxMana,
-      level: hero.level,
-      gauge: hero.resource,
-      range: hero.range,
-      moveSpeed: hero.moveSpeed,
-      attacksPerSecond: 1 / Math.max(0.1, hero.attackInterval),
-      alive: (hero.flags & FLAG.alive) !== 0,
-      abilities: this.snapshots.abilities.filter(({ rank }) => rank >= 0).map((ability) => ({ ...ability })),
-      dps: this.damage.dps(this.snapshots.simTime),
-      lastHit: this.damage.lastHit,
-    });
+    if (hero && !this.benchmark) this.feed.publish(hero);
   }
 
   /** Text the player can paste into the chat after a test. */
@@ -330,25 +363,50 @@ export class Session {
     this.send(command, performance.now());
   }
 
+  /** Spends a skill point. Kept as a function of its own, so that buttons can take it as it is. */
+  readonly learn = (slot: Slot): void => {
+    if (this.isLearnable(slot)) this.order({ type: 'skill', slot });
+  };
+
+  /** Click on an ability: what needs no aim happens at once, everything else waits for a click on the ground. */
+  readonly press = (slot: Slot): void => this.controls.press(slot, performance.now());
+
+  /** The cursor is on the minimap, at this place of the map. Null when it leaves. */
+  pointOnMap(point: { x: number; y: number } | null): void {
+    this.mapPoint = point;
+  }
+
+  /** Left click on the minimap: finishes a running aim there. Returns false when there was none. */
+  confirmOnMap(): boolean {
+    return this.controls.confirmAim(performance.now());
+  }
+
   /** Looks somewhere else, for example while the button is held on the minimap. */
   look(x: number, y: number): void {
     this.looking = true;
+    this.picture.rig.locked = false;
     this.picture.rig.centerOn(x, y);
   }
 
   /** The camera follows its own rules again. */
   lookBack(): void {
+    if (!this.looking) return;
     this.looking = false;
+    this.picture.rig.locked = useSettings.getState().cameraLocked;
   }
 
   /** Everything the minimap draws besides the match view: visible units and the four corners of the screen. */
-  minimap(): { units: ReadonlyMap<number, UnitView>; corners: readonly { x: number; y: number }[] } {
+  minimap(): {
+    units: ReadonlyMap<number, UnitView>;
+    corners: readonly { x: number; y: number }[];
+    now: number;
+  } {
     const { rig, stage } = this.picture;
     const { width, height } = stage;
     const places = [0, 0, width, 0, width, height, 0, height];
     this.corners.forEach((corner, i) => {
       rig.pick(places[i * 2], places[i * 2 + 1], width, height, 0, corner);
     });
-    return { units: this.snapshots.units, corners: this.corners };
+    return { units: this.snapshots.units, corners: this.corners, now: this.snapshots.simTime };
   }
 }
