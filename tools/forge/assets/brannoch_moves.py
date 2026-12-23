@@ -255,6 +255,40 @@ def victory(p, t):
     bell(p, keys(t, (0, (0.3, -0.62, 1.3)), (0.25, (0.3, -0.6, 2.35)), (0.75, (0.3, -0.6, 2.35)), (1, (0.3, -0.62, 1.3))), (0.3, 0, 0.9), (0.15 * ring, 0.4 * ring, -1), (0.2 * ring, 0.8 * ring, -1))
 
 
+def recall(p, t):
+    """Kneels beside his door and lets the bell swing slowly, like the last one in a village."""
+    b, late = wave(t), wave(t, 1, -0.08)
+    p.move("hips", z=-0.5 + 0.01 * wave(t, 2), x=-0.06).rot("hips", y=4, z=-4, x=2 * b)
+    p.rot("spine", y=7, x=1.5 * b).rot("chest", y=7 + wave(t, 2), z=2 * b).rot("head", y=13 + 1.5 * wave(t, 2), z=-6 + 5 * b, x=3 * b)
+    p.rot("beard1", y=-6).rot("beard2", y=-8, x=-4 * late)
+    cloth(p, back=12 + 1.5 * wave(t, 1, 0.2), front=-10)
+    legs(p, (0.4, 0.27, 0.13), (-0.4, -0.29, 0.17), (0, 40), wide=0.25)
+    door(p, (0.36, 0.66, 1.02), turn(z=24) @ turn(y=-3))
+    bell(p, (0.54, -0.36 + 0.03 * b, 1.24), (0.35, 0.25, 0.9), (0.05, 0.34 * late, -1), (0.05, 0.62 * wave(t, 1, -0.12), -1))
+
+
+def taunt(p, t):
+    """Knocks on his own door three times, listens, then swings it open and asks the enemy in."""
+    front = float(keys(t, (0, 0), (0.13, 1), (0.6, 1), (0.72, 0), (1, 0)))
+    ear = float(keys(t, (0.38, 0), (0.46, 1), (0.58, 1), (0.65, 0)))
+    wide = float(keys(t, (0.6, 0), (0.72, 1), (0.86, 1), (0.98, 0)))
+    away = float(keys(t, (0.1, 1), (0.16, 1), (0.19, 0), (0.23, 0.8), (0.26, 0), (0.3, 0.8), (0.33, 0), (0.4, 1)))
+    p.move("hips", z=-0.03 - 0.07 * front - 0.05 * wide, y=0.05 * (1 - front), x=0.04 * front + 0.06 * wide).rot("hips", x=-2, z=-6 - 8 * wide, y=3 * front + 7 * wide)
+    p.rot("spine", y=2 + 5 * front + 7 * wide).rot("chest", y=2 + 4 * front + 9 * ear + 8 * wide, z=4 + 8 * front - 14 * wide, x=-4 * ear)
+    p.rot("head", y=2 + 4 * front - 6 * wide, z=-6 - 34 * ear + 14 * wide, x=-14 * ear + 5 * wide)
+    p.rot("beard1", y=-6 * wide).rot("beard2", y=-10 * wide, x=6 * ear)
+    cloth(p, back=2 + 3 * front + 6 * wide, front=1)
+    stance(p, (0.14 + 0.18 * wide, 0.27), (-0.12 - 0.08 * front, -0.28))
+    place = np.array([0.42, 0.56, 1.02]) * (1 - front - wide) + np.array([0.66, 0.2, 1.02]) * front + np.array([0.22, 0.86, 1.03]) * wide
+    rotation = turn(z=16 - 10 * front + 62 * wide) @ turn(y=-3)
+    door(p, place, rotation)
+    knock = place + rotation @ np.array([-0.17 - 0.24 * away, -0.24, 0.42])
+    rest, call = np.array([0.3, -0.62, 1.3]), keys(t, (0.6, (0.4, -0.5, 1.5)), (0.72, (0.72, -0.62, 1.3)), (0.86, (0.74, -0.6, 1.26)), (1, (0.3, -0.62, 1.3)))
+    hand = rest * (1 - front) * (1 - wide) + knock * front + call * wide * (1 - front)
+    ring = float(keys(t, (0.62, 0), (0.7, -0.5), (0.77, 0.8), (0.83, -0.4), (0.89, 0.2), (0.95, 0))) + 0.35 * front * (away - 0.5)
+    bell(p, hand, (0.5 - 0.2 * front, 0.2, 0.85), (0.5 * ring, 0.1 * ring, -1), (0.12 * 0.06 + ring, 0.06 + 0.1 * ring, -1))
+
+
 def clips():
     return [
         Clip("idle", 4.0, idle, loop=True, rate=15),
@@ -270,4 +304,6 @@ def clips():
         Clip("stun", 1.2, stun, loop=True, rate=20),
         Clip("death", 1.4, death),
         Clip("victory", 3.0, victory, rate=20),
+        Clip("recall", 3.0, recall, loop=True, rate=15),
+        Clip("taunt", 2.8, taunt),
     ]

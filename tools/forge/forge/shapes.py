@@ -40,6 +40,10 @@ class Layer:
         self.density, self.spread, self.hidden = density, spread, hidden
         self.rows, self.bones = [], []
         self.weigh = None
+        # Half length along y at which the mesh is cut open, for pieces that continue in the next one.
+        self.window = None
+        # How far below the ground there is something to find.
+        self.below = 0.6
         self.frame = (np.zeros(3), np.eye(3))
 
     def at(self, position=(0, 0, 0), rotation=None):
@@ -144,6 +148,10 @@ class Model:
         self.extent = 2.2
         self.kind = "unit"
         self.bumps = True
+        # Length along y after which the piece repeats, so that the brush strokes meet at the seam.
+        self.period = None
+        # WebP quality of the colours.
+        self.quality = 86
         # Large things are described small, so that details keep their proportion, and enlarged on export.
         self.scale = 1.0
         # Outline on the ground that blocks movement, as (x, y) pairs before scaling.

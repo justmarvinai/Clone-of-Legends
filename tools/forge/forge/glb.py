@@ -111,10 +111,10 @@ def save(path, model, vertices, normals, faces, uv, albedo, bumps, joints=None, 
     index = faces.reshape(-1).astype(np.uint16 if len(vertices) < 65535 else np.uint32)
     material = {
         "name": model.name,
-        "pbrMetallicRoughness": {"baseColorTexture": {"index": w.image(albedo, "albedo", 86)}, "metallicFactor": 0},
+        "pbrMetallicRoughness": {"baseColorTexture": {"index": w.image(albedo, "albedo", model.quality)}, "metallicFactor": 0},
     }
     if bumps is not None:
-        material["normalTexture"] = {"index": w.image(bumps, "normal", 88)}
+        material["normalTexture"] = {"index": w.image(bumps, "normal", min(88, model.quality + 8))}
     g["materials"] = [material]
     g["meshes"] = [{"name": model.name, "primitives": [{"attributes": attributes, "indices": w.accessor(index, "SCALAR", INDEX), "material": 0}]}]
     g["nodes"] = [{"name": model.name, "mesh": 0, "translation": center.tolist(), "scale": [reach] * 3}]

@@ -21,10 +21,17 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { worldLight } from '../../../src/client/render/light/world.ts';
 import { unitMaterial } from '../../../src/client/render/units/material.ts';
 import { Brush } from './brush.ts';
+import { itemShots, oathShots } from './itemShots.ts';
 import { type Shot, shots } from './shots.ts';
+import { talismanShots } from './talismanShots.ts';
 
-/** Rendered this much larger than saved, which smooths every edge. */
-const OVERSIZE = 4;
+/** Size of the saved picture, and how much larger it is rendered, which smooths every edge. */
+const SIZES: Record<string, [number, number]> = {
+  portrait: [256, 4],
+  icon: [128, 4],
+  item: [96, 5],
+  oath: [96, 5],
+};
 
 const renderer = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 renderer.setClearColor(0, 0);
@@ -35,7 +42,9 @@ const loaded = new Map<string, Promise<GLTF>>();
 function load(name: string): Promise<GLTF> {
   let job = loaded.get(name);
   if (!job) {
-    job = loader.loadAsync(`/assets/${name}.glb`);
+    // Props are built for the photo only and do not ship.
+    const folder = /^(item|oath)_/.test(name) ? '/tools/forge/out' : '/assets';
+    job = loader.loadAsync(`${folder}/${name}.glb`);
     loaded.set(name, job);
   }
   return job;
@@ -61,7 +70,38 @@ function dress(gltf: GLTF, clip?: string, at = 0): Object3D {
   return copy;
 }
 
-async function photograph(shot: Shot, size: number): Promise<HTMLCanvasElement> {
+/** Moves the camera until everything in the scene fills the wanted share of the picture. */
+function frame(camera: PerspectiveCamera, scene: Scene, share: number, focus: Vector3): void {
+  const spot = new Vector3();
+  const right = new Vector3();
+  const up = new Vector3();
+  for (let round = 0; round < 6; round++) {
+    camera.updateMatrixWorld();
+    let [left, low, far, high] = [9, 9, -9, -9];
+    scene.traverse((node) => {
+      const mesh = node as SkinnedMesh;
+      if (!mesh.isMesh) return;
+      const { position } = mesh.geometry.attributes;
+      for (let i = 0; i < position.count; i += 3) {
+        spot.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).project(camera);
+        left = Math.min(left, spot.x);
+        far = Math.max(far, spot.x);
+        low = Math.min(low, spot.y);
+        high = Math.max(high, spot.y);
+      }
+    });
+    const away = camera.position.distanceTo(focus);
+    const half = Math.tan((camera.fov * Math.PI) / 360) * away;
+    right.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(((left + far) / 2) * half);
+    up.setFromMatrixColumn(camera.matrixWorld, 1).multiplyScalar(((low + high) / 2) * half);
+    const zoom = Math.max(far - left, high - low) / 2 / share;
+    camera.position.sub(focus).multiplyScalar(zoom);
+    focus.add(right).add(up);
+    camera.position.add(focus);
+  }
+}
+
+async function photograph(shot: Shot, size: number, oversize: number): Promise<HTMLCanvasElement> {
   const scene = new Scene();
   for (const { asset, clip, at, position, turn = 0, scale = 1 } of shot.models) {
     const holder = new Group();
@@ -73,7 +113,7 @@ async function photograph(shot: Shot, size: number): Promise<HTMLCanvasElement> 
   }
   scene.updateMatrixWorld(true);
 
-  const { target, offset = [0, 0, 0], around, above, far, roll = 0 } = shot.camera;
+  const { target, offset = [0, 0, 0], around, above, far = 5, fit, roll = 0 } = shot.camera;
   const focus = new Vector3();
   if (target) scene.getObjectByName(target)?.getWorldPosition(focus);
   focus.add(new Vector3(...offset));
@@ -86,6 +126,7 @@ async function photograph(shot: Shot, size: number): Promise<HTMLCanvasElement> 
     .add(focus);
   camera.lookAt(focus);
   camera.rotateZ((roll * Math.PI) / 180);
+  if (fit) frame(camera, scene, fit, focus);
   camera.updateMatrixWorld();
 
   // The key light always comes from the upper left of the picture.
@@ -107,7 +148,7 @@ async function photograph(shot: Shot, size: number): Promise<HTMLCanvasElement> 
   field.needsUpdate = true;
   worldLight.uUp.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
 
-  const full = size * OVERSIZE;
+  const full = size * oversize;
   renderer.setSize(full, full);
   renderer.shadowMap.enabled = true;
   renderer.render(scene, camera);
@@ -138,13 +179,15 @@ async function photograph(shot: Shot, size: number): Promise<HTMLCanvasElement> 
 /** Name and WebP data of every picture. The script waits for this. */
 const results: Record<string, string> = {};
 const wanted = new URLSearchParams(location.search).get('only')?.split(',');
-for (const [name, shot] of Object.entries(shots)) {
+for (const [name, shot] of Object.entries({ ...shots, ...talismanShots, ...itemShots, ...oathShots })) {
   if (wanted && !wanted.some((part) => name.includes(part))) continue;
-  const picture = await photograph(shot, name.startsWith('portrait') ? 256 : 128);
-  results[name] = picture.toDataURL('image/webp', 0.9).split(',')[1];
+  const picture = await photograph(shot, ...SIZES[name.split('_')[0]]);
+  // Small pictures show every flaw of the compression.
+  results[name] = picture.toDataURL('image/webp', picture.width < 128 ? 0.95 : 0.9).split(',')[1];
   const frame = document.createElement('figure');
   frame.style.margin = '0';
-  picture.style.cssText = 'display:block;width:192px;border-radius:50%';
+  const round = /^(portrait|icon)/.test(name);
+  picture.style.cssText = `display:block;width:${round ? 192 : 96}px;border-radius:${round ? '50%' : '8px'}`;
   frame.append(picture, name);
   document.body.append(frame);
 }

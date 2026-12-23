@@ -9,10 +9,10 @@ from skimage.measure import marching_cubes
 from . import field
 
 
-def _bounds(arrays, layer, size=2.2, coarse=0.09):
+def _bounds(arrays, layer, size=2.2, coarse=0.09, below=0.6):
     """Finds where a layer is by looking at a coarse grid first."""
     axis = np.arange(-size, size + coarse, coarse)
-    up = np.arange(-0.6, size * 3, coarse)
+    up = np.arange(-below, size * 3, coarse)
     grid = np.stack(np.meshgrid(axis, axis, up, indexing="ij"), -1).reshape(-1, 3).astype(np.float32)
     near = grid[field.distance(grid, *arrays, layer) < coarse * 1.2]
     if len(near) == 0:
@@ -22,13 +22,17 @@ def _bounds(arrays, layer, size=2.2, coarse=0.09):
 
 def extract(arrays, index, layer, extent=2.2):
     """Fine mesh of one layer, reduced to its triangle budget and snapped back onto the exact surface."""
-    low, high = _bounds(arrays, index, extent, max(0.05, extent * 0.04))
+    low, high = _bounds(arrays, index, extent, max(0.05, extent * 0.04), layer.below)
     step = layer.voxel
     axes = [np.arange(low[i], high[i] + step, step, dtype=np.float32) for i in range(3)]
+    if layer.window:
+        # An open cut: the shape goes on in the next piece, so nothing marks the seam.
+        axes[1] = np.linspace(-layer.window, layer.window, round(2 * layer.window / step) + 1, dtype=np.float32)
+        step_y = float(axes[1][1] - axes[1][0])
     shape = tuple(len(a) for a in axes)
     points = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
     volume = field.distance(points, *arrays, index).reshape(shape)
-    vertices, faces, _, _ = marching_cubes(volume, 0.0, spacing=(step,) * 3)
+    vertices, faces, _, _ = marching_cubes(volume, 0.0, spacing=(step, step_y if layer.window else step, step))
     vertices = vertices.astype(np.float32) + np.array([a[0] for a in axes], dtype=np.float32)
     faces = faces[:, ::-1]
     if len(faces) > layer.tris:
@@ -40,6 +44,9 @@ def extract(arrays, index, layer, extent=2.2):
         off = field.distance(vertices, *arrays, index)
         vertices = vertices - normals * np.clip(off, -step, step)[:, None]
         normals = gradient(arrays, index, vertices)
+    if layer.window:
+        ends = np.abs(np.abs(vertices[:, 1]) - layer.window) < step * 0.75
+        vertices[ends, 1] = np.sign(vertices[ends, 1]) * layer.window
     faces = np.asarray(faces, np.int64)
     # Outward winding, checked against the exact normals.
     a, b, c = (vertices[faces[:, i]] for i in range(3))

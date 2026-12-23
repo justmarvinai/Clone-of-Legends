@@ -17,7 +17,9 @@ export interface Shot {
     /** Degrees around the figure: 0 looks into its face, 90 at its left side. */
     around: number;
     above: number;
-    far: number;
+    far?: number;
+    /** Instead of `target` and `far`: moves until the models fill this share of the picture. */
+    fit?: number;
     roll?: number;
   };
   /** Colours from the middle to the rim, then the middle itself. */

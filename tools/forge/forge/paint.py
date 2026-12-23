@@ -18,6 +18,15 @@ def noise(points, sx, sy, sz, seed):
     return out
 
 
+def tiled(points, sx, sy, sz, seed, period=None):
+    """Noise that meets itself again after `period` along y, for pieces that continue in the next one."""
+    out = noise(points, sx, sy, sz, seed)
+    if period:
+        share = ramp(period * 0.3, period * 0.5, points[:, 1])
+        out = out * (1 - share) + noise(points - np.array([0, period, 0], np.float32), sx, sy, sz, seed) * share
+    return out
+
+
 def ramp(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -78,9 +87,9 @@ def bake(model, arrays, vertices, normals, faces, uv, owner):
     glow = canvas.shine > 0.9
     metal = ramp(0.3, 0.6, canvas.shine) * ~glow
     # Long brush strokes that wander, plus broad stains.
-    wander = noise(hit, 3.0, 3.0, 3.0, 5.0)[:, None] * 0.5
-    strokes = noise(hit + wander, 15, 15, 5, 11.0)
-    stains = noise(hit, 2.2, 2.2, 2.2, 31.0)
+    wander = tiled(hit, 3.0, 3.0, 3.0, 5.0, model.period)[:, None] * 0.5
+    strokes = tiled(hit + wander, 15, 15, 5, 11.0, model.period)
+    stains = tiled(hit, 2.2, 2.2, 2.2, 31.0, model.period)
     rgb = rgb * (1 + (strokes - 0.5)[:, None] * 0.34 + (stains - 0.5)[:, None] * 0.26)
     shift = ((stains - 0.5) * 0.10)[:, None]
     rgb = rgb * (1 + shift * np.array([1.0, 0.1, -1.0]))
