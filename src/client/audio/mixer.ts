@@ -1,5 +1,5 @@
 import type { SimEvent } from '../../sim/core/events.ts';
-import { attacks, bursts, type Cue, casts, hits, SILENT_HITS, windups } from './cues.ts';
+import { attacks, bursts, type Cue, casts, hits, SILENT_HITS, taunts, windups } from './cues.ts';
 import { recipes, type SoundName } from './sounds.ts';
 
 const HEARING = 26;
@@ -11,7 +11,7 @@ const MIN_GAP = 0.035;
 /** What the mixer needs to know about a unit. */
 export interface Source {
   view: { x: number; y: number; team: number };
-  def: { kind: string; attack: { visual: string } | null };
+  def: { id: string; kind: string; look?: string; attack: { visual: string } | null };
 }
 
 /** Plays the generated sounds with position and volume. Silent until the first click allows audio. */
@@ -126,6 +126,11 @@ export class Mixer {
       case 'refused':
         if (event.unit === this.player) this.play('deny', 0.5);
         break;
+      case 'taunt': {
+        const who = locate(event.unit);
+        if (who) this.cue(taunts[who.def.look ?? who.def.id], who);
+        break;
+      }
       case 'levelUp':
         if (event.unit === this.player) this.play('level', 0.5);
         break;

@@ -29,6 +29,12 @@ export const casts: Record<string, Cue> = {
   'item.marchers_drum': ['drum', 0.8],
 };
 
+/** By champion. */
+export const taunts: Record<string, Cue> = {
+  juno: ['twirl', 0.6],
+  brannoch: ['knock', 0.7],
+};
+
 /** Sounds of a wind-up. Those of a channel stop when it is broken off. */
 export const windups: Record<string, Cue> = {
   'juno.canonize': ['aim', 0.6],

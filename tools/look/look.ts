@@ -89,7 +89,8 @@ function show(visual: string, seconds: number): void {
     const beast = world.spawn({ def: visual, team: 2, x: x + 4.5, y, facing: Math.PI });
     player.health = player.stats.health;
     effectDamage(world, player, beast, { amount: 1, type: 'true', visual: 'item.tally' });
-  } else if (visual === 'fall') {
+  } else if (visual === 'taunt') world.issue(player.id, { type: 'taunt' });
+  else if (visual === 'fall') {
     // Brings down the closest standing structure.
     const gap = (unit: Unit) => Math.hypot(unit.x - x, unit.y - y);
     const standing = world.units.filter(({ def, alive }) => def.kind === 'structure' && alive);

@@ -45,6 +45,7 @@ export class StructureModel implements UnitModel {
   release(): void {}
 
   play(): void {}
+  gesture(): void {}
 
   hit(): void {}
 

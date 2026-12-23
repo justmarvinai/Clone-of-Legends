@@ -21,6 +21,8 @@ const GIANT_REST = 3;
 const FORGET = 4;
 /** Figures this far outside of the picture still move, so that nobody pops into it. */
 const EDGE = 4;
+/** How much of a unit in stealth its own side still sees. */
+const STEALTH = 0.5;
 
 export interface UnitActor {
   id: number;
@@ -177,7 +179,9 @@ export class UnitActors {
     // Ruins stay, and the team remembers where enemy structures are.
     const present = structure || (actor.seen && actor.fallen < rest);
     // A returning champion appears quickly, everything else fades.
-    lights.fade.value = Math.min(1, Math.max(0, lights.fade.value + (present ? dt / 0.16 : -dt / 0.3)));
+    const wanted = !present ? 0 : view.flags & FLAG.hidden ? STEALTH : 1;
+    const change = wanted - lights.fade.value;
+    lights.fade.value += Math.max(-dt / 0.3, Math.min(dt / 0.16, change));
     actor.near = this.rig.covers(view.x, view.y, EDGE + def.height * 0.7);
     root.visible = actor.near && lights.fade.value > 0.01;
     const travelled = Math.hypot(view.x - actor.lastX, view.y - actor.lastY);

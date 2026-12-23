@@ -32,6 +32,10 @@ export class Bot {
   mood = 0;
   private moodUntil = 0;
   private nextCast = 0;
+  /** Gold in hand at the last look into the shop. Only fresh gold is worth another way home. */
+  purse = 0;
+  private kills = 0;
+  private proudUntil = 0;
 
   constructor(unit: Unit, team: Team, skill: Skill, rng: Rng) {
     this.unit = unit;
@@ -48,6 +52,19 @@ export class Bot {
     if (world.time < this.moodUntil) return;
     this.moodUntil = world.time + this.rng.range(12, 40);
     this.mood = this.rng.range(-0.07, 0.11);
+  }
+
+  /** A takedown without help, and nobody around who could answer: time to show off, sometimes. */
+  boasts(world: World, foes: number): boolean {
+    const { hero, unit } = this;
+    const fresh = hero.kills > this.kills;
+    this.kills = hero.kills;
+    if (foes > 0 || this.retreating) this.proudUntil = 0;
+    else if (fresh && !unit.cast && this.rng.next() < 0.3) {
+      this.proudUntil = world.time + 2.2;
+      this.order(world, { type: 'taunt' });
+    }
+    return world.time < this.proudUntil;
   }
 
   order(world: World, command: Command): void {

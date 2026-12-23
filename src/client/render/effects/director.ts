@@ -77,6 +77,9 @@ export class EffectDirector {
         else scriptOf(actor)?.attack?.(kit, actor);
         break;
       }
+      case 'taunt':
+        actors.get(event.unit)?.model.gesture('taunt');
+        break;
       case 'castStart':
         this.warnings.start(event);
         break;

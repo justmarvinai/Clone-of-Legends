@@ -63,6 +63,7 @@ export type SimEvent =
       dirY: number;
       radius: number;
     }
+  | { type: 'taunt'; unit: number }
   | { type: 'levelUp'; unit: number; level: number }
   /** Gold for one champion. `from` is the unit it came from, 0 for passive sources. */
   | { type: 'gold'; unit: number; amount: number; x: number; y: number }

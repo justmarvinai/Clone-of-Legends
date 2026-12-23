@@ -60,6 +60,10 @@ export class FigureModel implements UnitModel {
     this.animator.play(clip);
   }
 
+  gesture(clip: string): void {
+    this.animator.gesture(clip);
+  }
+
   hit(dirX: number, dirY: number, strength: number): void {
     // From world directions to the axes of the figure.
     const cos = Math.cos(this.root.rotation.y);

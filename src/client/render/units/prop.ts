@@ -35,6 +35,7 @@ export class PropModel implements UnitModel {
   release(): void {}
 
   play(): void {}
+  gesture(): void {}
 
   hit(dirX: number, dirY: number, strength: number): void {
     const cos = Math.cos(this.root.rotation.y);

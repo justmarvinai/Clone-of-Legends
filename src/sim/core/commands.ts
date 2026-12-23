@@ -8,6 +8,8 @@ export type Command =
   | { type: 'attackMove'; x: number; y: number; champions?: boolean }
   | { type: 'stop' }
   | { type: 'hold' }
+  /** Stops and shows off. Has no effect on the match. */
+  | { type: 'taunt' }
   | { type: 'cast'; slot: Slot; x: number; y: number; target?: number }
   | { type: 'skill'; slot: Slot }
   | { type: 'buy'; item: string }

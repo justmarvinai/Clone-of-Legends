@@ -18,6 +18,18 @@ describe('walking', () => {
     expect(unit.x).toBeCloseTo(-5, 1);
   });
 
+  it('stops to show off, but not all the time', () => {
+    const { world, unit } = alone();
+    world.issue(unit.id, { type: 'move', x: -20, y: 0 });
+    run(world, 0.5);
+    world.issue(unit.id, { type: 'taunt' });
+    const seen = run(world, 1);
+    world.issue(unit.id, { type: 'taunt' });
+    seen.push(...run(world, 1));
+    expect(seen.filter(({ type }) => type === 'taunt')).toHaveLength(1);
+    expect(unit.x).toBeCloseTo(-2.5, 1);
+  });
+
   it('goes around walls and arrives', () => {
     const { world, unit } = alone(6);
     world.issue(unit.id, { type: 'move', x: 14, y: 0 });

@@ -34,6 +34,8 @@ interface Action {
   /** Before the blow the simulation leads the clip, afterwards it plays on by itself. */
   released: boolean;
   ending: boolean;
+  /** Runs at its own pace and ends with the first step or blow. */
+  gesture?: boolean;
 }
 
 const scratch = new Float32Array(64 * BONE_STRIDE);
@@ -111,6 +113,12 @@ export class Animator {
     this.readyLeft = READY_TIME;
   }
 
+  /** Something without a blow, from its first pose on. */
+  gesture(name: string): void {
+    const action = this.start(name);
+    if (action) action.released = action.gesture = true;
+  }
+
   update(view: UnitView, speed: number, dt: number, time: number): void {
     const alive = (view.flags & FLAG.alive) !== 0;
     this.followAction(view, dt);
@@ -178,7 +186,8 @@ export class Animator {
       // Fast attackers finish the follow-through before the next blow begins.
       const rest = action.clip.duration - action.clip.hit;
       const room = Math.max(0.2, view.attackInterval * 0.72);
-      action.time += dt * Math.max(1, rest / room);
+      action.time += dt * (action.gesture ? 1 : Math.max(1, rest / room));
+      if (action.gesture && this.moving > 0.3) action.ending = true;
       if (action.time > action.clip.duration - 0.16) action.ending = true;
     }
     action.weight = ease(action.weight, action.ending ? 0 : 1, action.ending ? 14 : 26, dt);

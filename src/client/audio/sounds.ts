@@ -45,6 +45,23 @@ export const recipes = {
   slide: layer([rumble(0.62, 520, 73), 1, 0], [bell(196, 0.9, CHURCH), 0.25, 0]),
   vice: layer([shot(2.4, 79), 0.7, 0], [thud(2.6, 81), 1, 0], [bell(147, 2.2, CHURCH), 0.7, 0.01]),
   toll: layer([bell(220, 2, CHURCH), 1, 0], [bell(110, 1.6, [1, 2.01]), 0.4, 0]),
+  /** Juno throws her rifle up and catches it on target. */
+  twirl: layer(
+    [whoosh(0.22, 2600, 301), 0.6, 0.42],
+    [whoosh(0.2, 3200, 303), 0.5, 0.78],
+    [whoosh(0.2, 3000, 305), 0.5, 1.08],
+    [thud(0.7, 307), 0.9, 1.34],
+    [bell(1480, 0.5, [1, 1.51, 2.73]), 0.3, 1.42],
+  ),
+  /** Brannoch knocks on his door three times, then his bell asks the enemy in. */
+  knock: layer(
+    [thud(1.2, 311), 1, 0.52],
+    [thud(1.1, 313), 0.9, 0.73],
+    [thud(1.3, 317), 1, 0.92],
+    [rumble(0.4, 420, 319), 0.4, 1.72],
+    [bell(622, 0.8, CHURCH), 0.45, 1.96],
+    [bell(622, 0.8, CHURCH), 0.35, 2.2],
+  ),
   tap: thud(0.45, 83),
   seed: layer([whoosh(0.12, 2600, 87), 0.6, 0], [thud(0.35, 89), 0.5, 0]),
   tower: layer(

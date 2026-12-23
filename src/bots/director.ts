@@ -14,6 +14,8 @@ import { hunt, roam } from './wild.ts';
 const THINK = 8;
 const PLAN = 60;
 const LOOK = 6;
+/** Gold that has to come in before a bot looks into the shop again. */
+const FRESH_GOLD = 500;
 
 /** Plays all champions that no human plays. */
 export class Director {
@@ -59,7 +61,10 @@ function think(world: World, bot: Bot): void {
   const { unit, team } = bot;
   bot.learn(world);
   bot.feel(world);
-  if (canShop(world, unit)) goShopping(world, unit, bot.profile.build(bot.hero.role));
+  if (canShop(world, unit)) {
+    goShopping(world, unit, bot.profile.build(bot.hero.role));
+    bot.purse = bot.hero.gold;
+  }
   if (!unit.alive) {
     bot.doing = 'fallen';
     bot.retreating = false;
@@ -77,6 +82,7 @@ function think(world: World, bot: Bot): void {
     bot.retreating = false;
     return;
   }
+  if (bot.boasts(world, fight.foes.length)) return;
   if (world.time < 20) {
     toPost(world, bot);
     return;
@@ -143,6 +149,7 @@ function toPost(world: World, bot: Bot): void {
 function wantsShop(world: World, bot: Bot, foes: number): boolean {
   if (foes > 0) return false;
   const { gold } = bot.hero;
+  if (gold < bot.purse + FRESH_GOLD) return false;
   const goal = goldGoal(world, bot.unit, bot.profile.build(bot.hero.role));
   if (bot.team.party.has(bot)) {
     // With the others only for something big, and never away from a building or giant under attack.
