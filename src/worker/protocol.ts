@@ -22,6 +22,8 @@ export interface StartOptions {
   /** Start level, only without a seat. */
   level: number;
   seat?: Seat;
+  /** Minutes of the match that bots play before the player takes over, for tests and quick looks. */
+  minute?: number;
 }
 
 export type ToWorker =

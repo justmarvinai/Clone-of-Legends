@@ -57,6 +57,12 @@ varying vec3 vLights;
 #define uFade vLights.z
 #define uPower 1.0`;
 
+/** Light stone in full sun stays stone. Without this, walls facing the low sun would glow like lamps. */
+const CALM_SUN = /* glsl */ `
+  float peak = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b);
+  outgoingLight *= mix(1.0, (0.85 + max(0.0, peak - 0.85) * 0.25) / max(peak, 0.85), 1.0 - glow);
+`;
+
 /** Painted material of one figure. Each figure has its own, so that it can flash alone. */
 export function unitMaterial(look: UnitLook = {}): UnitMaterial {
   const material = new MeshLambertMaterial({
@@ -89,7 +95,7 @@ export function unitMaterial(look: UnitLook = {}): UnitMaterial {
       )
       .replace(
         '#include <opaque_fragment>',
-        /* glsl */ `${UNIT_FINISH}${look.world ? '' : RIM}
+        /* glsl */ `${UNIT_FINISH}${look.world ? CALM_SUN : RIM}
         outgoingLight += (0.12 + rim * 1.8) * uHover * vec3(1.0, 0.2, 0.1);
         // A hit lights the figure up but keeps its shapes readable.
         outgoingLight = mix(outgoingLight, outgoingLight * 1.9 + vec3(0.42, 0.36, 0.26), uFlash * 0.8);

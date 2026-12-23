@@ -41,6 +41,7 @@ export interface SessionOptions {
   seed: number;
   /** Takes a seat in a full match. Without it the champion trains alone. */
   seat?: Seat;
+  minute?: number;
   /** Measures the quality levels while the camera glides over a crowded fight. */
   benchmark?: boolean;
 }
@@ -119,8 +120,8 @@ export class Session {
 
     this.worker = new Worker(new URL('../../worker/main.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => this.receive(data);
-    const { map, champion, level, seed, seat } = options;
-    this.post({ type: 'start', map, champion, level, seed, seat });
+    const { map, champion, level, seed, seat, minute } = options;
+    this.post({ type: 'start', map, champion, level, seed, seat, minute });
   }
 
   /** Runs once the first snapshots are here, so that every figure is prepared before the curtain opens. */

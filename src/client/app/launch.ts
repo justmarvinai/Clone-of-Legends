@@ -10,6 +10,8 @@ export interface Choice {
   champion: string;
   seat?: Seat;
   seed?: number;
+  /** Bots play up to this minute, then the player takes over. */
+  minute?: number;
   benchmark?: boolean;
 }
 
@@ -39,7 +41,7 @@ export function loadoutFor(champion: string, role: Role, own: Readonly<Record<st
 
 /**
  * Starts without the lobby, for tests and quick looks:
- * `?match&champion=juno&role=low&side=dusk&talismans=blink,stoneskin&oaths=long_blade,coin_purse,last_word&seed=1`,
+ * `?match&champion=juno&role=low&side=dusk&talismans=blink,stoneskin&oaths=long_blade,coin_purse,last_word&seed=1&minute=12`,
  * `?yard&champion=brannoch` or `?test`. Everything but the first word can be left out.
  */
 export function readLaunch(search: string): Choice | null {
@@ -62,5 +64,6 @@ export function readLaunch(search: string): Choice | null {
     role,
     ...(isComplete(loadout) ? loadout : preset),
   };
-  return { map: MATCH_MAP, champion, seat, ...seed };
+  const minute = query.has('minute') ? { minute: Number(query.get('minute')) } : {};
+  return { map: MATCH_MAP, champion, seat, ...seed, ...minute };
 }

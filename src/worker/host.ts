@@ -39,10 +39,11 @@ export class SimHost {
     this.world.events.length = 0;
   }
 
-  private takeSeat({ champion, seed }: StartOptions, seat: Seat): Unit {
+  private takeSeat({ champion, seed, minute = 0 }: StartOptions, seat: Seat): Unit {
     const { world } = this;
     const player = world.join(champion, seat.team, seat.role, seat);
     for (const team of [0, 1] as const) fillTeam(world, team);
+    if (minute > 0) this.runAhead(minute * 60, new Director(world, seed));
     this.director = new Director(world, seed, STEADY, [player.id]);
     this.reporter = new Reporter(world, player);
     return player;
@@ -61,10 +62,12 @@ export class SimHost {
     return player;
   }
 
-  private runAhead(seconds: number): void {
+  private runAhead(seconds: number, director?: Director): void {
+    const { world } = this;
     for (let left = Math.round(seconds / DT); left > 0; left--) {
-      this.world.step();
-      this.world.events.length = 0;
+      director?.update(world);
+      world.step();
+      world.events.length = 0;
     }
   }
 
