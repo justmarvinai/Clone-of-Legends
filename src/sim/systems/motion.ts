@@ -144,14 +144,16 @@ export function push(
 ): boolean {
   if (!unit.alive || unit.def.anchored) return false;
   const reach = freeWay(world, unit, dirX, dirY, length);
+  // Whoever is struck down in the middle of a leap over a wall lands beside it, not in it.
+  world.grid.nearestWalkable(unit.x + dirX * reach, unit.y + dirY * reach, unit.def.radius, spot);
   interruptCast(world, unit);
   cancelAttack(world, unit);
   unit.motion = {
     forced: true,
     fromX: unit.x,
     fromY: unit.y,
-    toX: unit.x + dirX * reach,
-    toY: unit.y + dirY * reach,
+    toX: spot.x,
+    toY: spot.y,
     startedAt: world.time,
     duration,
     height,

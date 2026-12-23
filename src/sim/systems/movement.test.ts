@@ -161,6 +161,16 @@ describe('leaps', () => {
     expect(world.grid.walkable(unit.x, unit.y, 0.75)).toBe(true);
   });
 
+  it('a blow in the middle of a leap over a wall lands beside the wall', () => {
+    const { world, unit } = alone(8.6);
+    startDash(world, unit, 12, 0, 0.4, 1);
+    while (world.grid.walkable(unit.x, unit.y, unit.def.radius)) world.step();
+    push(world, unit, 0, 1, 0, 0.3, 0.5);
+    run(world, 0.4);
+    expect(unit.motion).toBeNull();
+    expect(world.grid.walkable(unit.x, unit.y, unit.def.radius)).toBe(true);
+  });
+
   it('pushes stop at walls', () => {
     const { world, unit } = alone(6);
     push(world, unit, 1, 0, 8, 0.3, 0);
