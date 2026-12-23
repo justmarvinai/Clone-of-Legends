@@ -1,0 +1,176 @@
+import { DT } from '../core/constants.ts';
+import { segmentDistance } from '../core/math.ts';
+import type { Unit } from '../core/unit.ts';
+import type { World } from '../core/world.ts';
+
+export type HitHandler = (world: World, shot: Projectile, target: Unit) => void;
+/** Returns true when the shot flies on through the target. */
+export type PierceHandler = (world: World, shot: Projectile, target: Unit) => boolean;
+
+export interface Projectile {
+  id: number;
+  active: boolean;
+  visual: string;
+  source: Unit;
+  x: number;
+  y: number;
+  dirX: number;
+  dirY: number;
+  speed: number;
+  radius: number;
+  crit: boolean;
+  /** Homing shots follow this unit, line shots have none. */
+  target: Unit | null;
+  remaining: number;
+  /** Units already hit by a line shot. */
+  hits: number[];
+  onHit: HitHandler | null;
+  onPierce: PierceHandler | null;
+}
+
+function obtain(world: World, source: Unit, visual: string, speed: number): Projectile {
+  let shot = world.projectiles.find((p) => !p.active);
+  if (!shot) {
+    shot = {
+      id: 0,
+      active: false,
+      visual,
+      source,
+      x: 0,
+      y: 0,
+      dirX: 1,
+      dirY: 0,
+      speed,
+      radius: 0,
+      crit: false,
+      target: null,
+      remaining: 0,
+      hits: [],
+      onHit: null,
+      onPierce: null,
+    };
+    world.projectiles.push(shot);
+  }
+  shot.id = world.nextId();
+  shot.active = true;
+  shot.visual = visual;
+  shot.source = source;
+  shot.x = source.x;
+  shot.y = source.y;
+  shot.speed = speed;
+  shot.radius = 0;
+  shot.crit = false;
+  shot.target = null;
+  shot.hits.length = 0;
+  shot.onHit = null;
+  shot.onPierce = null;
+  return shot;
+}
+
+export function launchHoming(
+  world: World,
+  source: Unit,
+  target: Unit,
+  speed: number,
+  visual: string,
+  onHit: HitHandler,
+): Projectile {
+  const shot = obtain(world, source, visual, speed);
+  shot.target = target;
+  shot.onHit = onHit;
+  shot.remaining = 200;
+  const length = Math.hypot(target.x - shot.x, target.y - shot.y) || 1;
+  shot.dirX = (target.x - shot.x) / length;
+  shot.dirY = (target.y - shot.y) / length;
+  return shot;
+}
+
+export interface LineShot {
+  dirX: number;
+  dirY: number;
+  speed: number;
+  range: number;
+  radius: number;
+  visual: string;
+  onPierce: PierceHandler;
+}
+
+export function launchLine(world: World, source: Unit, line: LineShot): Projectile {
+  const shot = obtain(world, source, line.visual, line.speed);
+  shot.dirX = line.dirX;
+  shot.dirY = line.dirY;
+  shot.radius = line.radius;
+  shot.remaining = line.range;
+  shot.onPierce = line.onPierce;
+  return shot;
+}
+
+export function updateProjectiles(world: World): void {
+  // Indexed loop on purpose: hits may launch further shots, which start moving next tick.
+  const count = world.projectiles.length;
+  for (let i = 0; i < count; i++) {
+    const shot = world.projectiles[i];
+    if (!shot.active) continue;
+    if (shot.target) updateHoming(world, shot, shot.target);
+    else updateLine(world, shot);
+  }
+}
+
+function updateHoming(world: World, shot: Projectile, target: Unit): void {
+  if (!target.alive) {
+    shot.active = false;
+    return;
+  }
+  const dx = target.x - shot.x;
+  const dy = target.y - shot.y;
+  const gap = Math.hypot(dx, dy);
+  const step = shot.speed * DT;
+  if (gap <= step + target.def.radius * 0.5) {
+    shot.active = false;
+    shot.x = target.x;
+    shot.y = target.y;
+    shot.onHit?.(world, shot, target);
+    return;
+  }
+  shot.dirX = dx / gap;
+  shot.dirY = dy / gap;
+  shot.x += shot.dirX * step;
+  shot.y += shot.dirY * step;
+  shot.remaining -= step;
+  if (shot.remaining <= 0) shot.active = false;
+}
+
+function updateLine(world: World, shot: Projectile): void {
+  const step = Math.min(shot.speed * DT, shot.remaining);
+  const fromX = shot.x;
+  const fromY = shot.y;
+  const toX = fromX + shot.dirX * step;
+  const toY = fromY + shot.dirY * step;
+  // Resolve hits in the order in which the shot reaches them.
+  for (;;) {
+    let next: Unit | null = null;
+    let nextAlong = Infinity;
+    for (const unit of world.units) {
+      if (!unit.alive || unit.team === shot.source.team || shot.hits.includes(unit.id)) continue;
+      const reach = shot.radius + unit.def.radius;
+      if (segmentDistance(unit.x, unit.y, fromX, fromY, toX, toY) > reach) continue;
+      const along = (unit.x - fromX) * shot.dirX + (unit.y - fromY) * shot.dirY;
+      if (along < nextAlong) {
+        nextAlong = along;
+        next = unit;
+      }
+    }
+    if (!next) break;
+    shot.hits.push(next.id);
+    shot.x = fromX + shot.dirX * Math.min(step, Math.max(0, nextAlong));
+    shot.y = fromY + shot.dirY * Math.min(step, Math.max(0, nextAlong));
+    if (!shot.onPierce?.(world, shot, next)) {
+      shot.active = false;
+      return;
+    }
+  }
+  shot.x = toX;
+  shot.y = toY;
+  shot.remaining -= step;
+  if (shot.remaining <= 1e-6) shot.active = false;
+}

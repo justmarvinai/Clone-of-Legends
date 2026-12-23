@@ -1,0 +1,211 @@
+import type { Motion } from '../systems/motion.ts';
+import type { Status } from '../systems/status.ts';
+import type { Command } from './commands.ts';
+import type { Slot, TeamId } from './constants.ts';
+import {
+  type AbilityDef,
+  emptyStats,
+  type MapSpawn,
+  type StatMod,
+  type StatName,
+  type Stats,
+  type UnitDef,
+} from './defs.ts';
+
+export type OrderKind = 'idle' | 'move' | 'attack' | 'attackMove' | 'hold';
+
+export interface AbilityState {
+  slot: Slot;
+  def: AbilityDef;
+  rank: number;
+  readyAt: number;
+  /** Length of the running cooldown, for the interface. */
+  duration: number;
+}
+
+export interface ActiveCast {
+  ability: AbilityState;
+  startedAt: number;
+  releaseAt: number;
+  x: number;
+  y: number;
+  dirX: number;
+  dirY: number;
+}
+
+export interface Shield {
+  amount: number;
+  until: number;
+}
+
+export interface Unit {
+  id: number;
+  def: UnitDef;
+  defIndex: number;
+  team: TeamId;
+  spawn: MapSpawn;
+  x: number;
+  y: number;
+  /** Radians, 0 looks along +x, counter-clockwise. */
+  facing: number;
+  /** Height above the ground during leaps and knock-ups. */
+  lift: number;
+  alive: boolean;
+  respawnAt: number;
+  level: number;
+  health: number;
+  mana: number;
+  shields: Shield[];
+
+  stats: Stats;
+  mods: Map<string, StatMod>;
+  statsDirty: boolean;
+
+  order: OrderKind;
+  orderX: number;
+  orderY: number;
+  /** Attack target of the current order, 0 for none. */
+  target: number;
+  /** Last order given while a cast was running. */
+  buffered: Command | null;
+  /** Cast waiting for the running cast or a nearly finished cooldown. */
+  queuedCast: { slot: Slot; x: number; y: number; until: number } | null;
+
+  /** True while the current order wants the unit to walk along its path. */
+  walking: boolean;
+  goalX: number;
+  goalY: number;
+  path: number[];
+  pathStep: number;
+  repathAt: number;
+  /** True when the unit really moved by itself this tick. */
+  moving: boolean;
+  /** Seconds without progress toward the goal. */
+  stuckTime: number;
+  /** Side on which the unit last walked around somebody: -1, 0 or 1. */
+  avoidSide: number;
+  avoidUntil: number;
+  stillTime: number;
+
+  attackReadyAt: number;
+  /** Zero when no attack is winding up. */
+  attackHitsAt: number;
+  attackStartedAt: number;
+  attackCount: number;
+  /** Attacks since the last critical hit, for bad-luck protection. */
+  critMisses: number;
+
+  cast: ActiveCast | null;
+  abilities: AbilityState[];
+  motion: Motion | null;
+  statuses: Status[];
+  lastDamagedAt: number;
+  lastDamagedBy: number;
+  /** Named numbers for passives and scripted units. */
+  memory: Record<string, number>;
+}
+
+const STAT_NAMES = Object.keys(emptyStats()) as StatName[];
+
+export function createUnit(id: number, def: UnitDef, defIndex: number, spawn: MapSpawn): Unit {
+  const abilities: AbilityState[] = [];
+  for (const [slot, ability] of Object.entries(def.abilities)) {
+    abilities.push({ slot: slot as Slot, def: ability, rank: 0, readyAt: 0, duration: 0 });
+  }
+  const unit: Unit = {
+    id,
+    def,
+    defIndex,
+    team: spawn.team,
+    spawn,
+    x: spawn.x,
+    y: spawn.y,
+    facing: spawn.facing ?? 0,
+    lift: 0,
+    alive: true,
+    respawnAt: 0,
+    level: 1,
+    health: 0,
+    mana: 0,
+    shields: [],
+    stats: emptyStats(),
+    mods: new Map(),
+    statsDirty: true,
+    order: 'idle',
+    orderX: spawn.x,
+    orderY: spawn.y,
+    target: 0,
+    buffered: null,
+    queuedCast: null,
+    walking: false,
+    goalX: spawn.x,
+    goalY: spawn.y,
+    path: [],
+    pathStep: 0,
+    repathAt: 0,
+    moving: false,
+    stuckTime: 0,
+    avoidSide: 0,
+    avoidUntil: 0,
+    stillTime: 0,
+    attackReadyAt: 0,
+    attackHitsAt: 0,
+    attackStartedAt: 0,
+    attackCount: 0,
+    critMisses: 0,
+    cast: null,
+    abilities,
+    motion: null,
+    statuses: [],
+    lastDamagedAt: -1e9,
+    lastDamagedBy: 0,
+    memory: {},
+  };
+  refreshStats(unit);
+  unit.health = unit.stats.health;
+  unit.mana = unit.stats.mana;
+  return unit;
+}
+
+/** Recomputes the stats after a level or modifier change. Keeps the missing health and mana. */
+export function refreshStats(unit: Unit): void {
+  if (!unit.statsDirty) return;
+  unit.statsDirty = false;
+  const { base, growth } = unit.def;
+  const steps = unit.level - 1;
+  const oldHealth = unit.stats.health;
+  const oldMana = unit.stats.mana;
+  for (const name of STAT_NAMES) {
+    const grown = (growth[name] ?? 0) * steps;
+    let flat = name === 'attackSpeed' ? base.attackSpeed : base[name] + grown;
+    const start = flat;
+    let percent = name === 'attackSpeed' ? grown : 0;
+    for (const mod of unit.mods.values()) {
+      flat += mod.flat?.[name] ?? 0;
+      percent += mod.percent?.[name] ?? 0;
+    }
+    unit.stats[name] = Math.max(0, flat + start * percent);
+  }
+  if (unit.health > 0) {
+    unit.health = Math.max(
+      1,
+      Math.min(unit.stats.health, unit.health + Math.max(0, unit.stats.health - oldHealth)),
+    );
+  }
+  unit.mana = Math.min(unit.stats.mana, unit.mana + Math.max(0, unit.stats.mana - oldMana));
+}
+
+export function setMod(unit: Unit, key: string, mod: StatMod | null): void {
+  if (mod) unit.mods.set(key, mod);
+  else if (!unit.mods.delete(key)) return;
+  unit.statsDirty = true;
+}
+
+export function abilityIn(unit: Unit, slot: Slot): AbilityState | undefined {
+  for (const ability of unit.abilities) if (ability.slot === slot) return ability;
+  return undefined;
+}
+
+export function isEnemy(a: Unit, b: Unit): boolean {
+  return a.team !== b.team;
+}
