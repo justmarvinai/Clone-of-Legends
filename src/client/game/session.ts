@@ -194,7 +194,8 @@ export class Session {
     const interval = now - this.lastFrame;
     this.lastFrame = now;
     const dt = Math.min(0.05, interval / 1000);
-    if (!this.paused) this.clock += dt;
+    // Movements take small steps, but effects must end on time even when the picture stutters.
+    if (!this.paused) this.clock += Math.min(1, interval / 1000);
     windTime.value = this.clock;
 
     this.controls.update(started);
