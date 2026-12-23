@@ -1,30 +1,39 @@
 import type { Scene } from 'three';
 import type { SimEvent } from '../../../sim/core/events.ts';
-import { ABILITY_SLOTS, ACTION, FLAG } from '../../../worker/protocol.ts';
-import type { SnapshotBuffer, ZoneView } from '../../game/snapshots.ts';
+import { ACTION, FLAG } from '../../../worker/protocol.ts';
+import type { SnapshotBuffer } from '../../game/snapshots.ts';
 import type { Assets } from '../assets.ts';
 import type { CameraRig } from '../camera.ts';
 import { Numbers } from '../overlay/numbers.ts';
 import type { UnitActor, UnitActors } from '../units/views.ts';
 import { viewer } from '../viewer.ts';
+import type { Land } from '../world/land.ts';
+import { Areas } from './areas.ts';
+import { Bubbles } from './bubbles.ts';
 import { depart, dust, impact, sparkle } from './bursts.ts';
 import { brannochEffects } from './champions/brannoch.ts';
 import { junoEffects } from './champions/juno.ts';
 import { Decals } from './decals.ts';
-import { Gates } from './gates.ts';
+import { gearEffects, gearFrame } from './gear.ts';
 import { type DamageEvent, EffectKit, type EffectScript, rand } from './kit.ts';
 import { DAYLIGHT, GOLD, NIGHTLIGHT } from './looks.ts';
+import { showMoment } from './moments.ts';
 import { Particles } from './particles.ts';
+import { Pings } from './pings.ts';
+import { Stands } from './stands.ts';
 import { Streaks } from './streaks.ts';
 import { ShotTraces } from './traces.ts';
 import { Trails } from './trails.ts';
+import { Warnings } from './warnings.ts';
+import { wildBursts } from './wild.ts';
 
 const scripts: Record<string, EffectScript> = { juno: junoEffects, brannoch: brannochEffects };
+const commonBursts = { ...gearEffects.bursts, ...wildBursts };
 const scriptOf = ({ def }: UnitActor): EffectScript | undefined => scripts[def.look ?? def.id];
 
 /** Turns events and snapshots into particles, traces, ground marks, gates, numbers and camera shake. */
 export class EffectDirector {
-  readonly decals = new Decals();
+  readonly decals: Decals;
   readonly numbers = new Numbers();
   readonly kit: EffectKit;
   shakeScale = 1;
@@ -34,17 +43,23 @@ export class EffectDirector {
   private readonly streaks = new Streaks();
   private readonly trails = new Trails();
   private readonly shots = new ShotTraces();
-  private readonly gates: Gates;
+  private readonly bubbles = new Bubbles();
+  private readonly areas = new Areas();
+  private readonly warnings = new Warnings();
+  private readonly pings = new Pings();
+  private readonly stands: Stands;
   private readonly actors: UnitActors;
 
-  constructor(scene: Scene, overlay: Scene, assets: Assets, actors: UnitActors, rig: CameraRig) {
+  constructor(scene: Scene, overlay: Scene, assets: Assets, actors: UnitActors, rig: CameraRig, land: Land) {
+    this.decals = new Decals((x, y) => land.floorAt(x, y));
     this.actors = actors;
-    this.kit = new EffectKit(this.particles, this.decals, this.trails, actors, (amount) =>
+    this.kit = new EffectKit(this.particles, this.decals, this.streaks, this.trails, actors, (amount) =>
       rig.shake(amount * this.shakeScale),
     );
-    this.gates = new Gates(scene, assets);
-    scene.add(this.decals.mesh, this.particles.mesh, this.streaks.mesh, this.trails.mesh);
-    overlay.add(this.numbers.mesh);
+    this.stands = new Stands(scene, assets);
+    const { decals, particles, streaks, trails, bubbles } = this;
+    scene.add(decals.mesh, particles.mesh, streaks.mesh, trails.mesh, bubbles.mesh);
+    overlay.add(this.numbers.mesh, this.pings.signs.mesh);
   }
 
   set player(id: number) {
@@ -62,17 +77,23 @@ export class EffectDirector {
         else scriptOf(actor)?.attack?.(kit, actor);
         break;
       }
+      case 'castStart':
+        this.warnings.start(event);
+        break;
       case 'castRelease': {
         const actor = actors.get(event.unit);
         if (!actor) return;
         actor.model.release(event.slot);
-        scriptOf(actor)?.casts?.[event.ability]?.(kit, actor, event);
+        const cast = gearEffects.casts[event.ability] ?? scriptOf(actor)?.casts?.[event.ability];
+        cast?.(kit, actor, event);
         break;
       }
       case 'burst': {
         // The victim of a crash carries the effect of whoever pushed it.
         const actor = actors.get(event.unit);
-        if (actor) scripts[event.visual.split('.')[0]]?.bursts?.[event.visual]?.(kit, actor, event);
+        if (!actor) return;
+        const own = scripts[event.visual.split('.')[0]]?.bursts;
+        (commonBursts[event.visual] ?? own?.[event.visual])?.(kit, actor, event);
         break;
       }
       case 'damage':
@@ -88,7 +109,9 @@ export class EffectDirector {
       case 'death': {
         const actor = actors.get(event.unit);
         const color = actor?.view.team === 1 ? NIGHTLIGHT : GOLD;
-        const small = actor?.def.kind === 'minion';
+        // Towers have their own way to go.
+        if (actor?.def.kind === 'structure') return;
+        const small = actor?.def.kind === 'minion' || actor?.def.kind === 'ward';
         kit.wave(event.x, event.y, small ? 1 : 2, 0.4, [color[0], color[1], color[2], small ? 0.5 : 0.9]);
         depart(kit, event.x, event.y, small ? 7 : 26, color);
         break;
@@ -106,7 +129,18 @@ export class EffectDirector {
         }
         break;
       case 'levelUp':
-        if (event.unit === kit.player) this.levelUp(event.unit);
+        this.levelUp(event.unit);
+        break;
+      case 'gold':
+        if (event.unit === kit.player) this.coins(event);
+        break;
+      case 'ping':
+        this.pings.add(kit, event);
+        break;
+      case 'fallen':
+      case 'relit':
+      case 'news':
+        showMoment(kit, actors, event);
         break;
     }
   }
@@ -117,6 +151,27 @@ export class EffectDirector {
     const { x, y } = actor.view;
     this.kit.wave(x, y, 2.6, 0.6, DAYLIGHT);
     depart(this.kit, x, y, 24, DAYLIGHT);
+  }
+
+  /** What the player earned, over the one it came from. */
+  private coins({ x, y, amount }: Extract<SimEvent, { type: 'gold' }>): void {
+    this.numbers.show(x, 1.9, y, amount, 'gold');
+    for (let i = 0; i < 5; i++) {
+      this.kit.emit({
+        x,
+        y: 0.8,
+        z: -y,
+        vx: rand(-1.6, 1.6),
+        vy: rand(2.5, 4.5),
+        vz: rand(-1.6, 1.6),
+        life: rand(0.4, 0.6),
+        from: 0.13,
+        to: 0.07,
+        color: GOLD,
+        gravity: 13,
+        glow: 1,
+      });
+    }
   }
 
   private towerShot(actor: UnitActor): void {
@@ -179,13 +234,17 @@ export class EffectDirector {
     this.hurt = Math.max(0, this.hurt - dt * 1.7);
     this.decals.begin();
     streaks.begin();
+    this.bubbles.begin(time);
     this.shots.update(state, kit, streaks, dt);
-    this.gates.update(state, kit, dt);
+    this.stands.update(state, kit, dt);
     this.markUnits(dt, time);
-    this.markZones(state.zones, state.zoneCount);
-    kit.drawMarks();
+    this.areas.update(kit, state.zones, state.zoneCount, dt);
+    this.shelter(state);
+    this.pings.update(kit, width, height);
+    kit.drawMarks(dt);
     this.trails.update(dt);
     streaks.end();
+    this.bubbles.end();
     this.particles.update(time);
     this.numbers.update(time, width, height);
   }
@@ -214,12 +273,31 @@ export class EffectDirector {
               : ([0.4, 0.8, 1.4, 0.6] as const);
         this.decals.ring(view.x, view.y, def.radius * 1.12, color, strong ? 0.07 : 0.04, 0.1);
       }
-      if (view.action === ACTION.cast) this.warn(actor);
+      if (view.action === ACTION.cast) {
+        this.warnings.draw(this.kit, actor);
+        if (dt > 0) gearFrame(this.kit, actor, dt);
+      }
+      if (view.shield > 1) this.shell(actor);
       if (view.flags & FLAG.stunned) this.dizzy(actor, time);
       if (view.flags & FLAG.rooted)
         this.decals.ring(view.x, view.y, def.radius * 1.5, [1.4, 1.1, 0.4, 0.9], 0.08);
       if (view.flags & FLAG.slowed)
         this.decals.ring(view.x, view.y, def.radius * 1.35, [0.5, 0.8, 1.6, 0.7], 0.05);
+    }
+  }
+
+  /** The more a shield holds, the brighter its shell. */
+  private shell({ view, def, floor }: UnitActor): void {
+    const power = Math.min(1, 0.45 + view.shield / Math.max(1, view.maxHealth));
+    const height = def.height * 1.12;
+    this.bubbles.add(view.x, view.y, floor + view.lift, def.radius * 1.9, height, [1.5, 1.7, 2.1, power]);
+  }
+
+  private shelter({ zones, zoneCount }: SnapshotBuffer): void {
+    for (let i = 0; i < zoneCount; i++) {
+      const { visual, x, y, radius, remaining } = zones[i];
+      if (visual !== 'item.umbrella') continue;
+      this.bubbles.add(x, y, 0, radius, radius * 0.95, [2, 1.6, 0.9, Math.min(0.8, remaining * 2)]);
     }
   }
 
@@ -276,44 +354,5 @@ export class EffectDirector {
     if (mine) this.decals.ring(target.view.x, target.view.y, 1.3, [2, 0.4, 0.25, 0.9], 0.07);
     if (view.team !== viewer.team)
       this.decals.ring(view.x, view.y, view.range + actor.def.radius, [1.6, 0.35, 0.2, 0.5], 0.05, 0.05);
-  }
-
-  /** Shows where an ability with a long wind-up will land. */
-  private warn(actor: UnitActor): void {
-    const { view, def } = actor;
-    const ability = def.abilities[ABILITY_SLOTS[view.castSlot]];
-    if (!ability || ability.windup < 0.4 || ability.targeting.shape !== 'line') return;
-    const { values } = ability;
-    const length = values[ability.targeting.range][0];
-    const width = values[ability.targeting.width][0];
-    const color =
-      view.team === viewer.team ? ([1.6, 1.2, 0.5, 0.5] as const) : ([1.8, 0.3, 0.2, 0.75] as const);
-    const dirX = Math.cos(view.facing);
-    const dirY = Math.sin(view.facing);
-    this.decals.line(view.x, view.y, dirX, dirY, length, width, color, view.progress);
-    const { x, y, z } = actor.model.socket('muzzle', this.kit.spot);
-    const angle = rand(0, Math.PI * 2);
-    const reach = rand(0.7, 1.4);
-    this.kit.emit({
-      x: x + Math.cos(angle) * reach,
-      y: y + Math.sin(angle) * reach,
-      z: z + rand(-0.6, 0.6),
-      vx: -Math.cos(angle) * reach * 5,
-      vy: -Math.sin(angle) * reach * 5,
-      life: 0.2,
-      from: 0.09,
-      to: 0.03,
-      color: GOLD,
-      shape: 2,
-      glow: 1,
-    });
-    this.kit.emit({ x, y, z, life: 0.06, from: 0.4 + view.progress * 1.3, to: 0.3, color: GOLD, glow: 1 });
-  }
-
-  private markZones(zones: readonly ZoneView[], count: number): void {
-    for (let i = 0; i < count; i++) {
-      const { x, y, radius, remaining } = zones[i];
-      this.decals.ring(x, y, radius, [1.3, 1.1, 0.8, Math.min(0.85, remaining * 1.5)], 0.06, 0.1);
-    }
   }
 }

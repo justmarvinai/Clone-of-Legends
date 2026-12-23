@@ -1,4 +1,5 @@
 import {
+  CanvasTexture,
   DynamicDrawUsage,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
@@ -11,9 +12,28 @@ import { FLAG } from '../../../worker/protocol.ts';
 import type { UnitActor } from '../units/views.ts';
 
 const CAPACITY = 128;
+/** Highest level, and the side of the field that shows it in pixels. */
+const LEVELS = 18;
+const BADGE = 19;
 const ALLY = [0.29, 0.62, 0.95];
 const ENEMY = [0.92, 0.27, 0.2];
 const SELF = [0.45, 0.8, 0.42];
+
+/** One field per level with its number, white on black. */
+function drawLevels(): CanvasTexture {
+  const cell = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = cell * LEVELS;
+  canvas.height = cell;
+  const context = canvas.getContext('2d')!;
+  context.fillRect(0, 0, canvas.width, cell);
+  context.font = `700 ${cell * 0.72}px Grenze, serif`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = '#fff';
+  for (let i = 0; i < LEVELS; i++) context.fillText(`${i + 1}`, cell * (i + 0.5), cell * 0.54);
+  return new CanvasTexture(canvas);
+}
 
 /** Health bars, drawn over the scene in one call and always the same size in pixels. */
 export class Bars {
@@ -38,10 +58,10 @@ export class Bars {
     };
     this.anchor = attribute('aAnchor', 4); // position, width in pixels
     this.values = attribute('aValues', 4); // health, trailing, shield, mana (shares)
-    this.extra = attribute('aExtra', 4); // health per share, height, has mana, gauge
+    this.extra = attribute('aExtra', 4); // health per share, height, has mana, level
     this.color = attribute('aColor', 3);
     const material = new ShaderMaterial({
-      uniforms: { uViewport: this.viewport },
+      uniforms: { uViewport: this.viewport, uLevels: { value: drawLevels() } },
       transparent: true,
       depthTest: false,
       depthWrite: false,
@@ -69,14 +89,26 @@ export class Bars {
           vColor = aColor;
         }`,
       fragmentShader: /* glsl */ `
+        uniform sampler2D uLevels;
         varying vec2 vPixel;
         varying vec2 vSize;
         varying vec4 vValues;
         varying vec4 vExtra;
         varying vec3 vColor;
         void main() {
-          vec2 inner = vPixel - 2.0;
-          vec2 area = vSize - 4.0;
+          if (vExtra.w > 0.5) {
+            // The level stands in a dark field left of the bar.
+            float side = ${BADGE.toFixed(1)};
+            if (vPixel.x < side) {
+              vec2 at = vec2(vPixel.x, vPixel.y + (side - vSize.y) * 0.5) / side;
+              float digit = texture2D(uLevels, vec2((vExtra.w - 1.0 + at.x) / ${LEVELS.toFixed(1)}, at.y)).r;
+              gl_FragColor = vec4(mix(vec3(0.045, 0.04, 0.06), vec3(1.0, 0.93, 0.78), digit), 0.94);
+              return;
+            }
+          }
+          float shift = vExtra.w > 0.5 ? ${(BADGE - 1).toFixed(1)} : 0.0;
+          vec2 inner = vPixel - vec2(shift + 2.0, 2.0);
+          vec2 area = vSize - vec2(shift + 4.0, 4.0);
           vec3 color = vec3(0.045, 0.04, 0.06);
           float alpha = 0.86;
           if (inner.x >= 0.0 && inner.y >= 0.0 && inner.x < area.x && inner.y < area.y) {
@@ -121,9 +153,9 @@ export class Bars {
         this.anchor.setXYZW(
           i,
           view.x,
-          def.height + 0.35 + view.lift,
+          def.height + 0.35 + view.lift + actor.floor,
           -view.y,
-          champion ? 104 : small ? 48 : 76,
+          champion ? 104 + BADGE : small ? 48 : 76,
         );
         this.values.setXYZW(
           i,
@@ -137,7 +169,7 @@ export class Bars {
           pool * total,
           champion ? 17 : small ? 8 : 11,
           view.maxMana > 0 ? 1 : 0,
-          view.resource,
+          champion ? Math.min(LEVELS, view.level) : 0,
         );
         const color = actor.id === player ? SELF : view.team === playerTeam ? ALLY : ENEMY;
         this.color.setXYZ(i, color[0], color[1], color[2]);

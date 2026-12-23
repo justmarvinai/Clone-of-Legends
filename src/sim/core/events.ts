@@ -13,6 +13,9 @@ export type SimEvent =
       unit: number;
       slot: Slot;
       ability: string;
+      /** Where it will strike. */
+      x: number;
+      y: number;
       dirX: number;
       dirY: number;
       windup: number;

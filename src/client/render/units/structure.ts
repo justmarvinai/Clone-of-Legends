@@ -18,13 +18,16 @@ export class StructureModel implements UnitModel {
   private readonly standing: PropModel;
   private readonly ruin: PropModel | null;
   private readonly height: number;
+  /** Strength of its own light. The large well would outshine everything around it. */
+  private readonly glow: number;
   /** 0 standing, 1 gone. */
   private fall = 0;
   private power = 1;
   private first = true;
 
-  constructor(asset: ModelAsset, ruin: ModelAsset | null, height: number) {
+  constructor(asset: ModelAsset, ruin: ModelAsset | null, height: number, glow: number) {
     this.height = height;
+    this.glow = glow;
     this.standing = new PropModel(asset, 0);
     this.lights = this.standing.lights;
     this.ruin = ruin ? new PropModel(ruin, 0) : null;
@@ -55,7 +58,9 @@ export class StructureModel implements UnitModel {
   update(view: UnitView, _speed: number, dt: number, time: number): void {
     const alive = (view.flags & FLAG.alive) !== 0;
     const { standing, ruin, lights } = this;
-    const wanted = alive ? 1 : 0;
+    // The light grows weaker with every wound.
+    const health = view.health / Math.max(1, view.maxHealth);
+    const wanted = alive ? this.glow * (0.55 + 0.45 * health) : 0;
     // Whoever joins later sees the ruin and not the fall.
     this.power = this.first ? wanted : ease(this.power, wanted, alive ? 1.6 : 5, dt);
     lights.power.value = this.power;

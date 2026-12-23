@@ -28,14 +28,18 @@ export class Decals {
   private readonly place: InstancedBufferAttribute;
   private readonly look: InstancedBufferAttribute;
   private readonly color: InstancedBufferAttribute;
+  private readonly floor: InstancedBufferAttribute;
+  private readonly floorAt: (x: number, y: number) => number;
 
-  constructor() {
+  /** `floorAt` tells the height of the ground at a place. */
+  constructor(floorAt: (x: number, y: number) => number) {
+    this.floorAt = floorAt;
     const { geometry } = this;
     const quad = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     geometry.index = quad.index;
     geometry.setAttribute('position', quad.getAttribute('position'));
-    const attribute = (name: string) => {
-      const data = new InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4);
+    const attribute = (name: string, size = 4) => {
+      const data = new InstancedBufferAttribute(new Float32Array(CAPACITY * size), size);
       data.setUsage(DynamicDrawUsage);
       geometry.setAttribute(name, data);
       return data;
@@ -43,6 +47,7 @@ export class Decals {
     this.place = attribute('aPlace'); // x, z, half length, half width
     this.look = attribute('aLook'); // angle, shape, a, b
     this.color = attribute('aColor');
+    this.floor = attribute('aFloor', 1);
     const material = new ShaderMaterial({
       transparent: true,
       blending: CustomBlending,
@@ -56,6 +61,7 @@ export class Decals {
         attribute vec4 aPlace;
         attribute vec4 aLook;
         attribute vec4 aColor;
+        attribute float aFloor;
         varying vec2 vUv;
         varying vec2 vHalf;
         varying vec3 vLook;
@@ -65,7 +71,7 @@ export class Decals {
           float c = cos(aLook.x);
           float s = sin(aLook.x);
           vec2 world = aPlace.xy + vec2(local.x * c + local.y * s, -local.x * s + local.y * c);
-          gl_Position = projectionMatrix * viewMatrix * vec4(world.x, 0.04, world.y, 1.0);
+          gl_Position = projectionMatrix * viewMatrix * vec4(world.x, aFloor + 0.04, world.y, 1.0);
           vUv = position.xz;
           vHalf = aPlace.zw;
           vLook = aLook.yzw;
@@ -189,6 +195,7 @@ export class Decals {
     if (this.count >= CAPACITY) return;
     const i = this.count++;
     this.place.setXYZW(i, x, -y, halfX, halfY);
+    this.floor.setX(i, this.floorAt(x, y));
     this.look.setXYZW(i, angle, shape, a, b);
     this.color.setXYZW(i, color[0], color[1], color[2], color[3]);
   }
@@ -234,6 +241,6 @@ export class Decals {
   end(): void {
     this.geometry.instanceCount = this.count;
     this.mesh.visible = this.count > 0;
-    for (const attribute of [this.place, this.look, this.color]) attribute.needsUpdate = true;
+    for (const attribute of [this.place, this.look, this.color, this.floor]) attribute.needsUpdate = true;
   }
 }

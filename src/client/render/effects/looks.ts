@@ -12,6 +12,8 @@ export interface ShotLook {
   linger: number;
   /** Size of the glowing ball at the tip, for slow shots that want to be dodged or watched. */
   orb?: number;
+  /** Flies in an arc this high above the straight line and looks like a stone. */
+  arc?: number;
 }
 
 export const GOLD: Rgba = [2.6, 1.7, 0.6, 1];
@@ -30,21 +32,54 @@ export const shotLooks: Record<string, ShotLook> = {
   'juno.canonize': { color: [3, 2.1, 1, 1], width: 1.3, tail: 34, linger: 0.55 },
   'minion.seed.dawn': { color: [2.2, 1.4, 0.5, 1], width: 0.14, tail: 0.9, linger: 0.06, orb: 0.34 },
   'minion.seed.dusk': { color: [1, 0.8, 2.6, 1], width: 0.14, tail: 0.9, linger: 0.06, orb: 0.34 },
+  'minion.stone.dawn': { color: [1.6, 1, 0.4, 0.7], width: 0.3, tail: 1.6, linger: 0.05, arc: 1.9 },
+  'minion.stone.dusk': { color: [0.8, 0.6, 1.8, 0.7], width: 0.3, tail: 1.6, linger: 0.05, arc: 1.9 },
+  'monster.dust': { color: [1.8, 1.7, 0.9, 1], width: 0.2, tail: 1.2, linger: 0.15, orb: 0.5 },
+  'item.splinter': { color: [2, 1.5, 0.8, 1], width: 0.42, tail: 3, linger: 0.12 },
   'tower.dawn': { color: DAYLIGHT, width: 0.5, tail: 3.4, linger: 0.16, orb: 1.5 },
   'tower.dusk': { color: NIGHTLIGHT, width: 0.5, tail: 3.4, linger: 0.16, orb: 1.5 },
 };
 
 export const fallbackLook: ShotLook = { color: [2, 2, 2, 1], width: 0.3, tail: 2, linger: 0.1 };
 
-/** Colour of the sparks when something without a shot hits. */
-export const hitColors: Record<string, Rgba> = {
-  'brannoch.attack': BRASS,
-  'brannoch.toll': [2.6, 2, 1, 1],
-  'brannoch.gate': [1.4, 0.9, 0.4, 1],
-  'brannoch.release': [2.6, 1.8, 0.7, 1],
-  'brannoch.charge': [2, 1.5, 0.9, 1],
-  'brannoch.vice': [2.4, 1.5, 0.5, 1],
-  'minion.mallet': [1.1, 0.9, 0.6, 1],
+/** Sparks of a hit that comes without a shot. */
+export interface HitLook {
+  color: Rgba;
+  /** 1 is the blow of a champion. Burning and other small pricks stay small, so that fights remain readable. */
+  size: number;
+  /** Three slashes instead of a star. */
+  claws?: boolean;
+}
+
+const hit = (color: Rgba, size = 1, claws = false): HitLook => ({ color, size, claws });
+
+export const hitLooks: Record<string, HitLook> = {
+  'brannoch.attack': hit(BRASS),
+  'brannoch.toll': hit([2.6, 2, 1, 1]),
+  'brannoch.gate': hit([1.4, 0.9, 0.4, 1]),
+  'brannoch.release': hit([2.6, 1.8, 0.7, 1]),
+  'brannoch.charge': hit([2, 1.5, 0.9, 1]),
+  'brannoch.vice': hit([2.4, 1.5, 0.5, 1]),
+  'minion.mallet': hit([1.1, 0.9, 0.6, 1], 0.5),
+  'monster.claw': hit([2.4, 1.6, 1.1, 1], 0.8, true),
+  'monster.blow': hit([1.9, 1.4, 0.9, 1], 1.4),
+  'monster.stomp': hit([1.8, 1.4, 0.9, 1]),
+  'monster.sweep': hit([1.8, 1.4, 0.9, 1], 1.2),
+  'monster.nightfall': hit(NIGHTLIGHT, 1.2),
+  'hearth.burn': hit([3, 1.6, 0.5, 1], 1.4),
+  'effect.burn': hit(EMBER, 0.4),
+  'effect.lens': hit([2.4, 2.4, 2.8, 1], 0.6),
+  'oath.eye': hit([1.8, 2.2, 2.8, 1], 0.8),
+  'oath.match': hit(EMBER, 0.9),
+  'oath.wall': hit([1.9, 1.5, 1, 1], 0.9),
+  'talisman.brand': hit([3, 2.8, 2.4, 1], 2),
+  'item.tally': hit([2.6, 1.4, 0.5, 1], 0.8),
+  'item.twin': hit([2.4, 1.8, 1, 1], 0.7, true),
+  'item.needle': hit([2.4, 2.2, 1.8, 1], 0.6),
+  'item.thorns': hit([1.2, 2, 0.6, 1], 0.8),
+  'item.kiln': hit(EMBER, 0.6),
+  'item.thistle': hit([1.3, 2, 0.7, 1], 0.5),
+  'item.lullaby': hit([1.6, 1.9, 2.6, 1], 0.6),
 };
 
 /** Height above the ground at which shots travel. */

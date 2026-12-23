@@ -110,6 +110,7 @@ export class UnitActors {
       this.assets.model(assetOf(def)),
       ruin ? this.assets.model(ruin) : null,
       def.height,
+      def.id.startsWith('daywell') ? 0.5 : 1,
     );
   }
 

@@ -118,6 +118,8 @@ function beginCast(
     unit: unit.id,
     slot: ability.slot,
     ability: ability.def.id,
+    x,
+    y,
     dirX,
     dirY,
     windup: unit.cast.releaseAt - world.time,

@@ -33,9 +33,9 @@ export interface Particle {
   drag?: number;
   /**
    * 0 soft light, 1 puff of smoke, 2 spark stretched along its flight, 3 straw or splinter,
-   * 4 star of light, 5 stone or lump that catches light.
+   * 4 star of light, 5 stone or lump that catches light, 6 tongue of fire.
    */
-  shape?: 0 | 1 | 2 | 3 | 4 | 5;
+  shape?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   /** 1 adds light, 0 covers what is behind. */
   glow?: number;
 }
@@ -112,8 +112,10 @@ export class Particles {
             vec2 dir = speed > 0.01 ? flight / speed : vec2(0.0, 1.0);
             float spin = aKind.x > 2.5 ? aKind.z * 6.28 + seconds * (aKind.z - 0.5) * 22.0 : 0.0;
             dir = mat2(cos(spin), -sin(spin), sin(spin), cos(spin)) * dir;
-            float stretch = aKind.x > 2.5 ? 4.0 : 1.0 + speed * 0.22;
-            corner = dir * position.y * size * stretch + vec2(-dir.y, dir.x) * position.x * size;
+            float stretch = aKind.x > 2.5 ? 4.0 : 1.6 + speed * 0.5;
+            corner = dir * position.y * size * stretch + vec2(dir.y, -dir.x) * position.x * size;
+          } else if (aKind.x > 5.5) {
+            corner *= vec2(0.8, 1.7);
           } else {
             float spin = aKind.z * 6.28 + seconds * (aKind.z - 0.5) * (aKind.x > 4.5 ? 14.0 : 1.4);
             corner = mat2(cos(spin), -sin(spin), sin(spin), cos(spin)) * corner;
@@ -145,6 +147,14 @@ export class Particles {
             float n = fbm(vUv * 1.6 + vKind.z * 31.0 + vAge * 0.5);
             alpha = smoothstep(1.0, 0.35, r + (n - 0.5) * 0.9);
             color *= 0.78 + 0.5 * n + 0.18 * vUv.y;
+          } else if (vKind.x > 5.5) {
+            // Wide at the foot, pointed at the tip, with an edge that flickers upward. The heart burns brighter.
+            float up = vUv.y * 0.5 + 0.5;
+            float sway = noise(vec2(vUv.y * 1.6 - vAge * 5.0, vKind.z * 40.0)) - 0.5;
+            float width = sqrt(up) * pow(1.0 - up, 0.75) * 1.7;
+            float inside = 1.0 - abs(vUv.x + sway * up * 1.1) / max(0.02, width);
+            alpha = smoothstep(0.0, 0.45, inside);
+            color = mix(color, color * vec3(1.1, 2.1, 1.7), smoothstep(0.45, 1.0, inside) * (1.0 - up));
           } else if (vKind.x > 4.5) {
             float n = fbm(vUv * 1.3 + vKind.z * 57.0);
             alpha = smoothstep(0.06, 0.0, r - 0.62 - 0.3 * n);
@@ -159,7 +169,9 @@ export class Particles {
             // The core burns white.
             color = mix(color, vec3(max(color.r, max(color.g, color.b)) * 1.25), pow(max(0.0, 1.0 - r * 2.2), 1.5));
           } else {
-            alpha = smoothstep(1.0, 0.3, abs(vUv.x)) * smoothstep(1.0, 0.4, abs(vUv.y));
+            // A spark has a bright head and a thin tail, a splinter is the same at both ends.
+            float tail = vKind.x < 2.5 ? 0.35 + 0.65 * smoothstep(-1.0, 0.7, vUv.y) : 1.0;
+            alpha = smoothstep(tail, tail * 0.2, abs(vUv.x)) * smoothstep(1.0, 0.5, abs(vUv.y)) * tail;
           }
           alpha *= vColor.a;
           if (alpha < 0.004) discard;
@@ -189,8 +201,8 @@ export class Particles {
   update(time: number): void {
     this.time.value = time;
     if (this.dirtyFrom >= this.dirtyTo) return;
+    // The renderer empties the list of ranges once it has sent them.
     for (const attribute of [this.a, this.b, this.c, this.d, this.e, this.f]) {
-      attribute.clearUpdateRanges();
       attribute.addUpdateRange(
         this.dirtyFrom * attribute.itemSize,
         (this.dirtyTo - this.dirtyFrom) * attribute.itemSize,

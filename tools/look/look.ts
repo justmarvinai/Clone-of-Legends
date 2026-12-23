@@ -5,6 +5,7 @@
 import { SnapshotBuffer, TICK_MS } from '../../src/client/game/snapshots.ts';
 import { Picture } from '../../src/client/render/picture.ts';
 import type { QualityLevel } from '../../src/client/render/quality.ts';
+import { effectDamage } from '../../src/sim/abilities/blocks.ts';
 import type { Unit } from '../../src/sim/core/unit.ts';
 import { createBarrier } from '../../src/sim/systems/barriers.ts';
 import { createZone } from '../../src/sim/systems/zones.ts';
@@ -82,7 +83,13 @@ function show(visual: string, seconds: number): void {
   const { x, y } = player;
   const radius = number('radius', 3);
   const all = /^item\.(umbrella|kettle|embers)|^talisman\.(cinder|waygate)|smoke/;
-  if (visual === 'item.screen') {
+  if (visual === 'fall') {
+    // Brings down the closest standing structure.
+    const gap = (unit: Unit) => Math.hypot(unit.x - x, unit.y - y);
+    const standing = world.units.filter(({ def, alive }) => def.kind === 'structure' && alive);
+    const target = standing.reduce((best, next) => (gap(next) < gap(best) ? next : best));
+    effectDamage(world, player, target, { amount: 1e6, type: 'true', visual: 'item.tally' });
+  } else if (visual === 'item.screen') {
     const place = { x: x + 1.3, y, dirX: 1, dirY: 0, width: 3.8 };
     createBarrier(world, player, { visual, ...place, duration: 3, screen: true });
   } else if (visual === 'talisman.slipstream') {
@@ -96,7 +103,8 @@ function show(visual: string, seconds: number): void {
 
 /**
  * One order of the command line: `x,y[,zoom]`, `hero[,zoom]` or `fight[,zoom]`. In front of it may stand
- * `+30` to let the match run on, or `fx item.umbrella 0.3` to see an effect at that age.
+ * `+30` to let the match run on, or `fx item.umbrella 0.3` to see an effect at that age. `fx fall 0.8` brings
+ * down the structure next to the player.
  */
 function visit(order: string): string {
   const words = order.split(' ');
@@ -119,6 +127,10 @@ function visit(order: string): string {
 }
 
 picture.resize(innerWidth, innerHeight);
+if (params.has('stand')) {
+  const [x, y] = params.get('stand')!.split(',').map(Number);
+  Object.assign(host.player, { x, y });
+}
 play(Math.max(0.1, number('time', 0.1)));
 // The light needs a moment to settle on the first picture.
 for (let i = 0; i < 40; i++) picture.world.update(0.05, picture.rig, []);

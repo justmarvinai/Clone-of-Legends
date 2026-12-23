@@ -7,7 +7,7 @@ import { EMBER, GOLD } from '../looks.ts';
 const incense = new Map<number, number>();
 
 /** The cloud covers exactly the circle that hides units. */
-function fillWithSmoke(kit: EffectKit, x: number, y: number, radius: number, duration: number): void {
+export function fillWithSmoke(kit: EffectKit, x: number, y: number, radius: number, duration: number): void {
   const puffs = 64;
   for (let i = 0; i < puffs; i++) {
     const share = Math.sqrt((i + 0.5) / puffs);
@@ -60,7 +60,6 @@ export const junoEffects: EffectScript = {
     },
     'juno.censer': (kit, _actor, { x, y }) => {
       kit.wave(x, y, 4.2, 0.5, [1.3, 1.1, 0.8, 0.8]);
-      fillWithSmoke(kit, x, y, 3.6, 4.5);
     },
     'juno.recoil': (kit, actor, { dirX, dirY }) => {
       const { x, y } = actor.view;

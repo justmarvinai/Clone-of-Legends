@@ -6,7 +6,7 @@ import type { SnapshotBuffer } from '../game/snapshots.ts';
 import { Assets } from './assets.ts';
 import { CameraRig, type ScrollInput } from './camera.ts';
 import { EffectDirector } from './effects/director.ts';
-import { GATE_ASSETS } from './effects/gates.ts';
+import { STAND_ASSETS } from './effects/stands.ts';
 import { Bars } from './overlay/bars.ts';
 import { QUALITY, type QualityLevel } from './quality.ts';
 import { Stage } from './stage.ts';
@@ -38,7 +38,7 @@ function filesOf(map: MapDef, champion: string): Set<string> {
     : [champion, ...map.spawns.map(({ def }) => def), ...(map.rival ? [rivalOf(champion)] : [])];
   return new Set([
     ...worldFiles(map),
-    ...GATE_ASSETS,
+    ...STAND_ASSETS,
     ...single.flatMap((id) => unitFiles(defOf(id))),
     ...crowdsOf(map),
   ]);
@@ -62,7 +62,14 @@ export class Picture {
     this.rig.centerOn(map.start.x, map.start.y);
     this.world = new WorldView(this.stage.scene, map, assets, QUALITY[quality].plants);
     this.actors = new UnitActors(this.stage.scene, assets, this.rig, this.world.land, crowdsOf(map));
-    this.effects = new EffectDirector(this.stage.scene, this.stage.overlay, assets, this.actors, this.rig);
+    this.effects = new EffectDirector(
+      this.stage.scene,
+      this.stage.overlay,
+      assets,
+      this.actors,
+      this.rig,
+      this.world.land,
+    );
     this.stage.overlay.add(this.bars.mesh);
   }
 

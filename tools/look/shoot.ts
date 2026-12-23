@@ -25,6 +25,8 @@ const { values, positionals } = parseArgs({
     quality: { type: 'string', default: 'high' },
     /** Shows the whole map as if the team saw all of it. */
     reveal: { type: 'boolean', default: false },
+    /** Place where the player stands, as x,y. */
+    stand: { type: 'string' },
     size: { type: 'string', default: '1280x720' },
   },
 });
@@ -41,6 +43,7 @@ try {
   });
   const { map, time, seed, champion, team, quality } = values;
   const query = new URLSearchParams({ map, time, seed, champion, team, quality });
+  if (values.stand) query.set('stand', values.stand);
   if (values.reveal) query.set('reveal', '');
   await page.goto(`${server.resolvedUrls!.local[0]}tools/look/?${query}`);
   await Promise.race([page.waitForFunction(() => 'look' in window, null, { timeout: 60_000 }), broken]);
