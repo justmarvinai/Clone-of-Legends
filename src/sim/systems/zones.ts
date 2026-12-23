@@ -1,0 +1,58 @@
+import type { Unit } from '../core/unit.ts';
+import type { World } from '../core/world.ts';
+
+export interface Zone {
+  id: number;
+  visual: string;
+  source: Unit;
+  x: number;
+  y: number;
+  radius: number;
+  startsAt: number;
+  until: number;
+  /** Units inside can only be seen from inside. */
+  hides: boolean;
+}
+
+export interface ZoneOptions {
+  visual: string;
+  x: number;
+  y: number;
+  radius: number;
+  duration: number;
+  hides?: boolean;
+}
+
+export function createZone(world: World, source: Unit, options: ZoneOptions): Zone {
+  const zone: Zone = {
+    id: world.nextId(),
+    visual: options.visual,
+    source,
+    x: options.x,
+    y: options.y,
+    radius: options.radius,
+    startsAt: world.time,
+    until: world.time + options.duration,
+    hides: options.hides ?? false,
+  };
+  world.zones.push(zone);
+  world.emit({
+    type: 'zone',
+    zone: zone.id,
+    visual: zone.visual,
+    x: zone.x,
+    y: zone.y,
+    radius: zone.radius,
+    duration: options.duration,
+  });
+  return zone;
+}
+
+export function insideZone(zone: Zone, unit: Unit): boolean {
+  return Math.hypot(unit.x - zone.x, unit.y - zone.y) <= zone.radius;
+}
+
+export function updateZones(world: World): void {
+  const { zones } = world;
+  for (let i = zones.length - 1; i >= 0; i--) if (zones[i].until <= world.time) zones.splice(i, 1);
+}

@@ -1,0 +1,34 @@
+:root {
+  --display: "Grenze", Georgia, serif;
+  --body: "Alegreya Sans", "Segoe UI", sans-serif;
+  --brass: #e9b24c;
+  --brass-dim: #7d6238;
+  --glass: #1c1a25e0;
+  --ink: #f1e8d8;
+  --ink-dim: #b5aa9b;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: #17161f;
+  color: var(--ink);
+  font: 500 17px / 1.4 var(--body);
+  user-select: none;
+}
+button {
+  color: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid #ffd27a;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01s;
+  }
+}

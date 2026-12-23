@@ -1,0 +1,8 @@
+# Python 3.13. Install into an environment outside the repository.
+numpy
+numba
+scikit-image
+scipy
+pillow
+xatlas
+fast-simplification

@@ -23,6 +23,7 @@ with colour-blind presets.
 ## Effects language
 
 - Shape shows danger: the edge of an effect is exactly the edge of its hitbox.
+- Light adds, smoke and dust cover. Waves run out as thin sharp fronts, never as flat discs that hide the fight.
 - Every ability has a **tell → travel → impact → fade**. Impact is 80–150 ms and carries most of the brightness.
 - Each champion owns one motif and 2–3 colours (Vespera: ink and paper, Caldus: molten glass, Nim: gold discs).
 - Enemy zones get a red rim on the ground. At most 2 full-screen effects at once.
@@ -39,24 +40,34 @@ All synthesised from code: physical-model plucks and mallets, filtered noise, gr
 - **Priorities**: own hits and casts > enemy threats to me > allies > ambience. Limited voices, ducking for big moments.
 - **Feedback**: last-hit gold, takedown, level-up and ability-ready each have one unmistakable sound.
 - **Music**: adaptive layers for menu, laning, contested objective, fight, victory and defeat. Original compositions.
-- **Voices**: short expressive barks in an invented language, synthesised per champion. Announcements are text plus a musical signature.
+- **Voices** (M7): short expressive barks in an invented language, synthesised per champion. Announcements are text plus a musical signature.
 
 ## Asset pipeline (`tools/forge`)
 
 ```
-Python description ─▶ Blender (headless) ─▶ bake ─▶ export ─▶ optimise ─▶ assets/ + manifest
- (shapes, bones,       sculpt, remesh,      AO,      glTF     compress,
-  poses, palette)      decimate, rig        paint             pack
+Python description ─▶ distance field ─▶ mesh ─▶ paint ─▶ rig, clips ─▶ assets/*.glb ─▶ photo studio ─▶ assets/ui/*.webp
+ (shapes, colours,     blended volumes   reduced,  per texel  weights from  own compact                portraits, icons
+  bones, poses)                          unwrapped            the shapes    GLB writer
 ```
 
-- **Characters**: body from blended volumes, hard parts (armour, props) as bevelled meshes, remeshed and reduced. About 6–9k triangles, one 1024 texture.
-- **Rig**: shared skeleton families (biped, hound, tortoise, puppet) with extras for capes, chains and tails.
-- **Animation**: keyed from code using shared pose libraries, then adjusted per champion.
-  Set: idle, run, 2 attacks, crit, 4 casts, stun, recall, death, taunt.
-- **Icons**: rendered or painted by script in one style. **Portraits and splash scenes**: path-traced from the same models.
-- **Map**: height, paint masks, props and collision come from one layout file, so what you see is what blocks you.
-- Same input gives the same output. Scripts and results are both committed.
-- Compression uses glTF tooling in Node, because the packaged Blender ships without its mesh compressors.
+- **Shapes**: a model is a list of simple volumes with colour, shine and softness, blended like clay (`forge/shapes.py`). Each belongs to a bone.
+  Hard parts are layers of their own, so a door does not melt into a sleeve.
+- **Paint**: for every texel the shape tells colour, depth in folds, edges, height. That gives base colour × occlusion × edge highlights ×
+  top-to-bottom gradient × brush noise, plus a normal map with small relief. Glow is stored in the alpha channel.
+- **Budgets**: champions up to 12k triangles, one 1024 texture, 1.1 MB. Minions 2.5k. World pieces 8k. A test checks every file.
+- **Rig**: bones rest without rotation, so turning a bone means turning around the axes of the model. Weights follow from distance to the shapes.
+- **Animation**: poses and timing in `*_moves.py`, played as clips. Set: idle, ready, run, 2 attacks, crit, 4 casts, stun, death. Recall and taunt come with M3.
+- **Grounds**: thousands of brush dabs that repeat without a seam, light painted from the same side as the sun of the game.
+- **Portraits and icons**: the finished models, posed and lit in a browser page, with light and smoke painted over (`viewer/shots.ts`).
+- **Footprints**: the outline of a piece is written to `src/content/map/footprints.json`, and the simulation blocks exactly that.
+- Same input gives the same bytes. Scripts and results are both committed.
+
+| Look at | How |
+|---|---|
+| A model from all sides, in both lights | `pnpm dev`, then `/tools/forge/viewer/?asset=juno` |
+| Its movements as contact sheets | `/tools/forge/viewer/?asset=juno&mode=clips&clip=run` |
+| World pieces | `/tools/forge/viewer/?asset=gate,rock_1&mode=world` |
+| All portraits and icons | `/tools/forge/viewer/pictures.html` |
 
 ## Quality gate per asset
 

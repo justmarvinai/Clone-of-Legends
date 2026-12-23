@@ -10,15 +10,15 @@ database and no running costs.
 | Language | TypeScript, strict | One language for sim, bots, client and tests |
 | Build | Vite, pnpm | Fast reloads, content-hashed static output for Vercel |
 | 3D | three.js, `WebGLRenderer` (WebGL2) | Runs everywhere, best with many meshes. See D-003 |
-| Effects | custom GLSL, `postprocessing` | Full control of the look, cheap bloom and grading |
+| Effects | custom GLSL | Full control of the look, own bloom and grading |
 | UI | React, zustand, CSS Modules | Complex menus and shop. Health bars and text over units are drawn in WebGL |
 | Audio | Web Audio API directly | Precise mixing, ducking and voice limits |
 | Simulation | own TypeScript code in a Web Worker | Deterministic, headless, never blocks a frame |
 | Physics, pathfinding | own 2D code | A MOBA is a 2D game drawn in 3D. A physics engine would only add weight |
-| Assets | scripted Blender (`bpy`) + Python, run offline | Real sculpting, baking and rendering, all from code. See D-004 |
+| Assets | own Python workshop, run offline | Shapes, paint, rig and animation from code. See D-010 |
 | Tests | Vitest, Playwright | Sim and balance in Node, real browser for the client |
 | Format, lint | Biome | One fast tool, also enforces import boundaries |
-| Saves | IndexedDB, versioned | Settings, history, mastery |
+| Saves | localStorage for settings, IndexedDB for history and mastery (M8) | Versioned |
 
 ## Big picture
 
@@ -56,16 +56,18 @@ src/
     input/      key bindings, targeting, casting modes
     audio/      mixer, voices, music states
     ui/         menus, champion select, HUD, shop, scoreboard, settings
+    game/       match session: worker, snapshots, performance and damage meters
     app/        startup, screen flow, saves
 tools/
-  forge/      Python: models, animation, textures, icons, portraits, sound
+  forge/      Python: models, animation, textures. Browser page: icons, portraits
   headless/   match runner, tournaments, balance reports
-assets/       generated files that ship, plus manifest.json. Never edited by hand
+  film.ts     frame by frame pictures of the running game
+assets/       generated files that ship. Vite lists them at build time. Never edited by hand
 tests/        e2e/, perf/ (unit tests sit next to the code)
 ```
 
 Allowed imports: `sim` → nothing outside `sim`. `content` → `sim`. `bots` → `sim`, `content`.
-`worker` → those three. `client` → `content` (data only), shared protocol types, never sim internals. Enforced by lint.
+`worker` → those three. `client` → `content` (data only), shared protocol types, never sim internals. Enforced by `src/boundaries.test.ts`.
 
 ## Simulation
 
@@ -76,6 +78,7 @@ Allowed imports: `sim` → nothing outside `sim`. `content` → `sim`. `bots` �
 - **Damage goes through one pipeline** with hook points (before, after mitigation, on hit, on takedown). Items, Oaths and passives register there.
 - Abilities are data plus a small script composed from shared building blocks. New mechanics become building blocks, not special cases.
 - Seeded random only. A match is its seed plus the command log, which gives us bug reproduction and replays.
+  A map can have a `lead`: seconds that are simulated before the player joins (performance scene).
   Replays are guaranteed on the same browser engine only, because engines may differ in trigonometry.
 
 ### Pathfinding
@@ -87,13 +90,18 @@ re-paths nearby only. Path requests have a per-tick budget.
 ## Rendering
 
 - Fixed-angle perspective camera, so culling is simple and hidden sides cost nothing.
-- **Champions**: skinned meshes with animation blending and additive layers (lean, aim, flinch).
-- **Minions and camps**: instanced, with animation baked into a texture. One draw call per type.
-- **Terrain**: chunks with blended painted layers. Props are instanced or merged.
-- **Light field and fog of war**: two small textures from the sim, smoothed on the GPU and sampled by every world material.
+- **Light field** (`render/world/field.ts`): one small texture holds daylight, lamp light and what the team sees. Every material of the world samples it.
+  The single sun only gives direction and shadow, its colour comes from the field. Moving the border of day and night costs nothing.
+- **Champions**: skinned meshes. Clips are baked into tables when a match loads, and poses are blended in our own code.
+- **Minions**: one draw call per kind. Their poses go into a texture that the vertex shader reads (`units/crowd.ts`).
+- **Ground**: four paintings mixed by weight and height, the sundial on top. Scenery is instanced per kind, plants per square and thinned out by quality.
 - One shadow-casting sun, snapped to texels, covering only the visible area.
-- **Effects**: pooled, instanced particles, ribbons, ground decals and mesh effects. No allocation during play.
-- Frame order: world → decals → effects → outlines for hovered units → bloom → grading → antialiasing → bars and numbers.
+- **Effects**: pooled, instanced particles, streaks, ribbons, ground marks. No allocation during play.
+  Each champion has one script in `render/effects/champions/`, built from `EffectKit`.
+- **Picture chain** (`render/post.ts`): world in half-float with multisampling → bloom in 5 steps → own tone curve, grading, vignette, grain → bars and numbers in full resolution on top.
+  Colours above 1 glow. Materials of the world must not convert colours themselves.
+- **Quality**: Low, Medium and High differ in resolution, samples, shadow size, bloom and plants, never in what can be seen of a fight.
+  `ResolutionGovernor` lowers the resolution when the graphics card falls behind.
 - All shaders are compiled during loading. First cast of an ability must not stutter.
 
 ## Performance budgets
@@ -117,8 +125,9 @@ Champion assets load only for the ten in the match. Dynamic resolution keeps the
 - Static build. `vercel.json` sets long-lived caching for hashed files and security headers.
 - Hobby includes 100 GB transfer a month: about 4,000 first visits at 25 MB each. Returning players load almost nothing.
 - Hobby is for personal, non-commercial use.
-- Assets are generated on a dev machine and committed. Vercel never needs Blender.
-- Every push gets a preview deployment, `main` is production.
+- Assets are generated on a dev machine and committed. Vercel never needs Python.
+- `main` is production, so every push goes live. Nothing is pushed without a green `pnpm check` and `pnpm build`.
+- The user owns the Vercel project. The repo only provides a standard Vite build and `vercel.json`.
 
 ## Testing
 

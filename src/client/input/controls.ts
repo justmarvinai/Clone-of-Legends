@@ -1,0 +1,225 @@
+import type { Command } from '../../sim/core/commands.ts';
+import type { Slot } from '../../sim/core/constants.ts';
+import type { CastMode } from '../app/settings.ts';
+import type { ScrollInput } from '../render/camera.ts';
+import { type Action, bindings } from './bindings.ts';
+
+export type Aim = { kind: 'cast'; slot: Slot; key: string } | { kind: 'attack' } | null;
+
+export interface ControlTarget {
+  /** Sends a command. `at` is the time of the key press or click. */
+  send(command: Command, at: number): void;
+  ground(): { x: number; y: number };
+  /** Enemy under the cursor, 0 for none. */
+  hovered(): number;
+  /** Whether the ability can be aimed at all. Self-cast and locked abilities fire directly. */
+  aimable(slot: Slot): boolean;
+  mark(x: number, y: number, attack: boolean): void;
+  castMode(): CastMode;
+  action(type: 'lock' | 'overlay' | 'menu'): void;
+  zoom(steps: number): void;
+  drag(dx: number, dy: number): void;
+}
+
+/** While the right button is held, the move order is refreshed this often. */
+const HOLD_INTERVAL = 90;
+
+/** Mouse and keyboard to commands. Knows nothing about rendering or the simulation. */
+export class Controls {
+  aim: Aim = null;
+  centering = false;
+  readonly scroll: ScrollInput = { x: 0, y: 0, pointerX: 0, pointerY: 0, pointerInside: false };
+  private readonly held = new Set<string>();
+  private readonly target: ControlTarget;
+  private readonly surface: HTMLElement;
+  private readonly abort = new AbortController();
+  private moving = false;
+  private dragging = false;
+  private lastMoveAt = 0;
+  enabled = true;
+
+  constructor(surface: HTMLElement, target: ControlTarget) {
+    this.surface = surface;
+    this.target = target;
+    const options = { signal: this.abort.signal };
+    window.addEventListener('pointerdown', (event) => this.pointerDown(event), options);
+    window.addEventListener('pointermove', (event) => this.pointerMove(event), options);
+    window.addEventListener('pointerup', (event) => this.pointerUp(event), options);
+    document.addEventListener('pointerleave', () => this.setInside(false), options);
+    document.addEventListener('pointerenter', () => this.setInside(true), options);
+    window.addEventListener('contextmenu', (event) => event.preventDefault(), options);
+    surface.addEventListener('wheel', (event) => this.wheel(event), { ...options, passive: false });
+    window.addEventListener('keydown', (event) => this.keyDown(event), options);
+    window.addEventListener('keyup', (event) => this.keyUp(event), options);
+    window.addEventListener('blur', () => this.releaseAll(), options);
+  }
+
+  dispose(): void {
+    this.abort.abort();
+  }
+
+  private setInside(inside: boolean): void {
+    this.scroll.pointerInside = inside;
+  }
+
+  releaseAll(): void {
+    this.held.clear();
+    this.moving = false;
+    this.dragging = false;
+    this.centering = false;
+    this.aim = null;
+    this.updateScroll();
+  }
+
+  private pointerMove(event: PointerEvent): void {
+    const { scroll } = this;
+    if (this.dragging) this.target.drag(event.clientX - scroll.pointerX, event.clientY - scroll.pointerY);
+    scroll.pointerX = event.clientX;
+    scroll.pointerY = event.clientY;
+    scroll.pointerInside = true;
+  }
+
+  private pointerDown(event: PointerEvent): void {
+    // Right clicks work on top of panels too: walking must never fail because a button is in the way.
+    const onSurface = event.target === this.surface;
+    if (!this.enabled || (!onSurface && event.button !== 2)) return;
+    this.pointerMove(event);
+    if (onSurface) this.surface.setPointerCapture(event.pointerId);
+    if (event.button === 1) {
+      event.preventDefault();
+      this.dragging = true;
+    } else if (event.button === 2) {
+      if (this.aim?.kind === 'cast') this.aim = null;
+      else this.order(event.timeStamp);
+    } else if (event.button === 0) {
+      this.confirmAim(event.timeStamp);
+    }
+  }
+
+  private pointerUp(event: PointerEvent): void {
+    if (event.button === 1) this.dragging = false;
+    if (event.button === 2) this.moving = false;
+  }
+
+  /** Right click: attack the enemy under the cursor, otherwise walk. */
+  private order(at: number): void {
+    this.aim = null;
+    const { x, y } = this.target.ground();
+    const enemy = this.target.hovered();
+    if (enemy) {
+      this.target.send({ type: 'attack', target: enemy }, at);
+      this.target.mark(x, y, true);
+      return;
+    }
+    this.target.send({ type: 'move', x, y }, at);
+    this.target.mark(x, y, false);
+    this.moving = true;
+    this.lastMoveAt = at;
+  }
+
+  private confirmAim(at: number): void {
+    const { aim } = this;
+    if (!aim) return;
+    this.aim = null;
+    if (aim.kind === 'attack') this.attackMove(at);
+    else this.cast(aim.slot, at);
+  }
+
+  private attackMove(at: number): void {
+    const { x, y } = this.target.ground();
+    const enemy = this.target.hovered();
+    if (enemy) this.target.send({ type: 'attack', target: enemy }, at);
+    else this.target.send({ type: 'attackMove', x, y }, at);
+    this.target.mark(x, y, true);
+  }
+
+  private cast(slot: Slot, at: number): void {
+    const { x, y } = this.target.ground();
+    this.target.send({ type: 'cast', slot, x, y }, at);
+  }
+
+  private wheel(event: WheelEvent): void {
+    event.preventDefault();
+    this.target.zoom(Math.sign(event.deltaY));
+  }
+
+  private keyDown(event: KeyboardEvent): void {
+    const action = bindings[event.code];
+    // Browser shortcuts stay untouched.
+    if (!action || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) {
+      if (action.type !== 'menu') event.target.blur();
+    }
+    event.preventDefault();
+    if (event.repeat) return;
+    this.held.add(event.code);
+    if (action.type === 'menu') {
+      if (this.aim) this.aim = null;
+      else this.target.action('menu');
+      return;
+    }
+    if (this.enabled) this.perform(action, event.code, event.timeStamp);
+  }
+
+  private perform(action: Action, code: string, at: number): void {
+    switch (action.type) {
+      case 'cast': {
+        const mode = this.target.castMode();
+        if (mode === 'quick' || !this.target.aimable(action.slot)) this.cast(action.slot, at);
+        else this.aim = { kind: 'cast', slot: action.slot, key: code };
+        break;
+      }
+      case 'aimAttack':
+        this.aim = { kind: 'attack' };
+        break;
+      case 'quickAttack':
+        this.aim = null;
+        this.attackMove(at);
+        break;
+      case 'stop':
+      case 'hold':
+        this.aim = null;
+        this.target.send({ type: action.type }, at);
+        break;
+      case 'center':
+        this.centering = true;
+        break;
+      case 'scroll':
+        this.updateScroll();
+        break;
+      case 'lock':
+      case 'overlay':
+        this.target.action(action.type);
+        break;
+    }
+  }
+
+  private keyUp(event: KeyboardEvent): void {
+    this.held.delete(event.code);
+    const action = bindings[event.code];
+    if (!action) return;
+    if (action.type === 'center') this.centering = false;
+    if (action.type === 'scroll') this.updateScroll();
+    if (action.type !== 'cast' || this.aim?.kind !== 'cast' || this.aim.key !== event.code) return;
+    if (this.target.castMode() === 'release') this.confirmAim(event.timeStamp);
+  }
+
+  private updateScroll(): void {
+    this.scroll.x = 0;
+    this.scroll.y = 0;
+    for (const code of this.held) {
+      const action = bindings[code];
+      if (action?.type !== 'scroll') continue;
+      this.scroll.x += action.x;
+      this.scroll.y += action.y;
+    }
+  }
+
+  /** Repeats the move order while the right button stays down. */
+  update(now: number): void {
+    if (!this.moving || now - this.lastMoveAt < HOLD_INTERVAL) return;
+    this.lastMoveAt = now;
+    const { x, y } = this.target.ground();
+    this.target.send({ type: 'move', x, y }, now);
+  }
+}

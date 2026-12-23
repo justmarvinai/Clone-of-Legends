@@ -33,7 +33,7 @@ If a kit starts to resemble a champion from another game while we build it, chan
 ### 1. Brannoch, the Tollkeeper
 Broad old bridge warden with a studded door for a shield and a brass bell on a chain.
 - **Passive, Toll**: every third ability hit rings the bell, damaging around him. *Apex*: the ring also slows.
-- **Q, Barred Way**: plants a gate segment in front of him for 2 s. Allies walk through, enemies cannot.
+- **Q, Barred Way**: plants a gate for a moment. Allies walk through, enemies cannot.
 - **W, Stand Firm**: braces, reducing damage from the front and storing part of it. Release early for a shockwave.
 - **E, Shoulder Through**: charges and shoves enemies sideways. Shoved into any wall or gate, they are stunned.
 - **R, Closing Time**: two tall gates slide together from both sides of a corridor, carrying everyone to the middle.
@@ -147,7 +147,7 @@ Stern nun with a rifle taller than she is, incense smoking from the barrel.
 - **Passive, Vigil**: standing still for up to 1.5 s adds range. *Apex*: and Pierce.
 - **Q, Ricochet**: a shot that jumps to an enemy behind the first, harder if the first one dies.
 - **W, Censer**: a smoke cloud nobody can see into from outside.
-- **E, Recoil**: fires forward and is thrown backward.
+- **E, Recoil**: fires forward and is thrown backward. The next attack is ready at once.
 - **R, Canonize**: aims for 1 s, then one shot across the lane, stronger for each unit it passes through.
 - *Weak to*: anything that forces her to move.
 
