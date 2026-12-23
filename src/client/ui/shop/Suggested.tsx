@@ -20,7 +20,8 @@ export function Suggested() {
   const steps = stepsOf(build, bag);
   const next = steps.find((step) => step.next)?.item;
   const parts = next ? missingParts(next, bag) : [];
-  const isStart = bag.every((slot) => slot === null);
+  // Stays until everything for the beginning is in the bag, not only until the first purchase.
+  const isStart = bag.filter((slot) => slot !== null).length < build.start.length;
   return (
     <div className={css.suggested}>
       {isStart && (

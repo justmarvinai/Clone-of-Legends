@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { ItemDef } from '../../../sim/core/items.ts';
+import { useSettings } from '../../app/settings.ts';
 import { useMatch } from '../../game/match.ts';
 import type { Session } from '../../game/session.ts';
 import { bagOf } from '../../game/shop.ts';
@@ -24,6 +25,7 @@ export function ShopPanel({ session }: { session: Session }) {
   const [picked, setPicked] = useState<ItemDef | null>(null);
   const search = useRef<HTMLInputElement>(null);
   const key = useKeyName('shop');
+  const side = useSettings((state) => state.minimapSide);
   const [open, gold] = useMatch(
     useShallow(({ view }) => [view!.own.shopOpen, Math.floor(view!.own.gold)] as const),
   );
@@ -60,7 +62,13 @@ export function ShopPanel({ session }: { session: Session }) {
 
   return (
     <MarketContext value={market}>
-      <section className={css.shop} data-own-clicks data-testid="shop" aria-label={t.title}>
+      <section
+        className={css.shop}
+        data-minimap={side}
+        data-own-clicks
+        data-testid="shop"
+        aria-label={t.title}
+      >
         <header>
           <h2>{t.title}</h2>
           <nav>

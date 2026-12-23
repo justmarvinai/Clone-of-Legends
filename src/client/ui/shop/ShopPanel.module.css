@@ -1,13 +1,14 @@
 .shop {
   position: absolute;
-  top: 118px;
+  top: 106px;
   left: 50%;
   z-index: 8;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   grid-template-columns: minmax(0, 1fr) 378px;
   width: 1120px;
-  height: 740px;
+  /* Ability bar and minimap stay visible, whatever the window measures. */
+  height: min(748px, 100% - 306px);
   overflow: hidden;
   zoom: var(--ui);
   translate: -50%;
@@ -15,6 +16,12 @@
   border-radius: 24px;
   background: #1b1a24f7;
   box-shadow: 0 12px 44px #000b;
+}
+.shop[data-minimap="right"] {
+  left: min(50%, 100% - 962px);
+}
+.shop[data-minimap="left"] {
+  left: max(50%, 962px);
 }
 .shop > header {
   display: flex;
