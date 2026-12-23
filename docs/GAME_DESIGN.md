@@ -1,6 +1,6 @@
 # Game Design
 
-Working title: **Sunderlight** (see `USER_QUESTIONS.md` Q1).
+The game is called **Sunderlight**.
 
 All numbers are starting values. They live in `src/content/` once code exists and get tuned with
 headless bot matches. If this file and the content data disagree, the data wins and this file gets fixed.
@@ -210,7 +210,7 @@ Twelve minors cover lane sustain, gold, tower damage, vision, tenacity and scali
 - **Standard match** 5v5 with role choice and bot difficulty.
 - **Training ground**: free gold, levels, cooldown resets, dummies, spawnable bots.
 - **Guided first match**: teaches moving, last-hitting, abilities, shopping, towers, objectives.
-- Champion select with roles, Talismans, Oaths and item preset. Optional bans.
+- Champion select with roles, Talismans, Oaths and item preset. No bans, no duplicate champions.
 - In match: shop with recommendations and search, scoreboard, pings that allied bots obey, minimap, kill feed, pause.
 - After: scoreboard, damage and gold graphs, match history, champion mastery (cosmetic only).
 

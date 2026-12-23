@@ -1,11 +1,12 @@
 # Roadmap
 
-**Status: M0, waiting for answers to `USER_QUESTIONS.md` and the GO for M1.**
+**Status: M0 finished, all questions answered. Waiting for the user's GO for M1.**
 
 The first public release is the full game, not a prototype. Milestones are build order. The riskiest things come first:
 does it *feel* right (M1), does it *look* right (M2), is it *fun against bots* (M4).
 
-Each milestone ends with a playable build, all checks green, updated docs and a changelog entry.
+Each milestone ends with a playable build on `main`, all checks green, updated docs, a changelog entry
+and a **test break**: the user gets a short checklist, plays, and gives feedback before the next milestone starts.
 
 | | Milestone | Result |
 |---|---|---|
@@ -27,11 +28,11 @@ Each milestone ends with a playable build, all checks green, updated docs and a 
 - [x] Check the stack: Vercel limits, renderer choice, headless rendering, Blender pipeline
 - [x] Game design, champions, items, architecture, bot, art and quality docs
 - [x] Questions with defaults
-- [ ] Answers received and docs updated
+- [x] Answers received and docs updated
 - [ ] GO for M1
 
 ## M1 · Feel
-- [ ] Project setup, checks, CI, preview deployments
+- [ ] Project setup, checks, CI, Vercel-ready build
 - [ ] Simulation core: ticks, worker, commands, snapshots, seeded random, determinism test
 - [ ] Movement, pathfinding, unit avoidance
 - [ ] Attacks with wind-up and cancel, projectiles, damage pipeline, control effects

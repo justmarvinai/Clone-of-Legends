@@ -1,6 +1,6 @@
 # Agent guide
 
-**Sunderlight** (working title) is an original single-player 5v5 lane MOBA for the browser: TypeScript, three.js, static on Vercel.
+**Sunderlight** is an original single-player 5v5 lane MOBA for the browser: TypeScript, three.js, static on Vercel.
 One human plays with 4 allied bots against 5 enemy bots.
 
 ## Before you start
@@ -17,7 +17,7 @@ One human plays with 4 allied bots against 5 enemy bots.
 | Bots | `docs/BOT_AI.md` |
 | Models, effects, UI look, audio, asset pipeline | `docs/ART_DIRECTION.md` |
 | Why things are the way they are | `docs/DECISIONS.md` |
-| What the user wants | `USER_QUESTIONS.md` |
+| What the user decided | `USER_QUESTIONS.md` |
 
 ## Rules that must not break
 
@@ -67,4 +67,9 @@ Kit in `docs/CHAMPIONS.md` → data and script → ability tests → bot profile
 
 ## Git
 
-Small commits, imperative subject lines, one topic each. Never commit secrets, caches or Blender environments. Pull requests only when the user wants them (see Q19).
+Small commits, imperative subject lines, one topic each. Never commit secrets, caches or Blender environments.
+
+- Work on `main` and push directly, no pull requests (user decision, Q19).
+- `main` is live. Run `pnpm check` and `pnpm build` before every push. Half-finished features stay unreachable for players until they work.
+- Never force-push or rewrite `main`. If a push breaks the live game, fix or revert it first.
+- The user handles Vercel. Do not create or change anything there.

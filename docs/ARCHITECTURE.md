@@ -118,7 +118,8 @@ Champion assets load only for the ten in the match. Dynamic resolution keeps the
 - Hobby includes 100 GB transfer a month: about 4,000 first visits at 25 MB each. Returning players load almost nothing.
 - Hobby is for personal, non-commercial use.
 - Assets are generated on a dev machine and committed. Vercel never needs Blender.
-- Every push gets a preview deployment, `main` is production.
+- `main` is production, so every push goes live. Nothing is pushed without a green `pnpm check` and `pnpm build`.
+- The user owns the Vercel project. The repo only provides a standard Vite build and `vercel.json`.
 
 ## Testing
 

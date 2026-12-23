@@ -7,4 +7,4 @@
 - **Blender**: `python3 -m venv` outside the repo, then `pip install bpy` (needs Python 3.13, about 1 GB). Checked with 5.3.1.
 - **Slow work**: run independent checks in parallel, spread headless matches over the cores, keep measuring scripts around a minute.
 - **Pictures**: save test screenshots outside the repo unless they are reference images.
-- After a milestone: update docs, commit, push, summarise with screenshots and a play-test checklist, then wait for the user (see Q21).
+- After a milestone: update docs, commit, push to `main`, summarise with screenshots and a play-test checklist of 5–10 points, then stop for the user's test break (Q21, Q22).

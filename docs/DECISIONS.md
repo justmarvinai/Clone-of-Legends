@@ -25,3 +25,6 @@ A test figure was sculpted, remeshed, reduced, rigged with automatic weights, pa
 **D-007 · Bots are skilled, not boosted.** *Why*: beating stat-inflated bots is not satisfying. *Cost*: much more AI work, planned as its own milestone.
 
 **D-008 · Bases west and east.** *Why*: fits wide screens, equal view for both teams, and gives the map its own identity.
+
+**D-009 · Direct pushes to `main`.** The user's choice. *Why*: one developer, fast feedback, always one current version to test.
+*Cost*: every push goes live, so checks and a production build must pass locally first.

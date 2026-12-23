@@ -9,7 +9,7 @@ Goal: opponents that feel like decent human players. They punish mistakes, can b
 3. Same gold, XP, stats and cooldowns at every difficulty. Difficulty changes **skill**, not numbers.
 4. Human limits: reaction delay, aim error, limited actions per second, limited attention.
 
-(If wanted, a separate and clearly labelled handicap setting can change stats. See `USER_QUESTIONS.md` Q7.)
+There is no boosted level above Master (`USER_QUESTIONS.md` Q7).
 
 ## Layers
 
