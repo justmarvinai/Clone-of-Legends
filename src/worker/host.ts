@@ -1,12 +1,19 @@
+import { Director } from '../bots/director.ts';
+import { fillTeam } from '../bots/lineup.ts';
+import { STEADY } from '../bots/skill.ts';
 import { content, rivalOf } from '../content/index.ts';
 import type { Command } from '../sim/core/commands.ts';
-import { DT, DUSK } from '../sim/core/constants.ts';
+import { DAWN, DT, DUSK } from '../sim/core/constants.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import { World } from '../sim/core/world.ts';
 import { canSee } from '../sim/systems/vision.ts';
-import { PLAYER_TEAM, SnapshotEncoder } from './encode.ts';
-import type { FromWorker, HostCommand } from './protocol.ts';
+import { SnapshotEncoder } from './encode.ts';
+import type { FromWorker, HostCommand, MatchView, Seat, StartOptions } from './protocol.ts';
+import { Reporter } from './report.ts';
+
+/** Ticks between two reports about the match. */
+const REPORT_EVERY = 6;
 
 /** Owns one running match. Free of worker specifics, so tests can drive it directly. */
 export class SimHost {
@@ -20,24 +27,38 @@ export class SimHost {
   private sentVisuals = -1;
   private readonly clock: () => number;
 
-  constructor(
-    options: { seed: number; map: string; champion: string; level: number },
-    clock: () => number = () => 0,
-  ) {
+  /** Plays the other nine champions of a full match. */
+  private director: Director | null = null;
+  private reporter: Reporter | null = null;
+
+  constructor(options: StartOptions, clock: () => number = () => 0) {
     this.clock = clock;
     this.world = new World(content, { seed: options.seed, map: options.map });
     this.rivalDef = rivalOf(options.champion);
-    const { start } = this.world.map;
-    this.player = this.world.spawn({ def: options.champion, team: PLAYER_TEAM, x: start.x, y: start.y });
-    this.world.train(this.player, { type: 'setLevel', level: options.level });
-    this.setOpponent(true);
-    for (const unit of this.world.units) {
-      if (unit !== this.player && unit.def.kind === 'champion') {
-        this.world.train(unit, { type: 'setLevel', level: options.level });
-      }
-    }
-    this.runAhead(this.world.map.lead ?? 0);
+    this.player = options.seat ? this.takeSeat(options, options.seat) : this.enterYard(options);
     this.world.events.length = 0;
+  }
+
+  private takeSeat({ champion, seed }: StartOptions, seat: Seat): Unit {
+    const { world } = this;
+    const player = world.join(champion, seat.team, seat.role, seat);
+    for (const team of [0, 1] as const) fillTeam(world, team);
+    this.director = new Director(world, seed, STEADY, [player.id]);
+    this.reporter = new Reporter(world, player);
+    return player;
+  }
+
+  private enterYard({ champion, level }: StartOptions): Unit {
+    const { world } = this;
+    const { start } = world.map;
+    const player = world.spawn({ def: champion, team: DAWN, x: start.x, y: start.y });
+    world.train(player, { type: 'setLevel', level });
+    if (world.map.rival) this.rival = this.callRival(player);
+    for (const unit of world.units) {
+      if (unit !== player && unit.def.kind === 'champion') world.train(unit, { type: 'setLevel', level });
+    }
+    this.runAhead(world.map.lead ?? 0);
+    return player;
   }
 
   private runAhead(seconds: number): void {
@@ -64,15 +85,26 @@ export class SimHost {
 
   private setOpponent(on: boolean): void {
     const { world } = this;
-    const { rival: place } = world.map;
-    if (!place || on === (this.rival !== null)) return;
-    if (on) {
-      this.rival = world.spawn({ def: this.rivalDef, team: DUSK, ...place, facing: Math.PI });
-      world.train(this.rival, { type: 'setLevel', level: this.player.level });
-    } else {
+    if (!world.map.rival || on === (this.rival !== null)) return;
+    if (on) this.rival = this.callRival(this.player);
+    else {
       world.dismiss(this.rival!);
       this.rival = null;
     }
+  }
+
+  private callRival({ level }: Unit): Unit {
+    const { world } = this;
+    const rival = world.spawn({ def: this.rivalDef, team: DUSK, ...world.map.rival!, facing: Math.PI });
+    world.train(rival, { type: 'setLevel', level });
+    return rival;
+  }
+
+  /** News about the match when it is time for them. */
+  report(): MatchView | null {
+    const { world, reporter } = this;
+    if (!reporter || !world.match || world.tick % REPORT_EVERY !== 1) return null;
+    return reporter.report(world, world.match);
   }
 
   recycle(buffer: ArrayBuffer): void {
@@ -82,6 +114,7 @@ export class SimHost {
   tick(): Extract<FromWorker, { type: 'snapshot' }> {
     const { world, encoder } = this;
     const started = this.clock();
+    this.director?.update(world);
     world.step();
     const buffer = encoder.encode(world, this.player, this.spare.pop());
     const cost = this.clock() - started;
@@ -104,18 +137,39 @@ export class SimHost {
     };
   }
 
-  /** Events of units the player cannot see stay secret. Damage involving the player is always felt. */
+  /** Events of units the player cannot see stay secret. News, takedowns and fallen structures are for everybody. */
   private isKnown(event: SimEvent): boolean {
-    let id = 0;
-    if (event.type === 'damage') {
-      if (event.source === this.player.id || event.target === this.player.id) return true;
-      id = event.target;
-    } else if (event.type === 'heal') {
-      id = event.target;
-    } else if (event.type !== 'zone') {
-      id = event.unit;
+    const { player, world } = this;
+    switch (event.type) {
+      case 'news':
+      case 'victory':
+      case 'takedown':
+      case 'fallen':
+      case 'relit':
+        return true;
+      case 'gold':
+      case 'shopping':
+      case 'refused':
+      case 'castRejected':
+        return event.unit === player.id;
+      case 'ping':
+        return event.team === player.team;
+      case 'camp':
+        return world.unit(event.unit)?.team === player.team;
+      case 'damage':
+        if (event.source === player.id || event.target === player.id) return true;
+        return this.isSeen(event.target);
+      case 'heal':
+        return this.isSeen(event.target);
+      case 'zone':
+        return !world.sight || player.team === 2 || world.sight.sees(player.team, event.x, event.y);
+      default:
+        return this.isSeen(event.unit);
     }
-    const unit = id ? this.world.unit(id) : undefined;
-    return !unit || canSee(this.world, PLAYER_TEAM, unit);
+  }
+
+  private isSeen(id: number): boolean {
+    const unit = this.world.unit(id);
+    return !unit || canSee(this.world, this.player.team, unit);
   }
 }

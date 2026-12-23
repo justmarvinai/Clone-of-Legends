@@ -1,4 +1,3 @@
-import { DAWN, type TeamId } from '../sim/core/constants.ts';
 import { atRank } from '../sim/core/defs.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import type { World } from '../sim/core/world.ts';
@@ -37,6 +36,10 @@ export class SnapshotEncoder {
   }
 
   encode(world: World, player: Unit, spare: ArrayBuffer | undefined): ArrayBuffer {
+    const { team } = player;
+    // Shots and areas of the other side are only shown where the team can see.
+    const known = (source: Unit, x: number, y: number) =>
+      source.team === team || team === 2 || !world.sight || world.sight.sees(team, x, y);
     let activeShots = 0;
     for (const shot of world.projectiles) if (shot.active) activeShots++;
     const length = snapshotLength(world.units.length, activeShots, world.zones.length, world.barriers.length);
@@ -54,7 +57,7 @@ export class SnapshotEncoder {
     }
     this.projectiles = 0;
     for (const shot of world.projectiles) {
-      if (!shot.active) continue;
+      if (!shot.active || !known(shot.source, shot.x, shot.y)) continue;
       out[at] = shot.id;
       out[at + 1] = this.visualIndex(shot.visual);
       out[at + 2] = shot.x;
@@ -67,6 +70,7 @@ export class SnapshotEncoder {
     }
     this.zones = 0;
     for (const zone of world.zones) {
+      if (!known(zone.source, zone.x, zone.y)) continue;
       out[at] = zone.id;
       out[at + 1] = this.visualIndex(zone.visual);
       out[at + 2] = zone.x;
@@ -79,6 +83,7 @@ export class SnapshotEncoder {
     }
     this.barriers = 0;
     for (const barrier of world.barriers) {
+      if (!known(barrier.source, barrier.x, barrier.y)) continue;
       out[at] = barrier.id;
       out[at + 1] = this.visualIndex(barrier.visual);
       out[at + 2] = barrier.x;
@@ -109,7 +114,9 @@ function writeAbilities(world: World, player: Unit, out: Float32Array): number {
     out[at + 1] = Math.max(0, ability.readyAt - world.time);
     out[at + 2] = ability.duration;
     out[at + 3] = mana;
-    out[at + 4] = canCast(player) && (world.freeMana(player) || player.mana >= mana) ? 1 : 0;
+    const free = canCast(player) || ability.def.whileControlled;
+    const open = !ability.def.whyNot?.(world, player);
+    out[at + 4] = free && open && (world.freeMana(player) || player.mana >= mana) ? 1 : 0;
   }
   return ABILITY_SLOTS.length * ABILITY_STRIDE;
 }
@@ -124,6 +131,12 @@ function writeUnit(world: World, unit: Unit, out: Float32Array, at: number): voi
   if (hasStatus(unit, 'stun')) flags |= FLAG.stunned;
   if (hasStatus(unit, 'silence')) flags |= FLAG.silenced;
   if (hasStatus(unit, 'disarm')) flags |= FLAG.disarmed;
+
+  if (unit.guarded) flags |= FLAG.guarded;
+  if (unit.stealthUntil > world.time || (unit.def.hidden && world.time - unit.bornAt > 1))
+    flags |= FLAG.hidden;
+  if (unit.brush !== 0) flags |= FLAG.brush;
+  if (unit.cast?.ability.def.channel) flags |= FLAG.channel;
 
   let action: number = ACTION.none;
   let progress = 0;
@@ -166,5 +179,3 @@ function writeUnit(world: World, unit: Unit, out: Float32Array, at: number): voi
   out[at + 23] = unit.walking ? unit.goalY : unit.y;
   out[at + 24] = unit.stance;
 }
-
-export const PLAYER_TEAM: TeamId = DAWN;

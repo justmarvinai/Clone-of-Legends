@@ -6,7 +6,9 @@ import {
   FLAG,
   type FromWorker,
   type HostCommand,
+  type Seat,
   type ToWorker,
+  type UnitView,
 } from '../../worker/protocol.ts';
 import { useSettings } from '../app/settings.ts';
 import { Mixer } from '../audio/mixer.ts';
@@ -16,7 +18,9 @@ import type { Picture } from '../render/picture.ts';
 import { text } from '../ui/text.ts';
 import { Benchmark } from './benchmark.ts';
 import { DamageMeter, useHud } from './hud.ts';
+import { follow, resetMatch, useMatch } from './match.ts';
 import { Meter } from './meter.ts';
+import { writeReport } from './report.ts';
 import { SnapshotBuffer } from './snapshots.ts';
 
 const HUD_INTERVAL = 33;
@@ -27,6 +31,8 @@ export interface SessionOptions {
   champion: string;
   level: number;
   seed: number;
+  /** Takes a seat in a full match. Without it the champion trains alone. */
+  seat?: Seat;
   /** Measures the quality levels while the camera glides over a crowded fight. */
   benchmark?: boolean;
 }
@@ -54,6 +60,8 @@ export class Session {
   private paused = false;
   private disposed = false;
   private started = false;
+  private looking = false;
+  private readonly corners = Array.from({ length: 4 }, () => ({ x: 0, y: 0 }));
   private readonly wasReady = new Map<string, boolean>();
 
   constructor(canvas: HTMLCanvasElement, picture: Picture, options: SessionOptions) {
@@ -95,8 +103,8 @@ export class Session {
 
     this.worker = new Worker(new URL('../../worker/main.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => this.receive(data);
-    const { map, champion, level, seed } = options;
-    this.post({ type: 'start', map, champion, level, seed });
+    const { map, champion, level, seed, seat } = options;
+    this.post({ type: 'start', map, champion, level, seed, seat });
   }
 
   /** Runs once the first snapshots are here, so that every figure is prepared before the curtain opens. */
@@ -180,9 +188,16 @@ export class Session {
 
   private receive(message: FromWorker): void {
     if (message.type === 'ready') {
-      this.player = message.player;
-      this.picture.effects.player = message.player;
-      this.mixer.player = message.player;
+      const { player, team } = message;
+      this.player = player;
+      this.mixer.player = player;
+      this.picture.setViewer(player, team);
+      resetMatch(player, team);
+      return;
+    }
+    if (message.type === 'match') {
+      useMatch.setState({ view: message.view });
+      this.picture.world.follow(message.view);
       return;
     }
     this.snapshots.push(message, performance.now());
@@ -194,11 +209,12 @@ export class Session {
   private onEvent(event: SimEvent): void {
     const { effects, actors } = this.picture;
     effects.onEvent(event);
+    follow(event, this.snapshots.simTime);
     this.mixer.onEvent(event, (id) => actors.get(id));
     if (event.type === 'damage' && event.source === this.player) {
       this.damage.add(this.snapshots.simTime, event.amount);
       this.damage.lastHit = event.amount;
-    } else if (event.type === 'castRejected' && event.unit === this.player) {
+    } else if (event.type === 'castRejected' || event.type === 'refused') {
       useHud.setState({ notice: { text: text.reject[event.reason], at: this.clock } });
     }
   }
@@ -239,7 +255,7 @@ export class Session {
     const hero = snapshots.units.get(this.player);
     if (controls.centering && hero) rig.centerOn(hero.x, hero.y);
     if (this.benchmark) rig.centerOn(Math.sin(this.clock * 0.35) * 7, Math.cos(this.clock * 0.22) * 2.5);
-    picture.advance(snapshots, dt, this.clock, this.player, controls.scroll);
+    picture.advance(snapshots, dt, this.clock, this.player, this.looking ? null : controls.scroll);
     this.updateCursor();
     mixer.ear.x = this.benchmark || !hero ? rig.focus.x : hero.x;
     mixer.ear.y = this.benchmark || !hero ? -rig.focus.z : hero.y;
@@ -306,36 +322,33 @@ export class Session {
 
   /** Text the player can paste into the chat after a test. */
   report(benchmark?: Benchmark): string {
-    const { stage } = this.picture;
-    const { renderer, width, height } = stage;
-    const { calls, triangles } = stage.counts;
-    const round = (value: number | null) => (value === null ? '?' : String(Math.round(value * 100) / 100));
-    const perf = this.meter.report(calls, triangles);
-    const facts: [string, string][] = [
-      ['build', __BUILD__],
-      ['gpu', stage.gpuName()],
-      ['picture', `${width}x${height}, screen pixel ratio ${window.devicePixelRatio}`],
-      ['cores', String(navigator.hardwareConcurrency)],
-      ['browser', navigator.userAgent],
-    ];
-    if (benchmark) {
-      for (const { level, fps, lowFps, cpuMs, gpuMs, calls: c, triangles: t } of benchmark.results) {
-        facts.push([
-          level,
-          `${round(fps)} fps, slowest 1% ${round(lowFps)}, cpu ${round(cpuMs)} ms, gpu ${round(gpuMs)} ms, ${c} calls, ${t} triangles`,
-        ]);
-      }
-      facts.push(['tick', `${round(perf.tickMs)} ms, 99% ${round(perf.tickP99)} ms`]);
-    } else {
-      facts.push(
-        [
-          'quality',
-          `${stage.level}, pixel ratio ${renderer.getPixelRatio()}, resolution ${round(stage.governor.scale)}`,
-        ],
-        ...Object.entries(perf).map(([name, value]): [string, string] => [name, round(value)]),
-        ['gpuMs', round(stage.timer.value)],
-      );
-    }
-    return ['Sunderlight report', ...facts.map(([name, value]) => `${name}: ${value}`)].join('\n');
+    return writeReport(this.picture.stage, this.meter, benchmark);
+  }
+
+  /** Sends an order from a button of the interface. */
+  order(command: Command): void {
+    this.send(command, performance.now());
+  }
+
+  /** Looks somewhere else, for example while the button is held on the minimap. */
+  look(x: number, y: number): void {
+    this.looking = true;
+    this.picture.rig.centerOn(x, y);
+  }
+
+  /** The camera follows its own rules again. */
+  lookBack(): void {
+    this.looking = false;
+  }
+
+  /** Everything the minimap draws besides the match view: visible units and the four corners of the screen. */
+  minimap(): { units: ReadonlyMap<number, UnitView>; corners: readonly { x: number; y: number }[] } {
+    const { rig, stage } = this.picture;
+    const { width, height } = stage;
+    const places = [0, 0, width, 0, width, height, 0, height];
+    this.corners.forEach((corner, i) => {
+      rig.pick(places[i * 2], places[i * 2 + 1], width, height, 0, corner);
+    });
+    return { units: this.snapshots.units, corners: this.corners };
   }
 }

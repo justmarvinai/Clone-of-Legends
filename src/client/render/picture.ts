@@ -1,6 +1,6 @@
 import { content, rivalOf } from '../../content/index.ts';
 import { SIGHT } from '../../sim/core/constants.ts';
-import type { MapDef } from '../../sim/core/defs.ts';
+import type { MapDef } from '../../sim/core/mapdef.ts';
 import { FLAG } from '../../worker/protocol.ts';
 import type { SnapshotBuffer } from '../game/snapshots.ts';
 import { Assets } from './assets.ts';
@@ -11,6 +11,7 @@ import { Bars } from './overlay/bars.ts';
 import { QUALITY, type QualityLevel } from './quality.ts';
 import { Stage } from './stage.ts';
 import { assetOf, UnitActors } from './units/views.ts';
+import { viewer } from './viewer.ts';
 import type { Watcher } from './world/field.ts';
 import { GROUND_TEXTURES } from './world/ground.ts';
 import { windTime } from './world/plants.ts';
@@ -68,6 +69,12 @@ export class Picture {
     return assets;
   }
 
+  /** Through whose eyes the match is seen. */
+  setViewer(player: number, team: 0 | 1): void {
+    this.effects.player = player;
+    viewer.team = team;
+  }
+
   setQuality(level: QualityLevel, dynamic: boolean): void {
     this.stage.setQuality(level, dynamic);
     this.world.setDensity(QUALITY[level].plants);
@@ -98,7 +105,7 @@ export class Picture {
     if (scroll) rig.update(dt, snapshots.units.get(player), scroll, stage.width, stage.height);
     this.watchers.length = 0;
     for (const view of snapshots.units.values()) {
-      if (view.team !== 0 || !(view.flags & FLAG.alive)) continue;
+      if (view.team !== viewer.team || !(view.flags & FLAG.alive)) continue;
       this.watchers.push({ x: view.x, y: view.y, sight: SIGHT[content.units[view.def].kind] });
     }
     world.field.update(dt, this.watchers);
@@ -122,7 +129,8 @@ export class Picture {
     let bestGap = Infinity;
     for (const actor of actors.actors.values()) {
       const { view, def, model } = actor;
-      if (view.team === 0 || !(view.flags & FLAG.alive) || !actor.seen || !model.root.visible) continue;
+      if (view.team === viewer.team || !(view.flags & FLAG.alive) || !actor.seen || !model.root.visible)
+        continue;
       for (const share of [0.05, 0.35, 0.65, 0.95]) {
         rig.pick(pointerX, pointerY, stage.width, stage.height, def.height * share, probe);
         const gap = Math.hypot(probe.x - view.x, probe.y - view.y) - def.radius;

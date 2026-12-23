@@ -1,5 +1,5 @@
 import { Mesh, MeshLambertMaterial, PlaneGeometry, Vector4 } from 'three';
-import type { MapDef } from '../../../sim/core/defs.ts';
+import type { MapDef } from '../../../sim/core/mapdef.ts';
 import type { Assets } from '../assets.ts';
 import { useWorldLight } from '../light/world.ts';
 import { NOISE } from '../noise.glsl.ts';

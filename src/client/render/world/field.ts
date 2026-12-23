@@ -1,5 +1,6 @@
 import { DataTexture, LinearFilter, RGBAFormat } from 'three';
-import type { MapDef } from '../../../sim/core/defs.ts';
+import type { MapDef } from '../../../sim/core/mapdef.ts';
+import type { MatchView } from '../../../worker/protocol.ts';
 import { worldLight } from '../light/world.ts';
 import { ease } from '../motion.ts';
 
@@ -78,6 +79,11 @@ export class LightField {
   dayAt(x: number, y: number): number {
     const t = Math.min(1, Math.max(0, 0.5 - (x - this.shownBorder - borderAt(y)) / DUSK_WIDTH));
     return t * t * (3 - 2 * t);
+  }
+
+  /** Placeholder until the field reads the match. */
+  follow(view: MatchView): void {
+    this.border = view.fronts[1];
   }
 
   update(dt: number, watchers: Iterable<Watcher>): void {

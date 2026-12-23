@@ -22,6 +22,8 @@ function loop(): void {
     while (nextTickAt <= now) {
       const snapshot = host.tick();
       send(snapshot, [snapshot.buffer]);
+      const view = host.report();
+      if (view) send({ type: 'match', view }, [view.sight.bits.buffer]);
       nextTickAt += TICK_MS;
     }
   }
@@ -34,7 +36,7 @@ scope.onmessage = ({ data }: MessageEvent<ToWorker>) => {
       host = new SimHost(data, () => performance.now());
       paused = false;
       nextTickAt = performance.now();
-      send({ type: 'ready', player: host.player.id });
+      send({ type: 'ready', player: host.player.id, team: host.player.team === 1 ? 1 : 0 });
       break;
     case 'command':
       host?.command(data.seq, data.command);

@@ -1,5 +1,5 @@
 import { InstancedMesh, Matrix4, Object3D } from 'three';
-import type { MapDef } from '../../../sim/core/defs.ts';
+import type { MapDef } from '../../../sim/core/mapdef.ts';
 import type { Assets } from '../assets.ts';
 import { unitMaterial } from '../units/material.ts';
 

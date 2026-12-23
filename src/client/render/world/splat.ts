@@ -1,5 +1,5 @@
 import { DataTexture, LinearFilter, RGBAFormat } from 'three';
-import type { MapDef } from '../../../sim/core/defs.ts';
+import type { MapDef } from '../../../sim/core/mapdef.ts';
 import { pointInPolygon, segmentDistance } from '../../../sim/core/math.ts';
 import { MARGIN } from './field.ts';
 
@@ -65,7 +65,7 @@ export class Splat {
 
   private paint(map: MapDef): void {
     const { data, cols, rows } = this;
-    const lane = map.lane ?? [];
+    const lanes = map.lanes ?? [];
     const seam = map.seam ?? [];
     const yards = map.spawns.filter(({ def }) => def.startsWith('tower'));
     for (let row = 0; row < rows; row++) {
@@ -74,7 +74,7 @@ export class Splat {
         const x = this.minX + (col + 0.5) / DETAIL;
         const rough = (noise(x * 0.55, y * 0.55) - 0.5) * 2.6 + (noise(x * 1.7, y * 1.7) - 0.5) * 1.1;
         const center = Math.hypot(x, y);
-        let earth = 1 - smooth(2.4, 5.2, lineDistance(lane, x, y) + rough);
+        let earth = 1 - smooth(2.4, 5.2, Math.min(...lanes.map((lane) => lineDistance(lane, x, y))) + rough);
         for (const { x: tx, y: ty } of yards) {
           earth = Math.max(earth, 1 - smooth(3.2, 6.4, Math.hypot(x - tx, y - ty) + rough));
         }

@@ -1,5 +1,6 @@
 import { type Group, InstancedMesh, type Mesh, type Scene } from 'three';
-import type { MapDef } from '../../../sim/core/defs.ts';
+import type { MapDef } from '../../../sim/core/mapdef.ts';
+import type { MatchView } from '../../../worker/protocol.ts';
 import type { Assets } from '../assets.ts';
 import { LightField } from './field.ts';
 import { createGround } from './ground.ts';
@@ -34,6 +35,11 @@ export class WorldView {
     this.scenery = createScenery(map, assets);
     this.plants = createPlants(map, this.splat, density);
     scene.add(this.ground, this.plants, ...this.scenery);
+  }
+
+  /** News about the match: how far the light reaches, what the team sees, which structures stand. */
+  follow(view: MatchView): void {
+    this.field.follow(view);
   }
 
   setDensity(density: number): void {

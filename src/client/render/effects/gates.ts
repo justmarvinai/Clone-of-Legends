@@ -3,6 +3,7 @@ import type { BarrierView, SnapshotBuffer } from '../../game/snapshots.ts';
 import type { Assets } from '../assets.ts';
 import { ease } from '../motion.ts';
 import { type UnitMaterial, unitMaterial } from '../units/material.ts';
+import { viewer } from '../viewer.ts';
 import { dust } from './bursts.ts';
 import type { EffectKit } from './kit.ts';
 
@@ -85,7 +86,7 @@ export class Gates {
       const { x, y, dirX, dirY, half } = view;
       root.position.set(x, (gate.raised - 1) * gate.height, -y);
       root.rotation.y = Math.atan2(dirY, dirX);
-      const own = view.team === 0;
+      const own = view.team === viewer.team;
       kit.decals.box(
         x,
         y,

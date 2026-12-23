@@ -6,6 +6,7 @@ import type { Assets } from '../assets.ts';
 import type { CameraRig } from '../camera.ts';
 import { Numbers } from '../overlay/numbers.ts';
 import type { UnitActor, UnitActors } from '../units/views.ts';
+import { viewer } from '../viewer.ts';
 import { depart, dust, impact, sparkle } from './bursts.ts';
 import { brannochEffects } from './champions/brannoch.ts';
 import { junoEffects } from './champions/juno.ts';
@@ -206,7 +207,7 @@ export class EffectDirector {
       const strong = this.actors.hovered === actor.id;
       if (def.kind === 'champion' || strong) {
         const color =
-          view.team !== 0
+          view.team !== viewer.team
             ? ([1.6, 0.3, 0.2, strong ? 1 : 0.55] as const)
             : actor.id === this.kit.player
               ? ([0.7, 1.3, 0.6, 0.75] as const)
@@ -273,7 +274,7 @@ export class EffectDirector {
       mine ? 0.8 : 0.45,
     ]);
     if (mine) this.decals.ring(target.view.x, target.view.y, 1.3, [2, 0.4, 0.25, 0.9], 0.07);
-    if (view.team === 1)
+    if (view.team !== viewer.team)
       this.decals.ring(view.x, view.y, view.range + actor.def.radius, [1.6, 0.35, 0.2, 0.5], 0.05, 0.05);
   }
 
@@ -285,7 +286,8 @@ export class EffectDirector {
     const { values } = ability;
     const length = values[ability.targeting.range][0];
     const width = values[ability.targeting.width][0];
-    const color = view.team === 0 ? ([1.6, 1.2, 0.5, 0.5] as const) : ([1.8, 0.3, 0.2, 0.75] as const);
+    const color =
+      view.team === viewer.team ? ([1.6, 1.2, 0.5, 0.5] as const) : ([1.8, 0.3, 0.2, 0.75] as const);
     const dirX = Math.cos(view.facing);
     const dirY = Math.sin(view.facing);
     this.decals.line(view.x, view.y, dirX, dirY, length, width, color, view.progress);

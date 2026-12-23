@@ -8,7 +8,7 @@ import {
   MeshLambertMaterial,
   Object3D,
 } from 'three';
-import type { MapDef } from '../../../sim/core/defs.ts';
+import type { MapDef } from '../../../sim/core/mapdef.ts';
 import { pointInPolygon } from '../../../sim/core/math.ts';
 import { useWorldLight } from '../light/world.ts';
 import { MARGIN } from './field.ts';
