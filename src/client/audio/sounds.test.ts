@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recipes } from './synth.ts';
+import { recipes } from './sounds.ts';
 
 describe.each(Object.entries(recipes))('sound %s', (_, recipe) => {
   const data = recipe(24000);
