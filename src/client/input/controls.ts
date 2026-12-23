@@ -225,6 +225,8 @@ export class Controls {
       }
       if (event.ctrlKey) return;
     }
+    // While a menu covers the game, Tab and all other keys belong to it.
+    if (!this.enabled && action.type !== 'menu') return;
     // Other browser shortcuts stay untouched.
     if (event.ctrlKey || event.metaKey || (event.altKey && action.type !== 'ping')) return;
     event.preventDefault();
@@ -236,7 +238,7 @@ export class Controls {
       else this.target.action('menu');
       return;
     }
-    if (this.enabled) this.perform(action, event.code, event.timeStamp);
+    this.perform(action, event.code, event.timeStamp);
   }
 
   private perform(action: Action, code: string, at: number): void {
