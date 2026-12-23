@@ -10,29 +10,36 @@ import { GATE_ASSETS } from './effects/gates.ts';
 import { Bars } from './overlay/bars.ts';
 import { QUALITY, type QualityLevel } from './quality.ts';
 import { Stage } from './stage.ts';
-import { assetOf, UnitActors } from './units/views.ts';
+import { assetOf, UnitActors, unitFiles } from './units/views.ts';
 import { viewer } from './viewer.ts';
 import type { Watcher } from './world/field.ts';
-import { GROUND_TEXTURES } from './world/ground.ts';
-import { windTime } from './world/plants.ts';
-import { WorldView } from './world/world.ts';
+import { windTime } from './world/wind.ts';
+import { WorldView, worldFiles } from './world/world.ts';
 
 const defOf = (id: string) => content.units.find((def) => def.id === id)!;
 
 const mapOf = (id: string) => content.maps.find((map) => map.id === id)!;
 
 /** Units that come in great numbers and share one draw call per kind. */
-function crowdsOf(map: MapDef): Set<string> {
-  return new Set((map.waves?.units ?? []).flat().map((id) => assetOf(defOf(id))));
+function crowdsOf({ waves, match }: MapDef): Set<string> {
+  const packs = Object.values(match?.rules.camps ?? {}).filter(({ units }) => units.length > 1);
+  const ids = [
+    ...(waves?.units ?? []).flat(),
+    ...(waves?.siege?.units ?? []),
+    ...(waves?.elite ?? []),
+    ...packs.flatMap(({ units }) => units.map(({ def }) => def)),
+  ];
+  return new Set(ids.map((id) => assetOf(defOf(id))));
 }
 
 function filesOf(map: MapDef, champion: string): Set<string> {
-  const single = [champion, ...map.spawns.map(({ def }) => def), ...(map.rival ? [rivalOf(champion)] : [])];
+  const single = map.match
+    ? content.units.filter(({ kind }) => kind !== 'training').map(({ id }) => id)
+    : [champion, ...map.spawns.map(({ def }) => def), ...(map.rival ? [rivalOf(champion)] : [])];
   return new Set([
-    ...GROUND_TEXTURES,
+    ...worldFiles(map),
     ...GATE_ASSETS,
-    ...(map.scenery ?? []).map(({ piece }) => piece),
-    ...single.map((id) => assetOf(defOf(id))),
+    ...single.flatMap((id) => unitFiles(defOf(id))),
     ...crowdsOf(map),
   ]);
 }
@@ -54,7 +61,7 @@ export class Picture {
     this.rig = new CameraRig(map.width, map.height);
     this.rig.centerOn(map.start.x, map.start.y);
     this.world = new WorldView(this.stage.scene, map, assets, QUALITY[quality].plants);
-    this.actors = new UnitActors(this.stage.scene, assets, crowdsOf(map));
+    this.actors = new UnitActors(this.stage.scene, assets, this.rig, this.world.land, crowdsOf(map));
     this.effects = new EffectDirector(this.stage.scene, this.stage.overlay, assets, this.actors, this.rig);
     this.stage.overlay.add(this.bars.mesh);
   }
@@ -108,7 +115,7 @@ export class Picture {
       if (view.team !== viewer.team || !(view.flags & FLAG.alive)) continue;
       this.watchers.push({ x: view.x, y: view.y, sight: SIGHT[content.units[view.def].kind] });
     }
-    world.field.update(dt, this.watchers);
+    world.update(dt, rig, this.watchers);
     actors.update(snapshots.units, dt, time);
     effects.update(snapshots, dt, time, stage.width, stage.height);
     stage.post.hurt.value = effects.hurt;
@@ -122,7 +129,7 @@ export class Picture {
   }
 
   /** Ground point and enemy under the mouse. Units are tested at several heights, as they stand upright. */
-  pick(pointerX: number, pointerY: number, cursor: { x: number; y: number }): void {
+  pick(pointerX: number, pointerY: number, cursor: { x: number; y: number }, championsOnly = false): void {
     const { rig, stage, probe, actors } = this;
     rig.pick(pointerX, pointerY, stage.width, stage.height, 0, cursor);
     let best = 0;
@@ -131,6 +138,7 @@ export class Picture {
       const { view, def, model } = actor;
       if (view.team === viewer.team || !(view.flags & FLAG.alive) || !actor.seen || !model.root.visible)
         continue;
+      if (championsOnly && def.kind !== 'champion') continue;
       for (const share of [0.05, 0.35, 0.65, 0.95]) {
         rig.pick(pointerX, pointerY, stage.width, stage.height, def.height * share, probe);
         const gap = Math.hypot(probe.x - view.x, probe.y - view.y) - def.radius;

@@ -25,4 +25,6 @@ export interface UnitModel {
   release(action: Slot | 'attack'): void;
   /** Plays a clip that no wind-up announces. */
   play(clip: string): void;
+  /** Forgets the last life before the figure is used for another unit. */
+  reset(): void;
 }

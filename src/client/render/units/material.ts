@@ -2,7 +2,10 @@ import { MeshLambertMaterial, type Texture } from 'three';
 import { useWorldLight } from '../light/world.ts';
 import type { UnitLights } from './model.ts';
 
-export interface UnitMaterial extends MeshLambertMaterial, UnitLights {}
+export interface UnitMaterial extends MeshLambertMaterial, UnitLights {
+  /** Strength of everything that glows by itself. 0 is a lamp that has gone out. */
+  power: { value: number };
+}
 
 export interface UnitLook {
   /** Colour with shine in the alpha channel: around 0.5 metal, 1 glowing. */
@@ -26,7 +29,9 @@ export const UNIT_FINISH = /* glsl */ `
   float glint = pow(saturate(dot(mirrored, uSun)), 22.0);
   float metal = smoothstep(0.25, 0.5, shine) * (1.0 - glow);
   outgoingLight += diffuseColor.rgb * metal * (band * 0.8 * skyLight(1.0, day) * 2.2 + glint * 3.2 * sunLight(day));
-  outgoingLight += diffuseColor.rgb * glow * 2.6;
+  outgoingLight += diffuseColor.rgb * glow * 2.6 * uPower;
+  // Without power even the stone looks cold.
+  outgoingLight *= 0.5 + 0.5 * uPower;
 `;
 
 /** Figures come and go in a pattern of small dots, which needs no sorting. */
@@ -42,13 +47,15 @@ const RIM = /* glsl */ `
 const OWN_LIGHTS = `#include <common>
 uniform float uFlash;
 uniform float uHover;
-uniform float uFade;`;
+uniform float uFade;
+uniform float uPower;`;
 
 const CROWD_LIGHTS = `#include <common>
 varying vec3 vLights;
 #define uFlash vLights.x
 #define uHover vLights.y
-#define uFade vLights.z`;
+#define uFade vLights.z
+#define uPower 1.0`;
 
 /** Painted material of one figure. Each figure has its own, so that it can flash alone. */
 export function unitMaterial(look: UnitLook = {}): UnitMaterial {
@@ -60,10 +67,12 @@ export function unitMaterial(look: UnitLook = {}): UnitMaterial {
   material.flash = { value: 0 };
   material.hover = { value: 0 };
   material.fade = { value: 1 };
+  material.power = { value: 1 };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uFlash = material.flash;
     shader.uniforms.uHover = material.hover;
     shader.uniforms.uFade = material.fade;
+    shader.uniforms.uPower = material.power;
     useWorldLight(shader, { tone: look.world, fog: look.world });
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', look.crowd ? CROWD_LIGHTS : OWN_LIGHTS)

@@ -37,7 +37,7 @@ export const hollows = [
 ] as const;
 
 /** The Colossus walks from the middle of one hollow to the middle of the other. */
-export const patrol = [5, 37, 3.5, 29, -1, 21, 1.8, 11, 0, 0, -1.8, -11, 1, -21, -3.5, -29, -5, -37];
+export const patrol = [5, 37, 3.5, 29, -1, 21, -0.6, 12, 0, 0, 0.6, -12, 1, -21, -3.5, -29, -5, -37];
 
 const path = (width: number, ...points: number[]): Carve => ({ points, width });
 
@@ -47,7 +47,8 @@ const half: readonly Carve[] = [
   path(15, ...HIGH),
   path(17.5, ...MID),
   path(15, ...LOW),
-  // The Seam and its hollow.
+  // The plaza, the Seam and its hollow.
+  path(25, 0, 0),
   path(11, 0, 0, ...turned(SEAM_NORTH)),
   path(19.5, -5, -37),
 

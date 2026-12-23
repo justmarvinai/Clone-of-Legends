@@ -9,12 +9,16 @@ export interface FigureLook {
   casts?: Partial<Record<Slot, string>>;
   /** Clips that replace standing and walking while `UnitView.stance` has this number. */
   stances?: Readonly<Record<number, string>>;
+  /** Replaces standing while there is nobody to fight. */
+  rest?: string;
 }
 
 /** Bones that keep walking while the rest of the body attacks. */
 const LEGS = /^(leg|shin|foot|skirt|coat)/;
 /** Seconds after a fight in which a figure keeps its weapon up. */
 const READY_TIME = 3.5;
+/** Seconds after which a monster lies down again. */
+const CALM_TIME = 2.5;
 
 interface Layer {
   clip: Clip;
@@ -48,6 +52,8 @@ export class Animator {
   private readyLeft = 0;
   private moving = 0;
   private dead = 0;
+  /** Seconds without walking or fighting. */
+  private calm = CALM_TIME;
 
   constructor({ bones, clips }: ClipSet, look: FigureLook) {
     this.look = look;
@@ -112,12 +118,14 @@ export class Animator {
     this.dead = alive ? 0 : this.dead + dt;
     if (!alive) this.action = null;
     const walking = speed > 0.35;
+    this.calm = walking || view.target || view.action !== ACTION.none ? 0 : this.calm + dt;
     this.moving = ease(this.moving, walking ? 1 : 0, 16, dt);
     let base = walking ? 'run' : this.readyLeft > 0 && this.clips.has('ready') ? 'ready' : 'idle';
     const stance = this.look.stances?.[view.stance];
     if (!alive) base = 'death';
     else if (view.flags & (FLAG.stunned | FLAG.airborne) && this.clips.has('stun')) base = 'stun';
     else if (stance) base = stance;
+    else if (this.calm > CALM_TIME && this.look.rest && this.clips.has(this.look.rest)) base = this.look.rest;
     this.standAndWalk(base, view, speed, dt, time);
     const { action } = this;
     if (!action) return;

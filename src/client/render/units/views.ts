@@ -3,17 +3,24 @@ import { content } from '../../../content/index.ts';
 import type { UnitDef } from '../../../sim/core/defs.ts';
 import { FLAG, type UnitView } from '../../../worker/protocol.ts';
 import type { Assets } from '../assets.ts';
+import type { CameraRig } from '../camera.ts';
 import { ease } from '../motion.ts';
+import type { Land } from '../world/land.ts';
 import { Crowd, PuppetModel } from './crowd.ts';
 import { FigureModel } from './figure.ts';
-import { champions, MINION } from './looks.ts';
+import { lookOf } from './looks.ts';
 import type { UnitModel } from './model.ts';
 import { PropModel } from './prop.ts';
+import { StructureModel } from './structure.ts';
 
 /** Seconds a fallen figure lies before it dissolves. */
 const REST = 1.1;
-/** Seconds without news after which a minion is forgotten. */
+/** Large monsters take longer to come down. */
+const GIANT_REST = 3;
+/** Seconds without news after which a unit is forgotten. Champions and structures are remembered. */
 const FORGET = 4;
+/** Figures this far outside of the picture still move, so that nobody pops into it. */
+const EDGE = 4;
 
 export interface UnitActor {
   id: number;
@@ -25,8 +32,12 @@ export interface UnitActor {
   lastX: number;
   lastY: number;
   speed: number;
+  /** Height of the ground it stands on. */
+  floor: number;
   /** The team sees this unit right now. */
   seen: boolean;
+  /** Close enough to the picture to be drawn. */
+  near: boolean;
   missing: number;
   fallen: number;
   /** Seconds the weapon keeps leaving light behind. */
@@ -35,7 +46,19 @@ export interface UnitActor {
 
 /** Name of the model file of a unit. */
 export function assetOf(def: UnitDef): string {
-  return (def.look ?? def.id).replace('.', '_');
+  return (def.look ?? def.id).replaceAll('.', '_');
+}
+
+/** What is left of a fallen structure. Beacons only go dark. */
+function ruinOf(def: UnitDef): string | null {
+  const [kind, side] = assetOf(def).split('_');
+  return kind === 'tower' ? `ruin_${side}` : null;
+}
+
+/** Every model file a unit can need. */
+export function unitFiles(def: UnitDef): string[] {
+  const ruin = def.kind === 'structure' ? ruinOf(def) : null;
+  return ruin ? [assetOf(def), ruin] : [assetOf(def)];
 }
 
 /** Keeps one figure per known unit. */
@@ -44,11 +67,17 @@ export class UnitActors {
   hovered = 0;
   private readonly scene: Scene;
   private readonly assets: Assets;
+  private readonly rig: CameraRig;
+  private readonly land: Land;
   private readonly crowds = new Map<string, Crowd>();
+  /** Figures of fallen monsters and Lanterns, ready for the next one of their kind. */
+  private readonly spare = new Map<string, UnitModel[]>();
 
-  constructor(scene: Scene, assets: Assets, crowds: Iterable<string>) {
+  constructor(scene: Scene, assets: Assets, rig: CameraRig, land: Land, crowds: Iterable<string>) {
     this.scene = scene;
     this.assets = assets;
+    this.rig = rig;
+    this.land = land;
     for (const name of crowds) {
       const crowd = new Crowd(assets.model(name));
       this.crowds.set(name, crowd);
@@ -56,84 +85,115 @@ export class UnitActors {
     }
   }
 
-  private createModel(def: UnitDef): UnitModel {
+  private obtain(def: UnitDef): UnitModel {
     const name = assetOf(def);
     const crowd = this.crowds.get(name);
-    if (crowd) return crowd.obtain(MINION);
+    if (crowd) return crowd.obtain(lookOf(name));
+    const old = this.spare.get(name)?.pop();
+    if (old) {
+      old.root.visible = true;
+      return old;
+    }
     const asset = this.assets.model(name);
     const model = asset.clips
-      ? new FigureModel(asset, champions[name])
-      : new PropModel(asset, def.kind === 'structure' ? 0 : 1.4);
+      ? new FigureModel(asset, lookOf(name))
+      : def.kind === 'structure'
+        ? this.build(def)
+        : new PropModel(asset, def.kind === 'ward' ? 0.6 : 1.4);
     this.scene.add(model.root);
     return model;
   }
 
+  private build(def: UnitDef): StructureModel {
+    const ruin = ruinOf(def);
+    return new StructureModel(
+      this.assets.model(assetOf(def)),
+      ruin ? this.assets.model(ruin) : null,
+      def.height,
+    );
+  }
+
+  private giveBack({ def, model }: UnitActor): void {
+    if (model instanceof PuppetModel) {
+      model.crowd.giveBack(model);
+      return;
+    }
+    model.root.visible = false;
+    model.reset();
+    const name = assetOf(def);
+    const shelf = this.spare.get(name);
+    if (shelf) shelf.push(model);
+    else this.spare.set(name, [model]);
+  }
+
   update(units: ReadonlyMap<number, UnitView>, dt: number, time: number): void {
     for (const [id, view] of units) {
-      let actor = this.actors.get(id);
-      if (!actor) {
-        const def = content.units[view.def];
-        actor = {
-          id,
-          def,
-          model: this.createModel(def),
-          view,
-          trailingHealth: view.health,
-          lastX: view.x,
-          lastY: view.y,
-          speed: 0,
-          seen: true,
-          missing: 0,
-          fallen: 0,
-          swing: 0,
-        };
-        this.actors.set(id, actor);
-      }
-      actor.view = view;
+      const actor = this.actors.get(id);
+      if (actor) actor.view = view;
+      else this.actors.set(id, this.meet(id, view));
     }
     for (const crowd of this.crowds.values()) crowd.begin();
     for (const [id, actor] of this.actors) {
       actor.seen = units.has(id);
       actor.missing = actor.seen ? 0 : actor.missing + dt;
       this.animate(actor, dt, time);
-      const { model } = actor;
-      if (!(model instanceof PuppetModel)) continue;
-      if (model.root.visible) model.crowd.add(model);
-      else if (actor.missing > FORGET) {
-        model.crowd.giveBack(model);
-        this.actors.delete(id);
-      }
+      const { model, def } = actor;
+      if (model instanceof PuppetModel && model.root.visible) model.crowd.add(model);
+      if (actor.missing < FORGET || def.kind === 'champion' || def.kind === 'structure') continue;
+      this.giveBack(actor);
+      this.actors.delete(id);
     }
     for (const crowd of this.crowds.values()) crowd.end();
   }
 
+  private meet(id: number, view: UnitView): UnitActor {
+    const def = content.units[view.def];
+    return {
+      id,
+      def,
+      model: this.obtain(def),
+      view,
+      trailingHealth: view.health,
+      lastX: view.x,
+      lastY: view.y,
+      speed: 0,
+      floor: 0,
+      seen: true,
+      near: true,
+      missing: 0,
+      fallen: 0,
+      swing: 0,
+    };
+  }
+
   private animate(actor: UnitActor, dt: number, time: number): void {
-    const { view, model } = actor;
+    const { view, model, def } = actor;
     const { root, lights } = model;
     const alive = (view.flags & FLAG.alive) !== 0;
+    const structure = def.kind === 'structure';
     actor.fallen = alive ? 0 : actor.fallen + dt;
-    const present = actor.seen && actor.fallen < REST;
+    const rest = def.radius > 1.8 ? GIANT_REST : REST;
+    // Ruins stay, and the team remembers where enemy structures are.
+    const present = structure || (actor.seen && actor.fallen < rest);
     // A returning champion appears quickly, everything else fades.
     lights.fade.value = Math.min(1, Math.max(0, lights.fade.value + (present ? dt / 0.16 : -dt / 0.3)));
-    root.visible = lights.fade.value > 0.01;
-    if (!root.visible) {
-      actor.lastX = view.x;
-      actor.lastY = view.y;
-      return;
-    }
+    actor.near = this.rig.covers(view.x, view.y, EDGE + def.height * 0.7);
+    root.visible = actor.near && lights.fade.value > 0.01;
     const travelled = Math.hypot(view.x - actor.lastX, view.y - actor.lastY);
-    const measured = dt > 0 && travelled < 3 ? travelled / dt : 0;
-    actor.speed = ease(actor.speed, Math.min(measured, 14), 25, dt);
     actor.lastX = view.x;
     actor.lastY = view.y;
     if (view.health > actor.trailingHealth) actor.trailingHealth = view.health;
     else actor.trailingHealth = ease(actor.trailingHealth, view.health, 5, dt);
+    if (!root.visible) return;
+    const measured = dt > 0 && travelled < 3 ? travelled / dt : 0;
+    actor.speed = ease(actor.speed, Math.min(measured, 14), 25, dt);
+    actor.floor = structure ? 0 : this.land.floorAt(view.x, view.y);
 
-    root.position.set(view.x, view.lift, -view.y);
+    root.position.set(view.x, view.lift + actor.floor, -view.y);
     root.rotation.y = view.facing;
     lights.flash.value = ease(lights.flash.value, 0, 22, dt);
     // A whole tower in full red would drown the scene.
-    const marked = this.hovered !== actor.id ? 0 : actor.def.kind === 'structure' ? 0.3 : 1;
+    const marked = this.hovered !== actor.id ? 0 : structure ? 0.3 : 1;
     lights.hover.value = ease(lights.hover.value, marked, 30, dt);
     model.update(view, actor.speed, dt, time);
   }

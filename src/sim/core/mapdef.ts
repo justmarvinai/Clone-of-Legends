@@ -93,6 +93,8 @@ export interface MapDef {
   scenery?: readonly Scenery[];
   /** Winding dry riverbed, as a line of points. */
   seam?: readonly number[];
+  /** Ankle-deep water. Only to look at. */
+  water?: readonly Carve[];
 }
 
 export interface WaveDef {
@@ -121,4 +123,6 @@ export interface Scenery {
   /** Radians, counter-clockwise. */
   turn: number;
   scale: number;
+  /** Height of its foot. Without it the piece stands on the land. */
+  height?: number;
 }

@@ -30,6 +30,8 @@ export class PropModel implements UnitModel {
     this.root.add(this.body);
   }
 
+  reset(): void {}
+
   release(): void {}
 
   play(): void {}

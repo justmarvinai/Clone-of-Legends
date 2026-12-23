@@ -16,7 +16,7 @@ import {
   WIDTH,
   watchposts,
 } from './layout.ts';
-import { scenery, solids } from './scenery.ts';
+import { scenery, solids, water } from './scenery.ts';
 
 const wave = (side: string): string[] => [
   ...Array<string>(3).fill(`shieldhand.${side}`),
@@ -37,6 +37,7 @@ export const meridian: MapDef = {
   scenery,
   lanes,
   seam,
+  water,
   spawns: structures,
   waves: {
     first: 30,

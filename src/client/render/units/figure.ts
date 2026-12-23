@@ -18,13 +18,17 @@ export class FigureModel implements UnitModel {
   readonly lights: UnitMaterial;
   private readonly body = new Group();
   private readonly bones: readonly Bone[];
-  private readonly animator: Animator;
+  private animator: Animator;
+  private readonly asset: ModelAsset;
+  private readonly look: FigureLook;
   private readonly spots = new Map<string, Object3D>();
   private readonly pitch = new Spring(190, 17);
   private readonly roll = new Spring(190, 17);
   private lastSpeed = 0;
 
   constructor(asset: ModelAsset, look: FigureLook) {
+    this.asset = asset;
+    this.look = look;
     this.animator = new Animator(asset.clips!, look);
     this.lights = unitMaterial({ map: asset.map, normalMap: asset.normalMap });
     const copy = clone(asset.scene);
@@ -41,6 +45,11 @@ export class FigureModel implements UnitModel {
     this.bones = skinned.skeleton.bones;
     this.body.add(copy);
     this.root.add(this.body);
+  }
+
+  reset(): void {
+    this.animator = new Animator(this.asset.clips!, this.look);
+    this.lights.flash.value = this.lights.hover.value = this.lights.fade.value = 0;
   }
 
   release(action: Slot | 'attack'): void {
