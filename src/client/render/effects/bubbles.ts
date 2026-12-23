@@ -69,7 +69,7 @@ export class Bubbles {
           // Bands of light climb over the shell.
           float band = smoothstep(0.93, 1.0, sin(vLocal.y * 9.0 - uTime * 3.0 + sin(vLocal.x * 5.0) * 0.6));
           float glow = edge * edge * edge * 0.9 + band * edge * 0.35 + 0.03;
-          gl_FragColor = vec4(vColor.rgb * glow * vColor.a, 0.0);
+          gl_FragColor = vec4(vColor.rgb * glow, vColor.a);
         }`,
     });
     this.mesh = new Mesh(geometry, material);

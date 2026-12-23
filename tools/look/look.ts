@@ -9,6 +9,7 @@ import { content } from '../../src/content/index.ts';
 import { effectDamage } from '../../src/sim/abilities/blocks.ts';
 import type { Unit } from '../../src/sim/core/unit.ts';
 import { createBarrier } from '../../src/sim/systems/barriers.ts';
+import { giveShield } from '../../src/sim/systems/damage.ts';
 import { killUnit } from '../../src/sim/systems/death.ts';
 import { createZone } from '../../src/sim/systems/zones.ts';
 import { SimHost } from '../../src/worker/host.ts';
@@ -91,7 +92,14 @@ function show(visual: string, seconds: number): void {
     player.health = player.stats.health;
     effectDamage(world, player, beast, { amount: 1, type: 'true', visual: 'item.tally' });
   } else if (visual === 'taunt') world.issue(player.id, { type: 'taunt' });
-  else if (visual === 'fall') {
+  else if (visual === 'recall') world.issue(player.id, { type: 'cast', slot: 'B', x, y });
+  else if (visual === 'pings') {
+    for (const [i, ping] of (['look', 'danger', 'coming', 'help', 'missing'] as const).entries()) {
+      world.emit({ type: 'ping', unit: player.id, team: 0, ping, x: x - 6 + i * 3, y: y + 3, target: 0 });
+    }
+  } else if (visual === 'shield') {
+    for (const unit of world.heroes) giveShield(world, unit, 300, 5, unit);
+  } else if (visual === 'fall') {
     // Brings down the closest standing structure.
     const gap = (unit: Unit) => Math.hypot(unit.x - x, unit.y - y);
     const standing = world.units.filter(({ def, alive }) => def.kind === 'structure' && alive);
