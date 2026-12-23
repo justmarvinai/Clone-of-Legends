@@ -1,5 +1,4 @@
 # Python 3.13. Install into an environment outside the repository.
-bpy==5.3.1
 numpy
 numba
 scikit-image

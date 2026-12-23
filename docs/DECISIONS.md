@@ -13,7 +13,7 @@ sound are our own. *Why*: the brief asks for original characters and names, and 
 measured the WebGPU renderer about 2× slower on scenes with many meshes, on both backends, which is our case. WebGL2 also covers more machines. *Revisit*: at the start
 of M7 with our own scene. Rendering sits behind our own layer to keep that possible.
 
-**D-004 · Assets from scripted Blender, committed to the repo.** *Checked during planning*: `bpy` 5.3.1 installs from PyPI in the dev container.
+**D-004 · Assets from scripted Blender, committed to the repo.** *Superseded by D-010 in how, not in what.* *Checked during planning*: `bpy` 5.3.1 installs from PyPI in the dev container.
 A test figure was sculpted, remeshed, reduced, rigged with automatic weights, path-traced (512 px in about 5 s on 4 cores) and exported to glTF.
 *Alternative*: generating meshes in the browser. Rejected: no baking, weaker tools, slower loading.
 
@@ -28,3 +28,12 @@ A test figure was sculpted, remeshed, reduced, rigged with automatic weights, pa
 
 **D-009 · Direct pushes to `main`.** The user's choice. *Why*: one developer, fast feedback, always one current version to test.
 *Cost*: every push goes live, so checks and a production build must pass locally first.
+
+**D-010 · Own asset workshop instead of Blender.** Models are distance fields in Python, meshed, painted per texel and written as GLB by our own code.
+*Why*: the shapes themselves know colour, folds, edges and bones, so paint and weights come out right without baking or repair work. A champion builds in under
+half a minute, the result is the same byte for byte, and 1 GB of Blender is no longer needed. *Cost*: our own mesher, painter and exporter to maintain, about 1,600 lines.
+
+**D-011 · Own picture chain instead of a post-processing library.** *Why*: bloom, tone curve, grading, vignette and the red edge when hurt fit into one last pass, bars and
+text stay sharp at any resolution, and measuring the graphics time stays simple.
+
+**D-012 · Minions step aside for champions of their own side.** *Why*: with everybody solid, melee champions spun around behind their own wave. Enemy minions still block, so waves keep their meaning.

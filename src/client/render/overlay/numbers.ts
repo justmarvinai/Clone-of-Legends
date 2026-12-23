@@ -25,6 +25,9 @@ const STYLES: Record<NumberStyle, { color: [number, number, number]; size: numbe
   crit: { color: [1, 0.86, 0.3], size: 34 },
 };
 
+/** Sideways drift of numbers that follow each other closely. */
+const FAN = [0.6, -0.8, 1.8, -2, 3, -3.2];
+
 /** Damage numbers. Each digit is one instance, the flight happens on the GPU. */
 export class Numbers {
   readonly mesh: Mesh;
@@ -35,7 +38,8 @@ export class Numbers {
   private readonly viewport = { value: new Vector2(1, 1) };
   private readonly widths: number[] = [];
   private cursor = 0;
-  private side = 1;
+  private lane = 0;
+  private shownAt = -1;
 
   constructor() {
     const geometry = new InstancedBufferGeometry();
@@ -124,7 +128,11 @@ export class Numbers {
     const size = base * Math.min(1.5, 0.86 + rounded / 700);
     let width = 0;
     for (const letter of text) width += this.widths[GLYPHS.indexOf(letter)] * size;
-    this.side = -this.side;
+    // Numbers that appear together fan out, so that each stays readable.
+    const now = this.time.value;
+    this.lane = now - this.shownAt > 0.45 ? 0 : (this.lane + 1) % FAN.length;
+    this.shownAt = now;
+    const drift = FAN[this.lane] * (style === 'taken' ? -1 : 1);
     let pen = -width / 2;
     for (const letter of text) {
       const index = GLYPHS.indexOf(letter);
@@ -132,7 +140,7 @@ export class Numbers {
       const i = this.cursor;
       this.cursor = (this.cursor + 1) % CAPACITY;
       this.spot.setXYZW(i, x, height, -y, this.time.value);
-      this.glyph.setXYZW(i, index, pen + advance / 2, size, this.side * (style === 'taken' ? -1 : 1));
+      this.glyph.setXYZW(i, index, pen + advance / 2, size, drift);
       this.color.setXYZW(i, color[0], color[1], color[2], 1);
       pen += advance;
     }

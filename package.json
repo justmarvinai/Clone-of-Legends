@@ -1,6 +1,6 @@
 {
   "name": "sunderlight",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",
@@ -18,7 +18,8 @@
     "check": "node tools/check.ts",
     "test:e2e": "playwright test",
     "soak": "node tools/headless/soak.ts",
-    "forge": "node tools/forge/cli.ts"
+    "forge": "node tools/forge/cli.ts",
+    "film": "node tools/film.ts"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",

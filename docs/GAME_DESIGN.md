@@ -94,6 +94,8 @@ rewards winning without deciding fights.
 - Targeting: closest minion first. Hitting an enemy champion under their tower pulls its fire onto you. Consecutive
   shots on one champion ramp up. Towers take far less damage when no enemy minions are near.
 
+Minions step aside for champions of their own side. Enemy minions stand in the way, so a wave is also a wall.
+
 ## 5. Units
 
 **Waves**: 3 Shieldhands (melee), 3 Slingers (ranged), plus a Ram (siege) every third wave, then more often.

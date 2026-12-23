@@ -1,5 +1,6 @@
 """Builds one asset: python -m forge.build juno [--quick]"""
 
+import fcntl
 import importlib
 import json
 import sys
@@ -55,10 +56,15 @@ def build(name, quick=False):
 
 def _remember(name, model):
     """The game blocks movement with the same outline that the model was made from."""
-    known = json.loads(FOOTPRINTS.read_text()) if FOOTPRINTS.exists() else {}
-    known[name] = [round(float(c) * model.scale, 2) for point in model.footprint for c in point]
-    lines = ",\n".join(f"  {json.dumps(key)}: {json.dumps(known[key])}" for key in sorted(known))
-    FOOTPRINTS.write_text("{\n" + lines + "\n}\n")
+    # Several builds may run side by side.
+    with FOOTPRINTS.open("r+") as file:
+        fcntl.flock(file, fcntl.LOCK_EX)
+        known = json.load(file)
+        known[name] = [round(float(c) * model.scale, 2) for point in model.footprint for c in point]
+        lines = ",\n".join(f"  {json.dumps(key)}: {json.dumps(known[key])}" for key in sorted(known))
+        file.seek(0)
+        file.write("{\n" + lines + "\n}\n")
+        file.truncate()
 
 
 if __name__ == "__main__":

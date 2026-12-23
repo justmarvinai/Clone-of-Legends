@@ -33,7 +33,7 @@ If a kit starts to resemble a champion from another game while we build it, chan
 ### 1. Brannoch, the Tollkeeper
 Broad old bridge warden with a studded door for a shield and a brass bell on a chain.
 - **Passive, Toll**: every third ability hit rings the bell, damaging around him. *Apex*: the ring also slows.
-- **Q, Barred Way**: plants a gate segment in front of him for 2 s. Allies walk through, enemies cannot.
+- **Q, Barred Way**: plants a gate for a moment. Allies walk through, enemies cannot.
 - **W, Stand Firm**: braces, reducing damage from the front and storing part of it. Release early for a shockwave.
 - **E, Shoulder Through**: charges and shoves enemies sideways. Shoved into any wall or gate, they are stunned.
 - **R, Closing Time**: two tall gates slide together from both sides of a corridor, carrying everyone to the middle.

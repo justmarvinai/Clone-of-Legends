@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status: M1 is built and waits for the user's test break. M2 starts after the user's feedback and GO.**
+**Status: M2 is built and waits for the user's test break. M3 starts after the user's feedback and GO.**
 
 The first public release is the full game, not a prototype. Milestones are build order. The riskiest things come first:
 does it _feel_ right (M1), does it _look_ right (M2), is it _fun against bots_ (M4).
@@ -41,20 +41,24 @@ and a **test break**: the user gets a short checklist, plays, and gives feedback
 - [x] Ability building blocks, Juno Marrable fully playable with simple shapes
 - [x] Camera, controls, casting modes, indicators, input buffering
 - [x] Headless runner, dev overlay (fps, tick time, input delay)
-- [ ] Test break: the user plays and reports back
+- [x] GO for M2 (no notes on feel or performance yet, so both are asked again after M2)
 
 Checked here: ticks 0.1 ms at the 99th percentile in the yard and 3.2 ms with 162 units. Input delay 28 ms on average from
-key press to finished picture at 60 fps, with drawing switched off. Open until the test break: feel, real frame rate and sound.
+key press to finished picture at 60 fps, with drawing switched off. Still open: feel, real frame rate and sound on the user's computer.
 
 _Done when_: kiting target dummies feels crisp to **you**, input delay is ≤ 50 ms on average, ticks are ≤ 4 ms at the 99th percentile.
 
 ## M2 · Look
 
-- [ ] Asset pipeline: sculpt, rig, animate, bake, export, compress, manifest
-- [ ] World shading, light boundary, shadows, fog of war, grading
-- [ ] Juno and Brannoch finished: model, animation, effects, icons, portrait, sounds
-- [ ] One lane section of final quality, on dawn and dusk side, with a tower and both minion types
-- [ ] Performance scene: 10 champions, 60 minions, many effects
+- [x] Asset workshop: shapes, paint, rig, animation, grounds, portraits and icons from code (`pnpm forge`)
+- [x] World shading, moving light boundary, lamps, shadows, fog of war, grading, three quality levels
+- [x] Juno and Brannoch finished: model, animation, effects, icons, portrait, sounds (spoken barks follow with all voices in M7)
+- [x] One lane section of final quality, on dawn and dusk side, with towers and both minion types
+- [x] Performance scene: 10 champions, 60 minions, many effects, with a result to copy
+- [ ] Test break: the user plays, runs the performance test and reports back
+
+Checked here: 70 to 90 draw calls in the lane, 1 ms per tick at the 99th percentile in the performance scene. The sparring partner is a stand-in until the bots of M4.
+Towers shoot and take damage, but they do not fall yet (M3). Open until the test break: the style, real frame rate, sound.
 
 _Done when_: you approve the style, and the performance scene meets its budget on your computer.
 

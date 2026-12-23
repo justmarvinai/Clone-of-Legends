@@ -132,7 +132,9 @@ export class UnitActors {
     root.position.set(view.x, view.lift, -view.y);
     root.rotation.y = view.facing;
     lights.flash.value = ease(lights.flash.value, 0, 22, dt);
-    lights.hover.value = ease(lights.hover.value, this.hovered === actor.id ? 1 : 0, 30, dt);
+    // A whole tower in full red would drown the scene.
+    const marked = this.hovered !== actor.id ? 0 : actor.def.kind === 'structure' ? 0.3 : 1;
+    lights.hover.value = ease(lights.hover.value, marked, 30, dt);
     model.update(view, actor.speed, dt, time);
   }
 

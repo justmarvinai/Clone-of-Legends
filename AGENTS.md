@@ -49,8 +49,10 @@ One human plays with 4 allied bots against 5 enemy bots.
 | `pnpm build` | production build |
 | `pnpm test:e2e --trace off` | browser tests against the last build, so build first |
 | `pnpm soak --minutes 5 --seed 1 --crowd 150` | simulation with random commands: finds broken states, measures ticks |
+| `pnpm forge juno gate` | builds models. Also `pnpm forge grounds` and `pnpm forge pictures` (portraits, icons) |
+| `pnpm film --out /tmp/a.png "key KeyQ; film 8 40"` | films an effect frame by frame with a stepped clock, see the head of `tools/film.ts` |
 
-Later: `pnpm match` and `pnpm league` (M4), `pnpm forge <asset>` (M2).
+Later: `pnpm match` and `pnpm league` (M4). Forge needs Python 3.13 with `tools/forge/requirements.txt`, `FORGE_PYTHON` names the interpreter.
 
 ## Done means
 
@@ -66,7 +68,7 @@ Kit in `docs/CHAMPIONS.md` → data and script → ability tests → bot profile
 
 ## Git
 
-Small commits, imperative subject lines, one topic each. Never commit secrets, caches or Blender environments.
+Small commits, imperative subject lines, one topic each. Never commit secrets, caches or Python environments.
 
 - Work on `main` and push directly, no pull requests (user decision, Q19).
 - `main` is live. Run `pnpm check` and `pnpm build` before every push. Half-finished features stay unreachable for players until they work.
