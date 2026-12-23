@@ -1,0 +1,147 @@
+import {
+  DynamicDrawUsage,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  Mesh,
+  PlaneGeometry,
+  ShaderMaterial,
+  Vector2,
+} from 'three';
+import { FLAG } from '../../../worker/protocol.ts';
+import type { UnitActor } from '../units/views.ts';
+
+const CAPACITY = 128;
+const ALLY = [0.29, 0.62, 0.95];
+const ENEMY = [0.92, 0.27, 0.2];
+const SELF = [0.45, 0.8, 0.42];
+
+/** Health bars, drawn over the scene in one call and always the same size in pixels. */
+export class Bars {
+  readonly mesh: Mesh;
+  private readonly geometry = new InstancedBufferGeometry();
+  private readonly anchor: InstancedBufferAttribute;
+  private readonly values: InstancedBufferAttribute;
+  private readonly extra: InstancedBufferAttribute;
+  private readonly color: InstancedBufferAttribute;
+  private readonly viewport = { value: new Vector2(1, 1) };
+
+  constructor() {
+    const { geometry } = this;
+    const quad = new PlaneGeometry(1, 1);
+    geometry.index = quad.index;
+    geometry.setAttribute('position', quad.getAttribute('position'));
+    const attribute = (name: string, size: number) => {
+      const data = new InstancedBufferAttribute(new Float32Array(CAPACITY * size), size);
+      data.setUsage(DynamicDrawUsage);
+      geometry.setAttribute(name, data);
+      return data;
+    };
+    this.anchor = attribute('aAnchor', 4); // position, width in pixels
+    this.values = attribute('aValues', 4); // health, trailing, shield, mana (shares)
+    this.extra = attribute('aExtra', 4); // health per share, height, has mana, gauge
+    this.color = attribute('aColor', 3);
+    const material = new ShaderMaterial({
+      uniforms: { uViewport: this.viewport },
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        uniform vec2 uViewport;
+        attribute vec4 aAnchor;
+        attribute vec4 aValues;
+        attribute vec4 aExtra;
+        attribute vec3 aColor;
+        varying vec2 vPixel;
+        varying vec2 vSize;
+        varying vec4 vValues;
+        varying vec4 vExtra;
+        varying vec3 vColor;
+        void main() {
+          vec4 clip = projectionMatrix * viewMatrix * vec4(aAnchor.xyz, 1.0);
+          vSize = vec2(aAnchor.w, aExtra.y);
+          // Whole pixels keep the thin lines crisp.
+          vec2 screen = floor((clip.xy / clip.w * 0.5 + 0.5) * uViewport) + 0.5;
+          screen += position.xy * vSize + vec2(0.0, vSize.y * 0.5);
+          gl_Position = vec4((screen / uViewport * 2.0 - 1.0) * clip.w, clip.z, clip.w);
+          vPixel = (position.xy + 0.5) * vSize;
+          vValues = aValues;
+          vExtra = aExtra;
+          vColor = aColor;
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec2 vPixel;
+        varying vec2 vSize;
+        varying vec4 vValues;
+        varying vec4 vExtra;
+        varying vec3 vColor;
+        void main() {
+          vec2 inner = vPixel - 2.0;
+          vec2 area = vSize - 4.0;
+          vec3 color = vec3(0.045, 0.04, 0.06);
+          float alpha = 0.86;
+          if (inner.x >= 0.0 && inner.y >= 0.0 && inner.x < area.x && inner.y < area.y) {
+            float manaHeight = vExtra.z > 0.5 ? 4.0 : 0.0;
+            float x = inner.x / area.x;
+            if (inner.y < manaHeight - 1.0) {
+              color = x < vValues.w ? vec3(0.36, 0.55, 0.92) : vec3(0.1, 0.12, 0.2);
+            } else if (inner.y >= manaHeight) {
+              float h = (inner.y - manaHeight) / (area.y - manaHeight);
+              color = vec3(0.13, 0.12, 0.15);
+              if (x < vValues.y) color = vec3(0.98, 0.88, 0.7);
+              if (x < vValues.x) color = vColor * (0.74 + 0.42 * h);
+              else if (x < vValues.x + vValues.z) color = vec3(0.86, 0.88, 0.92);
+              float notch = fract(x * vExtra.x / 100.0) * 100.0 / vExtra.x * area.x;
+              if (x < vValues.x + vValues.z && notch < 1.0 && inner.x > 1.0 && vExtra.x < 2600.0) color *= 0.42;
+            }
+            alpha = 1.0;
+          }
+          // Colors above are meant as they appear on screen, so no conversion follows.
+          gl_FragColor = vec4(color, alpha);
+        }`,
+    });
+    this.mesh = new Mesh(geometry, material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 40;
+  }
+
+  update(actors: ReadonlyMap<number, UnitActor>, player: number, width: number, height: number): void {
+    this.viewport.value.set(width, height);
+    let i = 0;
+    const playerTeam = actors.get(player)?.view.team ?? 0;
+    for (const actor of actors.values()) {
+      const { view, def } = actor;
+      if (!actor.model.root.visible || (view.flags & FLAG.alive) === 0 || i >= CAPACITY) continue;
+      const champion = def.kind === 'champion';
+      const small = def.radius < 0.6;
+      const pool = Math.max(1, view.maxHealth);
+      const total = Math.max(1, (view.health + view.shield) / pool);
+      this.anchor.setXYZW(
+        i,
+        view.x,
+        def.height + 0.35 + view.lift,
+        -view.y,
+        champion ? 104 : small ? 48 : 76,
+      );
+      this.values.setXYZW(
+        i,
+        view.health / pool / total,
+        actor.trailingHealth / pool / total,
+        view.shield / pool / total,
+        view.maxMana > 0 ? view.mana / view.maxMana : 0,
+      );
+      this.extra.setXYZW(
+        i,
+        pool * total,
+        champion ? 17 : small ? 8 : 11,
+        view.maxMana > 0 ? 1 : 0,
+        view.resource,
+      );
+      const color = actor.id === player ? SELF : view.team === playerTeam ? ALLY : ENEMY;
+      this.color.setXYZ(i, color[0], color[1], color[2]);
+      i++;
+    }
+    this.geometry.instanceCount = i;
+    this.mesh.visible = i > 0;
+    for (const attribute of [this.anchor, this.values, this.extra, this.color]) attribute.needsUpdate = true;
+  }
+}

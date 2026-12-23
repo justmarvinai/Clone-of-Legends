@@ -1,0 +1,78 @@
+import { create } from 'zustand';
+import type { Slot } from '../../sim/core/constants.ts';
+import type { PerfReport } from './meter.ts';
+
+export interface HudAbility {
+  slot: Slot;
+  rank: number;
+  remaining: number;
+  duration: number;
+  mana: number;
+  usable: boolean;
+}
+
+export interface HudState {
+  ready: boolean;
+  paused: boolean;
+  health: number;
+  maxHealth: number;
+  mana: number;
+  maxMana: number;
+  level: number;
+  /** Passive gauge, 0 to 1. */
+  gauge: number;
+  range: number;
+  moveSpeed: number;
+  attacksPerSecond: number;
+  alive: boolean;
+  abilities: HudAbility[];
+  /** Damage per second over the last seconds of fighting. */
+  dps: number;
+  lastHit: number;
+  notice: { text: string; at: number } | null;
+  perf: PerfReport | null;
+  /** Ability whose range is previewed because the mouse rests on its button. */
+  previewSlot: Slot | null;
+}
+
+export const useHud = create<HudState>(() => ({
+  ready: false,
+  paused: false,
+  health: 0,
+  maxHealth: 1,
+  mana: 0,
+  maxMana: 1,
+  level: 1,
+  gauge: 0,
+  range: 0,
+  moveSpeed: 0,
+  attacksPerSecond: 0,
+  alive: true,
+  abilities: [],
+  dps: 0,
+  lastHit: 0,
+  notice: null,
+  perf: null,
+  previewSlot: null,
+}));
+
+/** Damage per second, counted from the first to the last hit of the current fight. */
+export class DamageMeter {
+  private readonly hits: { at: number; amount: number }[] = [];
+  lastHit = 0;
+
+  add(at: number, amount: number): void {
+    if (this.hits.length > 0 && at - this.hits[this.hits.length - 1].at > 3) this.hits.length = 0;
+    this.hits.push({ at, amount });
+    while (at - this.hits[0].at > 8) this.hits.shift();
+    this.lastHit = amount;
+  }
+
+  dps(now: number): number {
+    if (this.hits.length < 2 || now - this.hits[this.hits.length - 1].at > 5) return 0;
+    let sum = 0;
+    // The first hit opens the interval, so it does not count as output of it.
+    for (let i = 1; i < this.hits.length; i++) sum += this.hits[i].amount;
+    return sum / Math.max(1, this.hits[this.hits.length - 1].at - this.hits[0].at);
+  }
+}

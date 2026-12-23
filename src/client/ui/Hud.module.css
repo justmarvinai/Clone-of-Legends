@@ -1,0 +1,248 @@
+.panel {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 456px;
+  translate: -50%;
+  padding: 12px 18px 12px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 20px;
+  background: var(--glass);
+  pointer-events: none;
+}
+
+.dials {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.dial {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  color: #f7dfae;
+  background: radial-gradient(circle at 34% 26%, #5a4a3f, #2c2732 72%);
+  box-shadow:
+    0 0 0 2px var(--brass),
+    0 0 0 5px #14131b,
+    0 3px 10px #0009;
+  pointer-events: auto;
+}
+
+/* Hour marks around every dial. */
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffe2a03d 0 2.5deg, transparent 2.5deg 30deg);
+  mask: radial-gradient(circle, transparent 82%, #000 83%);
+}
+
+.dial[data-ultimate] {
+  width: 68px;
+  height: 68px;
+}
+.dial[data-passive] {
+  width: 50px;
+  height: 50px;
+  color: #cfe0ff;
+}
+
+.dial[data-state="ready"]:hover {
+  background: radial-gradient(circle at 34% 26%, #7a6248, #352e38 72%);
+}
+.dial[data-state="locked"] {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.dial[data-state="blocked"] .icon {
+  color: #7f8fd0;
+  opacity: 0.6;
+}
+.dial[data-state="waiting"] .icon {
+  opacity: 0.4;
+}
+
+.icon {
+  position: absolute;
+  inset: 17%;
+}
+.icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The cooldown is a shadow that wanders around the dial. */
+.shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(#0d0c14c9 calc(var(--share) * 360deg), transparent 0);
+  scale: -1 1;
+}
+
+.gauge {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: conic-gradient(#ffd27a calc(var(--share) * 360deg), transparent 0);
+  mask: radial-gradient(circle, transparent 66%, #000 67%);
+}
+
+.count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 25px var(--display);
+  color: #fff;
+  text-shadow: 0 1px 4px #000;
+}
+
+.dial kbd {
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  min-width: 20px;
+  translate: -50%;
+  padding: 0 5px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 6px;
+  background: #17161f;
+  color: #f1e3c4;
+  font: 700 13px / 18px var(--body);
+  text-align: center;
+}
+
+.level {
+  position: absolute;
+  right: -7px;
+  bottom: -6px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--brass);
+  border-radius: 50%;
+  background: #17161f;
+  font: 700 14px / 21px var(--display);
+  text-align: center;
+}
+
+.ranks {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  display: flex;
+  gap: 3px;
+  translate: -50%;
+}
+.ranks i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #14131b;
+  box-shadow: 0 0 0 1px var(--brass-dim);
+}
+.ranks i[data-on] {
+  background: #ffd27a;
+}
+
+.bar {
+  position: relative;
+  height: 21px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #0e0d14;
+  color: #fff;
+  font: 700 14px / 21px var(--body);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.bar[data-kind="mana"] {
+  height: 15px;
+  font-size: 12px;
+  line-height: 15px;
+}
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--share));
+  transform-origin: left;
+  background: linear-gradient(#77c26a, #4b9145);
+}
+.bar[data-kind="mana"]::before {
+  background: linear-gradient(#6d9bea, #4468b4);
+}
+.bar span {
+  position: relative;
+  text-shadow: 0 1px 2px #000b;
+}
+
+.tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 18px);
+  z-index: 5;
+  width: 270px;
+  translate: -50%;
+  padding: 11px 14px 12px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 12px;
+  background: #1b1a24f5;
+  color: var(--ink);
+  font: 500 15px / 1.35 var(--body);
+  visibility: hidden;
+}
+.dial:hover .tip {
+  visibility: visible;
+}
+.tip strong {
+  font: 700 19px var(--display);
+  color: #ffd98f;
+}
+.tip em {
+  display: block;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.tip p {
+  margin: 5px 0 0;
+}
+
+.notice,
+.fallen {
+  position: absolute;
+  left: 50%;
+  bottom: 178px;
+  translate: -50%;
+  padding: 5px 15px;
+  border-radius: 9px;
+  background: #1b1a24d9;
+  color: #ffc9b3;
+  font: 700 17px var(--body);
+  pointer-events: none;
+}
+.notice {
+  animation: fade 1.1s forwards;
+}
+.fallen {
+  bottom: 50%;
+  font: 700 27px var(--display);
+}
+
+@keyframes fade {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
