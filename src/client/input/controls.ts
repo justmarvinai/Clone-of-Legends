@@ -258,6 +258,7 @@ export class Controls {
         break;
       case 'stop':
       case 'hold':
+      case 'taunt':
         this.aim = null;
         this.target.send({ type: action.type }, at);
         break;

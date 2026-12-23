@@ -8,6 +8,7 @@ export type Action =
         | 'quickAttack'
         | 'stop'
         | 'hold'
+        | 'taunt'
         | 'center'
         | 'lock'
         | 'overlay'
@@ -51,6 +52,7 @@ export const actions = {
   champions: { action: { type: 'champions' }, keys: ['KeyC', 'Backquote'] },
   stop: { action: { type: 'stop' }, keys: ['KeyS'] },
   hold: { action: { type: 'hold' }, keys: ['KeyH'] },
+  taunt: { action: { type: 'taunt' }, keys: ['KeyV'] },
   shop: { action: { type: 'shop' }, keys: ['KeyP'] },
   score: { action: { type: 'score' }, keys: ['Tab'] },
   ping: { action: { type: 'ping' }, keys: ['KeyG'] },

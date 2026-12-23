@@ -165,6 +165,11 @@ describe('moving and attacking', () => {
     expect(sent.pop()).toMatchObject({ type: 'attack' });
   });
 
+  it('stops, holds and shows off with one key each', () => {
+    for (const code of ['KeyS', 'KeyH', 'KeyV']) press(code);
+    expect(sent).toEqual([{ type: 'stop' }, { type: 'hold' }, { type: 'taunt' }]);
+  });
+
   it('ignores left clicks on the interface, except on the minimap', () => {
     press('KeyA');
     down(0, {}, new FakeElement());
