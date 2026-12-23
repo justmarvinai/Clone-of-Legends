@@ -1,15 +1,21 @@
 import { useId, useState } from 'react';
 import { type CastMode, useSettings } from '../app/settings.ts';
+import { recommend } from '../game/benchmark.ts';
 import { useHud } from '../game/hud.ts';
 import type { Session } from '../game/session.ts';
+import type { QualityLevel } from '../render/quality.ts';
 import css from './Panels.module.css';
 import { text } from './text.ts';
 
 const MAX_LEVEL = 16;
+/** The slider moves the line between day and dusk this far to each side, in units. */
+const DAYLIGHT_REACH = 48;
 
 export function TrainingPanel({ session, startLevel }: { session: Session; startLevel: number }) {
   const [noCooldowns, setNoCooldowns] = useState(false);
   const [freeMana, setFreeMana] = useState(false);
+  const [opponent, setOpponent] = useState(true);
+  const [daylight, setDaylight] = useState(0.5);
   const { dps, lastHit, attacksPerSecond, range, level } = useHud();
   const shown = level || startLevel;
   const t = text.training;
@@ -50,6 +56,22 @@ export function TrainingPanel({ session, startLevel }: { session: Session; start
           session.train({ type: 'freeMana', on });
         }}
       />
+      <Toggle
+        label={t.opponent}
+        on={opponent}
+        onChange={(on) => {
+          setOpponent(on);
+          session.train({ type: 'opponent', on });
+        }}
+      />
+      <Slider
+        label={t.daylight}
+        value={daylight}
+        onChange={(value) => {
+          setDaylight(value);
+          session.setDaylight((value - 0.5) * DAYLIGHT_REACH * 2);
+        }}
+      />
       <button type="button" className={css.button} onClick={() => session.train({ type: 'resetUnits' })}>
         {t.reset}
       </button>
@@ -84,24 +106,18 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
 
 export function PerfPanel({ session }: { session: Session }) {
   const perf = useHud((state) => state.perf);
-  const [copied, setCopied] = useState(false);
   if (!perf) return null;
   const t = text.perf;
   const rows: [string, string][] = [
     [t.fps, perf.fps.toFixed(0)],
     [t.low, perf.lowFps.toFixed(0)],
     [t.frame, `${perf.frameMs.toFixed(1)} ms`],
+    [t.gpu, perf.gpuMs === null ? '–' : `${perf.gpuMs.toFixed(1)} ms`],
+    [t.scale, `${Math.round(perf.scale * 100)} %`],
     [t.tick, `${perf.tickP99.toFixed(2)} ms`],
     [t.input, perf.inputCount ? `${perf.inputMs.toFixed(0)} ms` : '–'],
     [t.draw, String(perf.calls)],
   ];
-  const copy = async () => {
-    const numbers = Object.entries(perf).map(([name, value]) => `${name}: ${Math.round(value * 100) / 100}`);
-    const machine = Object.entries(session.describeMachine()).map(([name, value]) => `${name}: ${value}`);
-    await navigator.clipboard.writeText(['Sunderlight report', ...machine, ...numbers].join('\n'));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
   return (
     <section className={css.panel} data-side="right" data-testid="perf">
       <h2>{t.title}</h2>
@@ -110,9 +126,89 @@ export function PerfPanel({ session }: { session: Session }) {
           <Fact key={name} name={name} value={value} />
         ))}
       </dl>
-      <button type="button" className={css.button} onClick={copy}>
-        {copied ? t.copied : t.copy}
-      </button>
+      <CopyButton read={() => session.report()} />
+    </section>
+  );
+}
+
+function CopyButton({ read }: { read: () => string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard.writeText(read());
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <button type="button" className={css.button} onClick={copy}>
+      {copied ? text.perf.copied : text.perf.copy}
+    </button>
+  );
+}
+
+const LEVELS: readonly QualityLevel[] = ['low', 'medium', 'high'];
+
+/** What the performance test shows while it runs and when it is over. */
+export function TestPanel({ onLeave }: { onLeave: () => void }) {
+  const { benchmark, results, report } = useHud();
+  const t = text.test;
+  if (results) {
+    const best = recommend(results);
+    return (
+      <div className={css.veil}>
+        <div className={css.menu} role="dialog" aria-label={t.done}>
+          <h1>{t.done}</h1>
+          <table className={css.table}>
+            <thead>
+              <tr>
+                {t.columns.map((name) => (
+                  <th key={name}>{name}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {results.map(({ level, fps, lowFps, cpuMs, gpuMs }) => (
+                <tr key={level} data-best={level === best || undefined}>
+                  <th>{text.settings[level]}</th>
+                  <td>{fps.toFixed(0)}</td>
+                  <td>{lowFps.toFixed(0)}</td>
+                  <td>{cpuMs.toFixed(1)} ms</td>
+                  <td>{gpuMs === null ? '–' : `${gpuMs.toFixed(1)} ms`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            {t.advice}: <b>{text.settings[best]}</b>
+          </p>
+          <footer>
+            <CopyButton read={() => report} />
+            <button
+              type="button"
+              className={css.button}
+              data-main
+              onClick={() => {
+                useSettings.getState().set({ quality: best });
+                onLeave();
+              }}
+            >
+              {t.use}
+            </button>
+            <button type="button" className={css.button} onClick={onLeave}>
+              {t.leave}
+            </button>
+          </footer>
+        </div>
+      </div>
+    );
+  }
+  if (!benchmark) return null;
+  return (
+    <section className={css.test} data-testid="benchmark">
+      <h2>{t.running}</h2>
+      <progress value={benchmark.progress} />
+      <p>
+        {t.level}: {text.settings[benchmark.level]}
+      </p>
     </section>
   );
 }
@@ -149,6 +245,24 @@ export function PauseMenu({ session, onLeave }: { session: Session; onLeave: () 
               label={t.camera}
               on={settings.cameraLocked}
               onChange={(cameraLocked) => settings.set({ cameraLocked })}
+            />
+            <fieldset className={css.choice} data-row>
+              <legend>{t.quality}</legend>
+              {LEVELS.map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  aria-pressed={settings.quality === level}
+                  onClick={() => settings.set({ quality: level })}
+                >
+                  {t[level]}
+                </button>
+              ))}
+            </fieldset>
+            <Toggle
+              label={t.dynamic}
+              on={settings.dynamicResolution}
+              onChange={(dynamicResolution) => settings.set({ dynamicResolution })}
             />
             <Slider
               label={t.volume}

@@ -115,6 +115,10 @@ export const sundial: MapDef = {
   spawns: [
     { def: 'tower.dawn', team: DAWN, x: -31, y: 5.2, facing: 0 },
     { def: 'tower.dusk', team: DUSK, x: 31, y: -5.2, facing: Math.PI },
+    // Practice corner behind the fence. Nobody but the player cares about it.
+    { def: 'straw.post', team: DUSK, x: -45.2, y: -12.2, facing: 0.5 },
+    { def: 'straw.post', team: DUSK, x: -42.4, y: -13.4, facing: 0.8 },
+    { def: 'straw.post', team: DUSK, x: -39.4, y: -12.6, facing: 1.1 },
   ],
 };
 
@@ -125,6 +129,7 @@ export const stress: MapDef = {
   ...sundial,
   id: 'stress',
   start: { x: -9, y: 0 },
+  rival: undefined,
   waves: { ...sundial.waves!, first: 0.1, every: 4, limit: 30 },
   spawns: [
     ...sundial.spawns,

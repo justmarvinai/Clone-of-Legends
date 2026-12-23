@@ -1,12 +1,8 @@
 import { MeshLambertMaterial, type Texture } from 'three';
 import { useWorldLight } from '../light/world.ts';
+import type { UnitLights } from './model.ts';
 
-export interface UnitMaterial extends MeshLambertMaterial {
-  /** 0 to 1, whitens the whole figure for a moment after a hit. */
-  flash: { value: number };
-  /** Strength of the coloured rim while hovered. */
-  hover: { value: number };
-}
+export interface UnitMaterial extends MeshLambertMaterial, UnitLights {}
 
 export interface UnitLook {
   /** Colour with shine in the alpha channel: around 0.5 metal, 1 glowing. */
@@ -14,6 +10,8 @@ export interface UnitLook {
   normalMap?: Texture | null;
   /** World pieces change their colours at dusk. Figures keep theirs, so that they stay recognisable. */
   world?: boolean;
+  /** Drawn by a crowd: flash, hover and fade come per figure from the vertex shader. */
+  crowd?: boolean;
 }
 
 /** Lines that turn base colour into the final look of a figure. Shared with the instanced minions. */
@@ -31,10 +29,26 @@ export const UNIT_FINISH = /* glsl */ `
   outgoingLight += diffuseColor.rgb * glow * 2.6;
 `;
 
+/** Figures come and go in a pattern of small dots, which needs no sorting. */
+export const DISSOLVE = /* glsl */ `
+  if (uFade < 0.995 && uFade < fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(0.0671, 0.0058))))) discard;
+`;
+
 /** A soft light from behind separates figures from the ground. */
 const RIM = /* glsl */ `
   outgoingLight += rim * saturate(up + 0.55) * mix(vec3(0.42, 0.5, 0.95), vec3(0.95, 0.75, 0.5), day) * 0.55;
 `;
+
+const OWN_LIGHTS = `#include <common>
+uniform float uFlash;
+uniform float uHover;
+uniform float uFade;`;
+
+const CROWD_LIGHTS = `#include <common>
+varying vec3 vLights;
+#define uFlash vLights.x
+#define uHover vLights.y
+#define uFade vLights.z`;
 
 /** Painted material of one figure. Each figure has its own, so that it can flash alone. */
 export function unitMaterial(look: UnitLook = {}): UnitMaterial {
@@ -45,15 +59,17 @@ export function unitMaterial(look: UnitLook = {}): UnitMaterial {
   }) as UnitMaterial;
   material.flash = { value: 0 };
   material.hover = { value: 0 };
+  material.fade = { value: 1 };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uFlash = material.flash;
     shader.uniforms.uHover = material.hover;
+    shader.uniforms.uFade = material.fade;
     useWorldLight(shader, { tone: look.world, fog: look.world });
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uFlash;\nuniform float uHover;')
+      .replace('#include <common>', look.crowd ? CROWD_LIGHTS : OWN_LIGHTS)
       .replace(
         '#include <map_fragment>',
-        /* glsl */ `
+        /* glsl */ `${DISSOLVE}
         float shine = 0.0;
         #ifdef USE_MAP
           vec4 painted = texture2D(map, vMapUv);
@@ -66,12 +82,14 @@ export function unitMaterial(look: UnitLook = {}): UnitMaterial {
         '#include <opaque_fragment>',
         /* glsl */ `${UNIT_FINISH}${look.world ? '' : RIM}
         outgoingLight += (0.12 + rim * 1.8) * uHover * vec3(1.0, 0.2, 0.1);
-        outgoingLight = mix(outgoingLight, vec3(1.9, 1.75, 1.5), uFlash * 0.7);
+        // A hit lights the figure up but keeps its shapes readable.
+        outgoingLight = mix(outgoingLight, outgoingLight * 1.9 + vec3(0.42, 0.36, 0.26), uFlash * 0.8);
+        outgoingLight += rim * uFlash * vec3(1.5, 1.25, 0.85);
         #include <opaque_fragment>`,
       );
   };
   // One program for all figures of the same kind.
   material.customProgramCacheKey = () =>
-    `unit-${Boolean(look.map)}-${Boolean(look.normalMap)}-${Boolean(look.world)}`;
+    `unit-${[look.map, look.normalMap, look.world, look.crowd].map(Boolean).join('-')}`;
   return material;
 }

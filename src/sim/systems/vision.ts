@@ -1,11 +1,10 @@
-import type { TeamId } from '../core/constants.ts';
+import { SIGHT, type TeamId } from '../core/constants.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { insideZone } from './zones.ts';
 
 /** Ticks between two looks around. Ten times per second is faster than anybody notices. */
 const LOOK_EVERY = 6;
-export const SIGHT = { champion: 13, minion: 9, structure: 12, monster: 7, training: 9 } as const;
 
 /** Whether a team currently sees a unit. Concealing zones only reveal units to enemies who are inside too. */
 export function canSee(world: World, team: TeamId, unit: Unit): boolean {

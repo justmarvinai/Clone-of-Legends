@@ -9,9 +9,10 @@ import {
   PlaneGeometry,
   ShaderMaterial,
 } from 'three';
+import { WORLD_LIGHT_PARS, worldLight } from '../light/world.ts';
 import { NOISE } from '../noise.glsl.ts';
 
-const CAPACITY = 3000;
+const CAPACITY = 5000;
 
 export type Rgba = readonly [number, number, number, number];
 
@@ -30,8 +31,11 @@ export interface Particle {
   fade?: Rgba;
   gravity?: number;
   drag?: number;
-  /** 0 soft light, 1 puff of smoke, 2 spark stretched along its flight, 3 straw or splinter. */
-  shape?: 0 | 1 | 2 | 3;
+  /**
+   * 0 soft light, 1 puff of smoke, 2 spark stretched along its flight, 3 straw or splinter,
+   * 4 star of light, 5 stone or lump that catches light.
+   */
+  shape?: 0 | 1 | 2 | 3 | 4 | 5;
   /** 1 adds light, 0 covers what is behind. */
   glow?: number;
 }
@@ -72,7 +76,7 @@ export class Particles {
     this.f = attribute('aKind', 3); // shape, glow, random
     geometry.instanceCount = CAPACITY;
     const material = new ShaderMaterial({
-      uniforms: { uTime: this.time },
+      uniforms: { uTime: this.time, ...worldLight },
       transparent: true,
       depthWrite: false,
       blending: CustomBlending,
@@ -80,6 +84,7 @@ export class Particles {
       blendDst: OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */ `
         uniform float uTime;
+        ${WORLD_LIGHT_PARS}
         attribute vec4 aStart;
         attribute vec4 aVelocity;
         attribute vec4 aSize;
@@ -100,7 +105,7 @@ export class Particles {
           vec4 center = viewMatrix * vec4(world, 1.0);
           float size = mix(aSize.x, aSize.y, 1.0 - (1.0 - age) * (1.0 - age));
           vec2 corner = position.xy * size;
-          if (aKind.x > 1.5) {
+          if (aKind.x > 1.5 && aKind.x < 3.5) {
             vec3 v = aVelocity.xyz * exp(-drag * seconds) - vec3(0.0, aSize.z * seconds, 0.0);
             vec2 flight = (viewMatrix * vec4(v, 0.0)).xy;
             float speed = length(flight);
@@ -110,13 +115,17 @@ export class Particles {
             float stretch = aKind.x > 2.5 ? 4.0 : 1.0 + speed * 0.22;
             corner = dir * position.y * size * stretch + vec2(-dir.y, dir.x) * position.x * size;
           } else {
-            float spin = aKind.z * 6.28 + seconds * (aKind.z - 0.5) * 1.4;
+            float spin = aKind.z * 6.28 + seconds * (aKind.z - 0.5) * (aKind.x > 4.5 ? 14.0 : 1.4);
             corner = mat2(cos(spin), -sin(spin), sin(spin), cos(spin)) * corner;
           }
           center.xy += corner;
           gl_Position = projectionMatrix * center;
           vUv = position.xy * 2.0;
           vColor = mix(aColor, aFade, age);
+          // Smoke and stones are lit by the world. Sparks bring their own light.
+          vec4 field = fieldAt(world.xz);
+          vec3 light = skyLight(0.6, field.r) + sunLight(field.r) * 0.55 + uLamp * field.g * (1.0 - field.r) * 0.6;
+          vColor.rgb *= mix(light * (0.35 + 0.65 * field.b), vec3(1.0), aKind.y);
           vKind = aKind;
           vAge = age;
         }`,
@@ -136,14 +145,25 @@ export class Particles {
             float n = fbm(vUv * 1.6 + vKind.z * 31.0 + vAge * 0.5);
             alpha = smoothstep(1.0, 0.35, r + (n - 0.5) * 0.9);
             color *= 0.78 + 0.5 * n + 0.18 * vUv.y;
+          } else if (vKind.x > 4.5) {
+            float n = fbm(vUv * 1.3 + vKind.z * 57.0);
+            alpha = smoothstep(0.06, 0.0, r - 0.62 - 0.3 * n);
+            color *= 0.6 + 0.8 * smoothstep(0.9, -0.9, vUv.x - vUv.y + n);
+          } else if (vKind.x > 3.5) {
+            // Rays of different length around a hot core.
+            float angle = atan(vUv.y, vUv.x);
+            float rays = 0.45 + 0.35 * sin(angle * 5.0 + vKind.z * 9.0) + 0.2 * sin(angle * 9.0 + vKind.z * 23.0);
+            float reach = 1.0 - r / max(0.05, rays);
+            alpha = pow(max(0.0, reach), 0.7) + pow(max(0.0, 1.0 - r * 1.5), 2.0) * 1.2;
+            alpha = min(alpha, 1.0) * smoothstep(1.0, 0.8, r);
+            // The core burns white.
+            color = mix(color, vec3(max(color.r, max(color.g, color.b)) * 1.25), pow(max(0.0, 1.0 - r * 2.2), 1.5));
           } else {
             alpha = smoothstep(1.0, 0.3, abs(vUv.x)) * smoothstep(1.0, 0.4, abs(vUv.y));
           }
           alpha *= vColor.a;
           if (alpha < 0.004) discard;
           gl_FragColor = vec4(color, 1.0);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
           gl_FragColor = vec4(gl_FragColor.rgb * alpha, alpha * (1.0 - vKind.y));
         }`,
     });

@@ -1,12 +1,12 @@
 import { content, rivalOf } from '../content/index.ts';
-import type { Command, TrainingCommand } from '../sim/core/commands.ts';
+import type { Command } from '../sim/core/commands.ts';
 import { DUSK } from '../sim/core/constants.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import { World } from '../sim/core/world.ts';
 import { canSee } from '../sim/systems/vision.ts';
 import { PLAYER_TEAM, SnapshotEncoder } from './encode.ts';
-import type { FromWorker } from './protocol.ts';
+import type { FromWorker, HostCommand } from './protocol.ts';
 
 /** Owns one running match. Free of worker specifics, so tests can drive it directly. */
 export class SimHost {
@@ -14,6 +14,8 @@ export class SimHost {
   readonly player: Unit;
   private readonly encoder = new SnapshotEncoder();
   private readonly spare: ArrayBuffer[] = [];
+  private rival: Unit | null = null;
+  private readonly rivalDef: string;
   private ack = 0;
   private sentVisuals = -1;
   private readonly clock: () => number;
@@ -24,10 +26,11 @@ export class SimHost {
   ) {
     this.clock = clock;
     this.world = new World(content, { seed: options.seed, map: options.map });
-    const { start, rival } = this.world.map;
+    this.rivalDef = rivalOf(options.champion);
+    const { start } = this.world.map;
     this.player = this.world.spawn({ def: options.champion, team: PLAYER_TEAM, x: start.x, y: start.y });
     this.world.train(this.player, { type: 'setLevel', level: options.level });
-    if (rival) this.world.spawn({ def: rivalOf(options.champion), team: DUSK, ...rival, facing: Math.PI });
+    this.setOpponent(true);
     for (const unit of this.world.units) {
       if (unit !== this.player && unit.def.kind === 'champion') {
         this.world.train(unit, { type: 'setLevel', level: options.level });
@@ -41,8 +44,27 @@ export class SimHost {
     this.ack = Math.max(this.ack, seq);
   }
 
-  train(command: TrainingCommand): void {
+  train(command: HostCommand): void {
+    if (command.type === 'opponent') {
+      this.setOpponent(command.on);
+      return;
+    }
     this.world.train(this.player, command);
+    // The sparring partner keeps the level of the player.
+    if (command.type === 'setLevel' && this.rival?.alive) this.world.train(this.rival, command);
+  }
+
+  private setOpponent(on: boolean): void {
+    const { world } = this;
+    const { rival: place } = world.map;
+    if (!place || on === (this.rival !== null)) return;
+    if (on) {
+      this.rival = world.spawn({ def: this.rivalDef, team: DUSK, ...place, facing: Math.PI });
+      world.train(this.rival, { type: 'setLevel', level: this.player.level });
+    } else {
+      world.dismiss(this.rival!);
+      this.rival = null;
+    }
   }
 
   recycle(buffer: ArrayBuffer): void {

@@ -1,20 +1,24 @@
 import {
+  CustomBlending,
   DynamicDrawUsage,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   Mesh,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   PlaneGeometry,
   ShaderMaterial,
 } from 'three';
+import { NOISE } from '../noise.glsl.ts';
 import type { Rgba } from './particles.ts';
 
-const CAPACITY = 160;
+const CAPACITY = 320;
 
 /**
  * 0 ring, 1 line with arrow head, 2 filled circle, 3 expanding shock ring, 4 sundial ticks for clicks,
- * 5 box, 6 cone, 7 expanding shock cone.
+ * 5 box, 6 cone, 7 expanding shock cone, 8 stain, 9 cracks in the ground.
  */
-export type DecalShape = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type DecalShape = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 /** Flat shapes on the ground: team rings, aiming aids, warnings, shock waves. Rebuilt every frame. */
 export class Decals {
@@ -41,6 +45,9 @@ export class Decals {
     this.color = attribute('aColor');
     const material = new ShaderMaterial({
       transparent: true,
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
@@ -69,13 +76,25 @@ export class Decals {
         varying vec2 vHalf;
         varying vec3 vLook;
         varying vec4 vColor;
+        ${NOISE}
         float band(float d, float width) {
           float soft = fwidth(d) * 1.2;
           return 1.0 - smoothstep(width - soft, width + soft, abs(d));
         }
+        /** Runs outward with a sharp front, a trail of echoes and fine rays, like a wave in shallow water. */
+        float wavefront(float r, float age, float trail) {
+          float at = (1.0 - (1.0 - age) * (1.0 - age)) * 0.97;
+          float behind = at - r;
+          float front = behind < 0.0 ? smoothstep(-0.03, 0.0, behind) : exp(-behind * trail * 2.2);
+          float echo = behind > 0.0 ? pow(0.5 + 0.5 * cos(behind * 44.0), 5.0) * exp(-behind * trail) * 0.7 : 0.0;
+          float rays = 0.45 + 0.75 * noise(vUv / max(r, 0.001) * 11.0 + r * 3.0);
+          return (front + echo) * rays * pow(1.0 - age, 1.2);
+        }
         void main() {
           float r = length(vUv);
           float alpha = 0.0;
+          // How much the mark hides the ground. Light only adds to it.
+          float cover = 1.0;
           vec2 p = vUv * vHalf;
           if (vLook.x < 0.5) {
             float edge = (1.0 - r) * vHalf.x;
@@ -95,16 +114,27 @@ export class Decals {
             alpha += fill * vLook.y * step(along, vHalf.x * 2.0 * vLook.y) * 0.45;
           } else if (vLook.x < 2.5) {
             alpha = smoothstep(1.0, 0.0, r);
+            alpha *= alpha * (1.0 - vLook.y);
+            cover = 0.0;
           } else if (vLook.x < 3.5) {
-            float at = 1.0 - (1.0 - vLook.y) * (1.0 - vLook.y);
-            float width = mix(0.22, 0.02, vLook.y);
-            float d = r - at * (1.0 - width);
-            alpha = smoothstep(width, 0.0, abs(d)) * (1.0 - vLook.y);
+            alpha = wavefront(r, vLook.y, 9.0);
+            cover = 0.1;
           } else if (vLook.x > 4.5 && vLook.x < 5.5) {
             vec2 gap = vHalf - abs(p);
             float edge = min(gap.x, gap.y);
             float soft = fwidth(edge) * 1.2;
             alpha = 0.2 + 0.8 * (1.0 - smoothstep(0.05, 0.05 + soft, edge));
+          } else if (vLook.x > 8.5) {
+            // Cracks run out from the middle in broken lines. vLook.z tells one spot from the next.
+            float angle = atan(vUv.y, vUv.x);
+            float bend = noise(vUv * 5.0 + vLook.z) * 0.7;
+            float ray = abs(fract((angle + bend) * 9.0 / 6.2831853 + vLook.z) - 0.5);
+            float width = 0.17 * (1.0 - r) + 0.02;
+            alpha = smoothstep(width, width * 0.4, ray * min(1.0, r * 2.4 + 0.12));
+            alpha *= smoothstep(1.0, 0.65, r + noise(vUv * 4.0 + vLook.z * 3.0) * 0.4) * (1.0 - vLook.y);
+          } else if (vLook.x > 7.5) {
+            float n = fbm(vUv * 2.6 + vLook.z);
+            alpha = smoothstep(1.0, 0.25, r + (n - 0.5) * 0.9) * (1.0 - vLook.y);
           } else if (vLook.x > 5.5) {
             // Opening angle in vLook.y, for shock cones the age in vLook.z.
             float angle = abs(atan(vUv.y, vUv.x));
@@ -115,9 +145,8 @@ export class Decals {
             if (vLook.x < 6.5) {
               alpha = inside * (0.16 + 0.14 * r + 0.75 * (1.0 - smoothstep(0.05, 0.05 + soft, edge)));
             } else {
-              float at = 1.0 - (1.0 - vLook.z) * (1.0 - vLook.z);
-              float front = smoothstep(0.3, 0.0, abs(r - at * 0.92));
-              alpha = smoothstep(0.0, 0.5, side) * (front + 0.25 * step(r, at)) * (1.0 - vLook.z) * step(r, 1.0);
+              alpha = wavefront(r, vLook.z, 5.0) * smoothstep(0.0, 0.7, side);
+              cover = 0.1;
             }
           } else {
             // A small sundial: eight ticks draw in while their shadow turns.
@@ -128,12 +157,12 @@ export class Decals {
             float tick = smoothstep(0.62, 0.8, sector) * smoothstep(inner, inner + 0.05, r) * smoothstep(inner + 0.36, inner + 0.28, r);
             float dot = smoothstep(0.16, 0.08, r);
             alpha = (tick + dot) * (1.0 - vLook.y * vLook.y);
+            cover = 0.4;
           }
           alpha *= vColor.a;
           if (alpha < 0.004) discard;
-          gl_FragColor = vec4(vColor.rgb, min(1.0, alpha));
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
+          alpha = min(1.0, alpha);
+          gl_FragColor = vec4(vColor.rgb * alpha, alpha * cover);
         }`,
     });
     this.mesh = new Mesh(geometry, material);

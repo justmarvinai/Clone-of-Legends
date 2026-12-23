@@ -9,7 +9,7 @@ import {
 } from 'three';
 import type { Rgba } from './particles.ts';
 
-const CAPACITY = 96;
+const CAPACITY = 640;
 
 /** Glowing lines between two points in the air: bullet traces and beams. Rebuilt every frame. */
 export class Streaks {
@@ -66,7 +66,7 @@ export class Streaks {
           float tail = vUv.x * vUv.x;
           float glow = across * across * tail * head;
           float core = smoothstep(0.62, 0.95, across) * tail * head;
-          gl_FragColor = vec4(vColor.rgb * glow + vec3(1.0) * core, vColor.a * min(1.0, glow + core));
+          gl_FragColor = vec4(vColor.rgb * glow * 1.6 + (vColor.rgb * 0.5 + 0.7) * core * 2.4, vColor.a * min(1.0, glow + core));
         }`,
     });
     this.mesh = new Mesh(geometry, material);

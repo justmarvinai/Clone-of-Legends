@@ -121,10 +121,16 @@ function recoverFromWall(world: World, unit: Unit, step: number): void {
   unit.y += (spot.y - unit.y) * share;
 }
 
+/** Minions step aside for the champions of their own side. Enemy minions stay in the way. */
+function makesWay(minion: Unit, champion: Unit): boolean {
+  return minion.def.kind === 'minion' && champion.def.kind === 'champion' && minion.team === champion.team;
+}
+
 /** Somebody stands on the goal and the unit already touches them: this is as close as it gets. */
 function takenBySomeone(world: World, unit: Unit, x: number, y: number): boolean {
   for (const other of world.units) {
     if (other === unit || !other.alive || other.motion || other.moving || other.id === unit.target) continue;
+    if (makesWay(other, unit)) continue;
     const together = unit.def.radius + other.def.radius;
     if (distance(x, y, other.x, other.y) > together - 0.05) continue;
     if (distance(unit.x, unit.y, other.x, other.y) < together + 0.15) return true;
@@ -137,31 +143,37 @@ function findDetour(world: World, unit: Unit, dirX: number, dirY: number, ahead:
   near.length = 0;
   for (const other of world.units) {
     if (other === unit || !other.alive || other.motion || other.id === unit.target) continue;
+    if (makesWay(other, unit)) continue;
     const reach = unit.def.radius + other.def.radius + ahead;
     const dx = other.x - unit.x;
     const dy = other.y - unit.y;
     if (dx * dx + dy * dy < reach * reach) near.push(other);
   }
   if (near.length === 0 || isFree(world, unit, dirX, dirY, 0, ahead)) return 0;
-  const remembered = unit.avoidUntil > world.time ? unit.avoidSide : 0;
-  const first = remembered || roomierSide(unit, dirX, dirY);
-  let blockedAngle = 0;
-  for (const angle of DETOURS) {
-    for (const side of [first, -first]) {
-      if (!isFree(world, unit, dirX, dirY, angle * side, ahead)) continue;
-      // Narrow down to the smallest free angle so that the walk hugs the obstacle smoothly.
-      let blocked = blockedAngle;
-      let free = angle;
-      for (let i = 0; i < 3; i++) {
-        const middle = (blocked + free) / 2;
-        if (isFree(world, unit, dirX, dirY, middle * side, ahead)) free = middle;
-        else blocked = middle;
+  // Once a side is chosen it is tried completely before the other one. Otherwise units dither left and right.
+  const committed = unit.avoidUntil > world.time;
+  const first = committed ? unit.avoidSide : roomierSide(unit, dirX, dirY);
+  const order = committed ? [first, -first] : [0];
+  for (const only of order) {
+    let blockedAngle = 0;
+    for (const angle of DETOURS) {
+      for (const side of [first, -first]) {
+        if (only !== 0 && side !== only) continue;
+        if (!isFree(world, unit, dirX, dirY, angle * side, ahead)) continue;
+        // Narrow down to the smallest free angle so that the walk hugs the obstacle smoothly.
+        let blocked = blockedAngle;
+        let free = angle;
+        for (let i = 0; i < 3; i++) {
+          const middle = (blocked + free) / 2;
+          if (isFree(world, unit, dirX, dirY, middle * side, ahead)) free = middle;
+          else blocked = middle;
+        }
+        unit.avoidSide = side;
+        unit.avoidUntil = world.time + SIDE_MEMORY;
+        return free * side;
       }
-      unit.avoidSide = side;
-      unit.avoidUntil = world.time + SIDE_MEMORY;
-      return free * side;
+      blockedAngle = angle;
     }
-    blockedAngle = angle;
   }
   return Number.NaN;
 }
@@ -222,12 +234,20 @@ export function separateUnits(world: World): void {
         gap = 1;
       }
       const overlap = Math.min(MAX_SEPARATION, together - Math.hypot(b.x - a.x, b.y - a.y));
-      const shareA = a.def.anchored ? 0 : b.def.anchored ? 1 : a.moving === b.moving ? 0.5 : a.moving ? 1 : 0;
+      const shareA = shareOfWay(a, b);
       const shareB = b.def.anchored ? 0 : 1 - shareA;
       nudge(world, a, (-dx / gap) * overlap * shareA, (-dy / gap) * overlap * shareA);
       nudge(world, b, (dx / gap) * overlap * shareB, (dy / gap) * overlap * shareB);
     }
   }
+}
+
+/** How much of an overlap the first of two units has to clear, 0 to 1. */
+function shareOfWay(a: Unit, b: Unit): number {
+  if (a.def.anchored || makesWay(b, a)) return 0;
+  if (b.def.anchored || makesWay(a, b)) return 1;
+  if (a.moving === b.moving) return 0.5;
+  return a.moving ? 1 : 0;
 }
 
 function nudge(world: World, unit: Unit, dx: number, dy: number): void {

@@ -19,7 +19,8 @@ function closest(world: World, unit: Unit, reach: number, kind?: string): Unit |
   let best: Unit | null = null;
   let bestGap = reach;
   for (const other of world.units) {
-    if (!other.alive || other.team === unit.team || (kind && other.def.kind !== kind)) continue;
+    if (!other.alive || other.team === unit.team || other.def.kind === 'training') continue;
+    if (kind && other.def.kind !== kind) continue;
     const gap = distance(unit.x, unit.y, other.x, other.y);
     if (gap < bestGap && canSee(world, unit.team, other)) {
       best = other;

@@ -13,7 +13,8 @@ function closestEnemy(world: World, unit: Unit): Unit | null {
   let best: Unit | null = null;
   let bestGap = NOTICE;
   for (const other of world.units) {
-    if (!other.alive || other.team === unit.team || !canSee(world, unit.team, other)) continue;
+    if (!other.alive || other.team === unit.team || other.def.kind === 'training') continue;
+    if (!canSee(world, unit.team, other)) continue;
     const gap = distance(unit.x, unit.y, other.x, other.y) - other.def.radius;
     if (gap < bestGap) {
       best = other;

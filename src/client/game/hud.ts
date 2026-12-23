@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Slot } from '../../sim/core/constants.ts';
+import type { BenchmarkState, LevelResult } from './benchmark.ts';
 import type { PerfReport } from './meter.ts';
 
 export interface HudAbility {
@@ -13,6 +14,8 @@ export interface HudAbility {
 
 export interface HudState {
   ready: boolean;
+  /** Share of the files that are loaded. */
+  loading: number;
   paused: boolean;
   /** Index of the own champion in the content. */
   hero: number;
@@ -32,13 +35,19 @@ export interface HudState {
   dps: number;
   lastHit: number;
   notice: { text: string; at: number } | null;
-  perf: PerfReport | null;
+  perf: (PerfReport & { gpuMs: number | null; scale: number }) | null;
+  /** Running performance test. */
+  benchmark: BenchmarkState | null;
+  /** Finished performance test and its text version. */
+  results: LevelResult[] | null;
+  report: string;
   /** Ability whose range is previewed because the mouse rests on its button. */
   previewSlot: Slot | null;
 }
 
 export const useHud = create<HudState>(() => ({
   ready: false,
+  loading: 0,
   paused: false,
   hero: 0,
   health: 0,
@@ -56,6 +65,9 @@ export const useHud = create<HudState>(() => ({
   lastHit: 0,
   notice: null,
   perf: null,
+  benchmark: null,
+  results: null,
+  report: '',
   previewSlot: null,
 }));
 

@@ -469,6 +469,134 @@ def bale():
     return m
 
 
+def gate():
+    """Brannoch's Barred Way: 5.6 units wide, planted in one blow. The bars run along y."""
+    m = piece("gate", 2.0, 512)
+    wide = 1.4
+    wood = m.layer("bars", 1100, voxel=0.017)
+    for i, y in enumerate(np.linspace(-1.12, 1.12, 9)):
+        top = 0.94 + 0.05 * math.cos(i * 2.3)
+        wood.box((0, y, top / 2), (0.085, 0.17, top), "wood", r=0.018, rot=turn(x=1.5 * math.sin(i * 5.1)))
+    for z in (0.26, 0.7):
+        wood.box((0.06, 0, z), (0.07, 2.62, 0.13), "wood_dark", r=0.015)
+    both(lambda q: wood.box((0, 1.3 * q, 0.6), (0.2, 0.2, 1.22), "wood_dark", r=0.03))
+    wood.rough(0.006, 12, 3)
+    iron = m.layer("iron", 1200, voxel=0.015)
+    for i, y in enumerate(np.linspace(-1.12, 1.12, 9)):
+        top = 0.94 + 0.05 * math.cos(i * 2.3)
+        iron.cone((0, y, top + 0.075), 0.2, 0.062, 0.008, "iron", r=0.006)
+    for z in (0.26, 0.7):
+        for y in np.linspace(-1.12, 1.12, 5):
+            iron.ball((0.1, y, z), 0.036, "brass", k=0.006)
+    def post(q):
+        for z in (0.2, 0.86):
+            iron.box((0, 1.3 * q, z), (0.235, 0.235, 0.07), "iron", r=0.012)
+        iron.disc((0, 1.3 * q, 1.23), 0.15, 0.05, "brass", r=0.012)
+        iron.ball((0, 1.3 * q, 1.33), 0.1, "brass")
+    both(post)
+    # The coin slot: whoever is not a friend has to pay.
+    iron.disc((0.09, 0, 0.5), 0.17, 0.07, "brass", r=0.015, rot=turn(y=90))
+    iron.disc((-0.05, 0, 0.5), 0.15, 0.05, "brass", r=0.015, rot=turn(y=90))
+    iron.disc((0.12, 0, 0.5), 0.115, 0.05, "brass_dark", r=0.01, rot=turn(y=90))
+    iron.box((0.15, 0, 0.5), (0.03, 0.03, 0.13), "sun", r=0.005)
+    m.footprint = [(-0.13, -wide), (0.13, -wide), (0.13, wide), (-0.13, wide)]
+    m.decorate = _planks("bars")
+    return m
+
+
+def _planks(layer):
+    def decorate(c):
+        wood = np.maximum(c.on(layer, "wood"), c.on(layer, "wood_dark"))
+        c.brush(wood * ramp(0.5, 0.64, noise(c.p, 26, 26, 5, 3.0)), "#bd8550", 0.5)
+        c.brush(wood * ramp(0.46, 0.34, noise(c.p, 30, 30, 5, 9.0)), "#4a2d19", 0.55)
+        c.brush(wood * ramp(0.16, 0.0, c.p[:, 2]), "#4b3a2a", 0.6)
+
+    return decorate
+
+
+def gate_tall():
+    """One half of Closing Time: 8 units wide, 3.6 high, on iron wheels. +x is the side that pushes."""
+    m = piece("gate_tall", 2.6, 1024)
+    m.extent = 1.9
+    wide = 1.52
+    upright = np.array([[0, 0, 1.0], [1.0, 0, 0], [0, 1.0, 0]])
+    top = [(wide * 0.93 * math.cos(a), 0.98 + 0.34 * math.sin(a)) for a in np.linspace(0, math.pi, 15)]
+    wood = m.layer("planks", 1100, voxel=0.018)
+    wood.prism((0, 0, 0), [(-wide * 0.93, 0.1), (wide * 0.93, 0.1)] + top, 0.12, "wood", r=0.02, rot=upright)
+    for y in np.linspace(-1.2, 1.2, 9):
+        both(lambda q: wood.box((0.07 * q, y, 0.7), (0.03, 0.02, 2.2), "wood_dark", op="cut", k=0.02))
+    wood.rough(0.006, 10, 2)
+    iron = m.layer("iron", 2200, voxel=0.015)
+    rim = [(wide * 0.98 * math.cos(a), 0.98 + 0.39 * math.sin(a)) for a in np.linspace(0, math.pi, 17)]
+    iron.prism((0, 0, 0), [(-wide * 0.98, 0.06), (wide * 0.98, 0.06)] + rim, 0.17, "iron", r=0.02, rot=upright)
+    hole = [(wide * 0.9 * math.cos(a), 0.98 + 0.3 * math.sin(a)) for a in np.linspace(0, math.pi, 17)]
+    iron.prism((0, 0, 0), [(-wide * 0.9, 0.17), (wide * 0.9, 0.17)] + hole, 0.6, "iron", op="cut", r=0.01, k=0.01, rot=upright)
+    iron.box((0, 0, 0.72), (0.17, 0.1, 1.3), "iron", r=0.015)
+    for z in (0.36, 0.98):
+        iron.box((0, 0, z), (0.16, 2.8, 0.09), "iron", r=0.015)
+        for y in np.linspace(-1.2, 1.2, 9):
+            both(lambda q: iron.ball((0.085 * q, y, z), 0.034, "brass", k=0.006))
+    # A brass bell in the middle of each side, the sign of the Tollkeeper.
+    def bell(q):
+        iron.disc((0.09 * q, 0, 0.67), 0.27, 0.05, "brass_dark", r=0.012, rot=turn(y=90))
+        iron.ring((0.115 * q, 0, 0.67), 0.255, 0.024, "brass", rot=turn(y=90))
+        iron.cone((0.11 * q, 0, 0.67), 0.24, 0.14, 0.07, "brass", r=0.02)
+        iron.ball((0.12 * q, 0, 0.8), 0.045, "brass")
+        iron.ball((0.13 * q, 0, 0.525), 0.036, "sun")
+    both(bell)
+    for i, y in enumerate(np.linspace(-1.15, 1.15, 7)):
+        z = 0.98 + 0.39 * math.sqrt(max(0, 1 - (y / (wide * 0.98)) ** 2))
+        iron.cone((0, y, z + 0.09), 0.24, 0.05, 0.006, "iron", r=0.006)
+    def side(q):
+        iron.box((0, 1.5 * q, 0.62), (0.22, 0.13, 1.24), "iron", r=0.03)
+        iron.ball((0, 1.5 * q, 1.32), 0.11, "brass")
+        for x in (-0.13, 0.13):
+            iron.disc((x, 1.32 * q, 0.1), 0.1, 0.07, "brass_dark", r=0.015, rot=turn(x=90))
+            iron.disc((x, 0.55 * q, 0.1), 0.1, 0.07, "brass_dark", r=0.015, rot=turn(x=90))
+    both(side)
+    m.footprint = [(-0.12, -wide), (0.12, -wide), (0.12, wide), (-0.12, wide)]
+    m.decorate = _planks("planks")
+    return m
+
+
+def straw_post():
+    """Practice figure: a sack of straw on a pole that has seen many swords."""
+    m = piece("straw_post", 1.9, 512)
+    wood = m.layer("pole", 260, voxel=0.017)
+    wood.limb((0, 0, 0), (0.01, 0, 1.2), 0.055, 0.045, "wood_dark")
+    wood.limb((0, -0.42, 0.86), (0, 0.42, 0.82), 0.035, 0.035, "wood")
+    both(lambda q: wood.box((0, 0.13 * q, 0.03), (0.09, 0.26, 0.06), "wood_dark", r=0.015))
+    both(lambda q: wood.box((0.13 * q, 0, 0.03), (0.26, 0.09, 0.06), "wood_dark", r=0.015))
+    straw = m.layer("straw", 760, voxel=0.018)
+    straw.lathe((0, 0, 0), [(0, 0.3), (0.17, 0.32), (0.2, 0.5), (0.155, 0.62), (0.22, 0.82), (0.17, 0.94), (0, 0.98)], "straw", r=0.02)
+    straw.ball((0.01, 0, 1.12), (0.145, 0.14, 0.15), "straw", k=0.03)
+    both(lambda q: straw.limb((0, 0.2 * q, 0.86), (0, 0.38 * q, 0.83), 0.085, 0.07, "straw", k=0.03))
+    both(lambda q: straw.cone((0, 0.45 * q, 0.82), 0.15, 0.04, 0.085, "straw", r=0.01, rot=turn(x=-90 * q)))
+    straw.cone((0, 0, 0.24), 0.16, 0.2, 0.14, "straw", r=0.01)
+    straw.rough(0.014, 24)
+    cloth = m.layer("cloth", 420, voxel=0.017)
+    cloth.ring((0, 0, 0.61), 0.165, 0.028, "coral", tall=1.8)
+    cloth.lathe((0, 0, 0), [(0.18, 1.14), (0.31, 1.13), (0.3, 1.16), (0.17, 1.2), (0.13, 1.33), (0, 1.36), (0, 1.3), (0.1, 1.28), (0.14, 1.17)], "sail", r=0.008)
+    cloth.ring((0, 0, 1.2), 0.165, 0.018, "coral", tall=1.5)
+    cloth.disc((0.205, 0, 0.78), 0.1, 0.03, "coral", r=0.01, rot=turn(y=84))
+    cloth.disc((0.215, 0, 0.78), 0.055, 0.03, "sail", r=0.01, rot=turn(y=84))
+    cloth.disc((0.225, 0, 0.78), 0.022, 0.03, "coral", r=0.006, rot=turn(y=84))
+
+    def decorate(c):
+        s = c.on("straw", "straw")
+        c.brush(s * ramp(0.52, 0.6, noise(c.p, 34, 34, 7, 3.0)), "#f3d583", 0.7)
+        c.brush(s * ramp(0.46, 0.36, noise(c.p, 36, 36, 8, 9.0)), "#94692b", 0.65)
+        # Two button eyes and a stitched smile.
+        face = c.p - (0.15, 0, 1.12)
+        for y in (-0.05, 0.05):
+            c.brush(s * ramp(0.02, 0.013, np.hypot(face[:, 1] - y, face[:, 2] - 0.02)) * (face[:, 0] > -0.06), "#3a2a20", 1.0)
+        bow = np.abs(face[:, 2] + 0.045 - face[:, 1] ** 2 * 5)
+        c.brush(s * ramp(0.009, 0.005, bow) * (np.abs(face[:, 1]) < 0.055) * (face[:, 0] > -0.06), "#3a2a20", 1.0)
+
+    m.decorate = decorate
+    return m
+
+
 PIECES = {
     "tower_dawn": tower_dawn,
     "tower_dusk": tower_dusk,
@@ -478,6 +606,9 @@ PIECES = {
     "lamp_dusk": partial(lamp, True),
     "fence": fence,
     "bale": bale,
+    "gate": gate,
+    "gate_tall": gate_tall,
+    "straw_post": straw_post,
     "supplies_dawn": partial(supplies, False),
     "supplies_dusk": partial(supplies, True),
     **{f"tree_dawn_{i}": partial(tree, False, i) for i in (1, 2)},

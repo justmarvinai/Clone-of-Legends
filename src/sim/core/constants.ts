@@ -17,3 +17,6 @@ export const MAX_ATTACK_SPEED = 2.5;
 export const COOLDOWN_BUFFER = 0.2;
 /** Scripted units (training units, monsters) decide this often per second. */
 export const THINK_RATE = 8;
+
+/** How far units see, by kind. */
+export const SIGHT = { champion: 13, minion: 9, structure: 12, monster: 7, training: 0 } as const;

@@ -1,189 +1,190 @@
-import { type Scene, Vector3 } from 'three';
+import type { Scene } from 'three';
 import type { SimEvent } from '../../../sim/core/events.ts';
-import { ACTION, FLAG } from '../../../worker/protocol.ts';
+import { ABILITY_SLOTS, ACTION, FLAG } from '../../../worker/protocol.ts';
 import type { SnapshotBuffer, ZoneView } from '../../game/snapshots.ts';
+import type { Assets } from '../assets.ts';
 import type { CameraRig } from '../camera.ts';
 import { Numbers } from '../overlay/numbers.ts';
 import type { UnitActor, UnitActors } from '../units/views.ts';
-import { depart, dust, fillWithSmoke, impact, muzzleFlash, rand, sparkle, strawBurst } from './bursts.ts';
+import { depart, dust, impact, sparkle } from './bursts.ts';
+import { brannochEffects } from './champions/brannoch.ts';
+import { junoEffects } from './champions/juno.ts';
 import { Decals } from './decals.ts';
-import { GOLD, VIOLET } from './looks.ts';
+import { Gates } from './gates.ts';
+import { type DamageEvent, EffectKit, type EffectScript, rand } from './kit.ts';
+import { DAYLIGHT, GOLD, NIGHTLIGHT } from './looks.ts';
 import { Particles } from './particles.ts';
+import { Streaks } from './streaks.ts';
 import { ShotTraces } from './traces.ts';
+import { Trails } from './trails.ts';
 
-interface Wave {
-  x: number;
-  y: number;
-  radius: number;
-  born: number;
-  life: number;
-  color: readonly [number, number, number, number];
-  shape: 3 | 4;
-}
+const scripts: Record<string, EffectScript> = { juno: junoEffects, brannoch: brannochEffects };
+const scriptOf = ({ def }: UnitActor): EffectScript | undefined => scripts[def.look ?? def.id];
 
-/** Turns events and snapshots into particles, traces, ground marks, numbers and camera shake. */
+/** Turns events and snapshots into particles, traces, ground marks, gates, numbers and camera shake. */
 export class EffectDirector {
   readonly decals = new Decals();
   readonly numbers = new Numbers();
-  private readonly particles = new Particles();
-  private readonly shots = new ShotTraces(this.particles, this.decals);
-  private readonly waves: Wave[] = [];
-  private readonly actors: UnitActors;
-  private readonly rig: CameraRig;
-  private readonly spot = new Vector3();
-  private time = 0;
-  private incense = 0;
-  player = 0;
+  readonly kit: EffectKit;
   shakeScale = 1;
+  /** Red edge of the screen after a hit, 0 to 1. */
+  hurt = 0;
+  private readonly particles = new Particles();
+  private readonly streaks = new Streaks();
+  private readonly trails = new Trails();
+  private readonly shots = new ShotTraces();
+  private readonly gates: Gates;
+  private readonly actors: UnitActors;
 
-  constructor(scene: Scene, actors: UnitActors, rig: CameraRig) {
+  constructor(scene: Scene, overlay: Scene, assets: Assets, actors: UnitActors, rig: CameraRig) {
     this.actors = actors;
-    this.rig = rig;
-    scene.add(this.decals.mesh, this.particles.mesh, this.shots.streaks.mesh, this.numbers.mesh);
+    this.kit = new EffectKit(this.particles, this.decals, this.trails, actors, (amount) =>
+      rig.shake(amount * this.shakeScale),
+    );
+    this.gates = new Gates(scene, assets);
+    scene.add(this.decals.mesh, this.particles.mesh, this.streaks.mesh, this.trails.mesh);
+    overlay.add(this.numbers.mesh);
+  }
+
+  set player(id: number) {
+    this.kit.player = id;
   }
 
   onEvent(event: SimEvent): void {
+    const { kit, actors } = this;
     switch (event.type) {
       case 'attackLaunch': {
-        const actor = this.actors.get(event.unit);
+        const actor = actors.get(event.unit);
         if (!actor) return;
-        actor.model.fire(1);
-        if (actor.def.attack?.projectileSpeed) muzzleFlash(this.particles, actor, 0.8);
+        actor.model.release('attack');
+        if (actor.def.kind === 'structure') this.towerShot(actor);
+        else scriptOf(actor)?.attack?.(kit, actor);
         break;
       }
-      case 'castRelease':
-        this.onCast(event);
+      case 'castRelease': {
+        const actor = actors.get(event.unit);
+        if (!actor) return;
+        actor.model.release(event.slot);
+        scriptOf(actor)?.casts?.[event.ability]?.(kit, actor, event);
         break;
+      }
+      case 'burst': {
+        // The victim of a crash carries the effect of whoever pushed it.
+        const actor = actors.get(event.unit);
+        if (actor) scripts[event.visual.split('.')[0]]?.bursts?.[event.visual]?.(kit, actor, event);
+        break;
+      }
       case 'damage':
         this.onDamage(event);
         break;
       case 'heal': {
-        const actor = this.actors.get(event.target);
+        const actor = actors.get(event.target);
         if (actor && event.amount >= 1) {
           this.numbers.show(actor.view.x, actor.def.height, actor.view.y, event.amount, 'heal');
         }
         break;
       }
-      case 'death':
-        this.onDeath(event.unit, event.x, event.y);
+      case 'death': {
+        const actor = actors.get(event.unit);
+        const color = actor?.view.team === 1 ? NIGHTLIGHT : GOLD;
+        const small = actor?.def.kind === 'minion';
+        kit.wave(event.x, event.y, small ? 1 : 2, 0.4, [color[0], color[1], color[2], small ? 0.5 : 0.9]);
+        depart(kit, event.x, event.y, small ? 7 : 26, color);
         break;
+      }
       case 'dash':
-        dust(this.particles, event.fromX, event.fromY, 12, event.fromX - event.toX, event.fromY - event.toY);
+        dust(kit, event.fromX, event.fromY, 12, event.fromX - event.toX, event.fromY - event.toY);
         break;
       case 'blink':
         for (const [x, y] of [
           [event.fromX, event.fromY],
           [event.toX, event.toY],
         ]) {
-          this.wave(x, y, 1.7, 0.35, [1, 0.9, 0.62, 1]);
-          sparkle(this.particles, x, y);
+          kit.wave(x, y, 1.8, 0.35, GOLD);
+          sparkle(kit, x, y);
         }
         break;
-      case 'zone':
-        this.wave(event.x, event.y, event.radius * 1.15, 0.5, [0.95, 0.88, 0.75, 0.8]);
-        fillWithSmoke(this.particles, event.x, event.y, event.radius, event.duration);
+      case 'levelUp':
+        if (event.unit === kit.player) this.levelUp(event.unit);
         break;
     }
+  }
+
+  private levelUp(unit: number): void {
+    const actor = this.actors.get(unit);
+    if (!actor) return;
+    const { x, y } = actor.view;
+    this.kit.wave(x, y, 2.6, 0.6, DAYLIGHT);
+    depart(this.kit, x, y, 24, DAYLIGHT);
+  }
+
+  private towerShot(actor: UnitActor): void {
+    const { x, y, z } = actor.model.socket('muzzle', this.kit.spot);
+    const color = actor.view.team === 0 ? DAYLIGHT : NIGHTLIGHT;
+    this.kit.emit({ x, y, z, life: 0.2, from: 4, to: 2, color, shape: 4, glow: 1 });
+    this.kit.emit({
+      x,
+      y,
+      z,
+      life: 0.3,
+      from: 2,
+      to: 5,
+      color: [color[0] * 0.3, color[1] * 0.3, color[2] * 0.3, 0.6],
+      glow: 1,
+    });
   }
 
   /** Mark where the player clicked. */
   click(x: number, y: number, attack: boolean): void {
-    this.waves.push({
+    this.kit.mark({
+      shape: 4,
       x,
       y,
       radius: attack ? 1 : 0.8,
-      born: this.time,
       life: 0.42,
-      color: attack ? [1, 0.36, 0.24, 1] : [1, 0.86, 0.5, 1],
-      shape: 4,
+      color: attack ? [2, 0.5, 0.3, 1] : [1.8, 1.4, 0.7, 1],
     });
   }
 
-  private wave(x: number, y: number, radius: number, life: number, color: Wave['color']): void {
-    this.waves.push({ x, y, radius, born: this.time, life, color, shape: 3 });
-  }
-
-  private onCast(event: Extract<SimEvent, { type: 'castRelease' }>): void {
-    const actor = this.actors.get(event.unit);
-    if (!actor) return;
-    const { x, y } = actor.view;
-    switch (event.ability) {
-      case 'juno.ricochet':
-        actor.model.fire(1.4);
-        muzzleFlash(this.particles, actor, 1.4);
-        break;
-      case 'juno.recoil':
-        actor.model.fire(2);
-        muzzleFlash(this.particles, actor, 2.2);
-        this.wave(x + event.dirX, y + event.dirY, 2.6, 0.32, [1, 0.62, 0.26, 0.9]);
-        if (event.unit === this.player) this.rig.shake(0.12 * this.shakeScale);
-        break;
-      case 'juno.canonize':
-        actor.model.fire(3);
-        muzzleFlash(this.particles, actor, 3.2);
-        this.wave(x, y, 5, 0.5, [1, 0.8, 0.45, 1]);
-        dust(this.particles, x, y, 16, -event.dirX, -event.dirY);
-        if (event.unit === this.player) this.rig.shake(0.38 * this.shakeScale);
-        break;
-      case 'juno.censer':
-        actor.model.fire(0.5);
-        break;
-      case 'straw.bolt': {
-        const { x: mx, y: my, z: mz } = actor.model.muzzle(this.spot);
-        this.particles.emit({ x: mx, y: my, z: mz, life: 0.18, from: 1.8, to: 0.4, color: VIOLET, glow: 1 });
-        break;
-      }
-    }
-  }
-
-  private onDamage(event: Extract<SimEvent, { type: 'damage' }>): void {
+  private onDamage(event: DamageEvent): void {
+    const { kit } = this;
     const actor = this.actors.get(event.target);
-    const heavy = Math.min(2.4, 0.7 + event.amount / 160);
+    const { kind, height } = actor?.def ?? { kind: 'minion', height: 2 };
+    const heavy = Math.min(2.2, 0.65 + event.amount / 170);
     if (actor) {
-      actor.model.material.flash.value = 1;
+      // The harder the hit, the brighter the flash. Small pricks must not bleach a figure for good.
+      const share = event.amount / Math.max(1, actor.view.maxHealth);
+      const flash = kind === 'structure' ? 0.12 : Math.min(1, 0.3 + share * 4);
+      const { lights } = actor.model;
+      lights.flash.value = Math.max(lights.flash.value, flash);
       actor.model.hit(event.dirX, event.dirY, heavy);
     }
-    const height = actor?.def.height ?? 2;
-    const mine = event.target === this.player;
-    if (mine || event.source === this.player) {
+    const mine = event.target === kit.player;
+    if (mine || event.source === kit.player) {
       const style = event.crit ? 'crit' : mine ? 'taken' : event.damageType;
-      this.numbers.show(event.x + rand(-0.3, 0.3), height + 0.2, event.y, event.amount, style);
+      this.numbers.show(event.x + rand(-0.3, 0.3), Math.min(height, 3.4) + 0.2, event.y, event.amount, style);
     }
-    if (mine) this.rig.shake(Math.min(0.2, event.amount / 700) * this.shakeScale);
-    impact(this.particles, event, heavy, actor?.def.kind === 'training');
-  }
-
-  private onDeath(id: number, x: number, y: number): void {
-    const actor = this.actors.get(id);
-    this.wave(x, y, 1.8, 0.4, [1, 0.8, 0.5, 0.8]);
-    if (actor?.def.kind === 'training') {
-      strawBurst(this.particles, x, actor.def.height * 0.5, -y, 26, 0, 0, 1.25);
-    } else depart(this.particles, x, y);
+    if (mine) {
+      const share = event.amount / Math.max(1, actor?.view.maxHealth ?? 600);
+      kit.shake(Math.min(0.2, share * 0.9), event.target, event.x, event.y);
+      this.hurt = Math.min(1, this.hurt + share * 1.6);
+    }
+    impact(kit, event, heavy, kind === 'training');
   }
 
   update(state: SnapshotBuffer, dt: number, time: number, width: number, height: number): void {
-    this.time = time;
+    const { kit, streaks } = this;
+    kit.time = time;
+    this.hurt = Math.max(0, this.hurt - dt * 1.7);
     this.decals.begin();
-    this.shots.update(state, dt);
-    this.markUnits();
+    streaks.begin();
+    this.shots.update(state, kit, streaks, dt);
+    this.gates.update(state, kit, dt);
+    this.markUnits(dt, time);
     this.markZones(state.zones, state.zoneCount);
-    for (let i = this.waves.length - 1; i >= 0; i--) {
-      const wave = this.waves[i];
-      const age = (time - wave.born) / wave.life;
-      if (age >= 1) this.waves.splice(i, 1);
-      else
-        this.decals.add(
-          wave.shape,
-          wave.x,
-          wave.y,
-          wave.radius,
-          wave.radius,
-          0,
-          wave.color,
-          Math.max(0, age),
-        );
-    }
-    this.incenseTrail(dt);
+    kit.drawMarks();
+    this.trails.update(dt);
+    streaks.end();
     this.particles.update(time);
     this.numbers.update(time, width, height);
   }
@@ -193,98 +194,124 @@ export class EffectDirector {
     this.decals.end();
   }
 
-  private markUnits(): void {
+  private markUnits(dt: number, time: number): void {
     for (const actor of this.actors.actors.values()) {
       const { view, def, model } = actor;
-      if (!model.root.visible || (view.flags & FLAG.alive) === 0) continue;
-      const enemy = view.team !== 0;
-      const strong = this.actors.hovered === actor.id;
-      const color = enemy
-        ? ([1, 0.25, 0.16, strong ? 1 : 0.5] as const)
-        : actor.id === this.player
-          ? ([0.55, 0.95, 0.5, 0.75] as const)
-          : ([0.35, 0.68, 1, 0.6] as const);
-      this.decals.ring(view.x, view.y, def.radius * 1.12, color, strong ? 0.07 : 0.04, 0.1);
-      if (view.action === ACTION.cast) this.warn(actor);
-      if (view.flags & (FLAG.stunned | FLAG.rooted)) {
-        this.decals.ring(view.x, view.y, def.radius * 1.5, [1, 0.9, 0.4, 0.9], 0.08);
+      if (!model.root.visible || !actor.seen || (view.flags & FLAG.alive) === 0) continue;
+      if (dt > 0) scriptOf(actor)?.frame?.(this.kit, actor, dt);
+      if (def.kind === 'structure') {
+        this.tower(actor);
+        continue;
       }
+      const strong = this.actors.hovered === actor.id;
+      if (def.kind === 'champion' || strong) {
+        const color =
+          view.team !== 0
+            ? ([1.6, 0.3, 0.2, strong ? 1 : 0.55] as const)
+            : actor.id === this.kit.player
+              ? ([0.7, 1.3, 0.6, 0.75] as const)
+              : ([0.4, 0.8, 1.4, 0.6] as const);
+        this.decals.ring(view.x, view.y, def.radius * 1.12, color, strong ? 0.07 : 0.04, 0.1);
+      }
+      if (view.action === ACTION.cast) this.warn(actor);
+      if (view.flags & FLAG.stunned) this.dizzy(actor, time);
+      if (view.flags & FLAG.rooted)
+        this.decals.ring(view.x, view.y, def.radius * 1.5, [1.4, 1.1, 0.4, 0.9], 0.08);
+      if (view.flags & FLAG.slowed)
+        this.decals.ring(view.x, view.y, def.radius * 1.35, [0.5, 0.8, 1.6, 0.7], 0.05);
     }
   }
 
-  /** Shows the path of shots with a long wind-up while they charge. */
+  /** Three small stars circle over the head. */
+  private dizzy(actor: UnitActor, time: number): void {
+    const { view, def } = actor;
+    for (let i = 0; i < 3; i++) {
+      const angle = time * 6 + (i / 3) * Math.PI * 2;
+      this.kit.emit({
+        x: view.x + Math.cos(angle) * 0.55,
+        y: def.height + 0.1 + view.lift,
+        z: -view.y + Math.sin(angle) * 0.55,
+        life: 0.09,
+        from: 0.5,
+        to: 0.2,
+        color: DAYLIGHT,
+        shape: 4,
+        glow: 1,
+      });
+    }
+  }
+
+  /** The orb gathers light before a shot and shows whom it means. */
+  private tower(actor: UnitActor): void {
+    const { view, model } = actor;
+    const color = view.team === 0 ? DAYLIGHT : NIGHTLIGHT;
+    const { x, y, z } = model.socket('muzzle', this.kit.spot);
+    const charge = view.action === ACTION.attack ? view.progress : 0;
+    const dim: readonly [number, number, number, number] = [
+      color[0] * (0.25 + charge * 0.5),
+      color[1] * (0.25 + charge * 0.5),
+      color[2] * (0.25 + charge * 0.5),
+      0.8,
+    ];
+    this.kit.emit({
+      x,
+      y,
+      z,
+      life: 0.05,
+      from: 2.6 + charge * 1.6,
+      to: 2.6 + charge * 1.6,
+      color: dim,
+      glow: 1,
+    });
+    const target = view.target ? this.actors.get(view.target) : undefined;
+    if (!target?.seen || target.def.kind !== 'champion') return;
+    const mine = target.id === this.kit.player;
+    this.streaks.add(x, y, z, target.view.x, 1.2, -target.view.y, mine ? 0.2 : 0.12, [
+      2.4,
+      0.5,
+      0.3,
+      mine ? 0.8 : 0.45,
+    ]);
+    if (mine) this.decals.ring(target.view.x, target.view.y, 1.3, [2, 0.4, 0.25, 0.9], 0.07);
+    if (view.team === 1)
+      this.decals.ring(view.x, view.y, view.range + actor.def.radius, [1.6, 0.35, 0.2, 0.5], 0.05, 0.05);
+  }
+
+  /** Shows where an ability with a long wind-up will land. */
   private warn(actor: UnitActor): void {
     const { view, def } = actor;
-    const slot = (['Q', 'W', 'E', 'R', 'D', 'F'] as const)[view.castSlot];
-    const ability = def.abilities[slot];
+    const ability = def.abilities[ABILITY_SLOTS[view.castSlot]];
     if (!ability || ability.windup < 0.4 || ability.targeting.shape !== 'line') return;
     const { values } = ability;
     const length = values[ability.targeting.range][0];
     const width = values[ability.targeting.width][0];
-    const color = view.team === 0 ? ([1, 0.8, 0.4, 0.55] as const) : ([1, 0.24, 0.16, 0.75] as const);
+    const color = view.team === 0 ? ([1.6, 1.2, 0.5, 0.5] as const) : ([1.8, 0.3, 0.2, 0.75] as const);
     const dirX = Math.cos(view.facing);
     const dirY = Math.sin(view.facing);
     this.decals.line(view.x, view.y, dirX, dirY, length, width, color, view.progress);
-    if (actor.id === this.player || view.team === 0) {
-      const { x, y, z } = actor.model.muzzle(this.spot);
-      const angle = rand(0, Math.PI * 2);
-      const reach = rand(0.7, 1.4);
-      this.particles.emit({
-        x: x + Math.cos(angle) * reach,
-        y: y + Math.sin(angle) * reach,
-        z: z + rand(-0.6, 0.6),
-        vx: -Math.cos(angle) * reach * 5,
-        vy: -Math.sin(angle) * reach * 5,
-        life: 0.2,
-        from: 0.09,
-        to: 0.03,
-        color: GOLD,
-        shape: 2,
-        glow: 1,
-      });
-      this.particles.emit({
-        x,
-        y,
-        z,
-        life: 0.06,
-        from: 0.4 + view.progress * 1.3,
-        to: 0.3,
-        color: GOLD,
-        glow: 1,
-      });
-    }
+    const { x, y, z } = actor.model.socket('muzzle', this.kit.spot);
+    const angle = rand(0, Math.PI * 2);
+    const reach = rand(0.7, 1.4);
+    this.kit.emit({
+      x: x + Math.cos(angle) * reach,
+      y: y + Math.sin(angle) * reach,
+      z: z + rand(-0.6, 0.6),
+      vx: -Math.cos(angle) * reach * 5,
+      vy: -Math.sin(angle) * reach * 5,
+      life: 0.2,
+      from: 0.09,
+      to: 0.03,
+      color: GOLD,
+      shape: 2,
+      glow: 1,
+    });
+    this.kit.emit({ x, y, z, life: 0.06, from: 0.4 + view.progress * 1.3, to: 0.3, color: GOLD, glow: 1 });
   }
 
   private markZones(zones: readonly ZoneView[], count: number): void {
     for (let i = 0; i < count; i++) {
       const { x, y, radius, remaining } = zones[i];
-      this.decals.ring(x, y, radius, [0.98, 0.9, 0.72, Math.min(0.85, remaining * 1.5)], 0.06, 0.12);
-    }
-  }
-
-  /** Thin smoke from the censer on her rifle, thicker the longer she stands still. */
-  private incenseTrail(dt: number): void {
-    const actor = this.actors.get(this.player);
-    if (!actor?.model.root.visible || actor.def.id !== 'juno' || !(actor.view.flags & FLAG.alive)) return;
-    this.incense += dt * (5 + actor.view.resource * 14);
-    while (this.incense >= 1) {
-      this.incense -= 1;
-      const { x, y, z } = actor.model.muzzle(this.spot);
-      const lit = actor.view.resource;
-      this.particles.emit({
-        x,
-        y,
-        z,
-        vx: rand(-0.15, 0.15),
-        vy: rand(0.6, 1.1),
-        vz: rand(-0.15, 0.15),
-        life: rand(0.7, 1.2),
-        from: 0.12,
-        to: 0.45,
-        color: [0.85 + lit * 0.15, 0.8 - lit * 0.05, 0.72 - lit * 0.3, 0.3],
-        shape: 1,
-        glow: lit * 0.5,
-      });
+      this.decals.ring(x, y, radius, [1.3, 1.1, 0.8, Math.min(0.85, remaining * 1.5)], 0.06, 0.1);
     }
   }
 }

@@ -5,13 +5,40 @@ const HEARING = 26;
 /** The same sound cannot start twice within this time, which keeps area hits from becoming noise. */
 const MIN_GAP = 0.035;
 
-const castSounds: Record<string, SoundName> = {
-  'juno.ricochet': 'ricochet',
-  'juno.recoil': 'blast',
-  'juno.canonize': 'cannon',
-  'juno.censer': 'smoke',
-  'straw.bolt': 'bolt',
+/** Name and loudness per ability, burst and attack. */
+const castSounds: Record<string, readonly [SoundName, number]> = {
+  'juno.ricochet': ['ricochet', 0.75],
+  'juno.recoil': ['blast', 0.75],
+  'juno.canonize': ['cannon', 1],
+  'juno.censer': ['smoke', 0.75],
+  'brannoch.gate': ['gate', 0.8],
+  'brannoch.brace': ['brace', 0.6],
+  'brannoch.charge': ['charge', 0.7],
+  'brannoch.vice': ['slide', 0.9],
 };
+const burstSounds: Record<string, readonly [SoundName, number]> = {
+  'brannoch.toll': ['toll', 0.7],
+  'brannoch.release': ['throwBack', 0.8],
+  'brannoch.crash': ['crash', 0.85],
+  'brannoch.vice': ['vice', 1],
+};
+const attackSounds: Record<string, readonly [SoundName, number]> = {
+  'juno.attack': ['shot', 0.55],
+  'brannoch.attack': ['bellBlow', 0.6],
+  'minion.mallet': ['tap', 0.22],
+  'minion.seed.dawn': ['seed', 0.16],
+  'minion.seed.dusk': ['seed', 0.16],
+  'tower.dawn': ['tower', 0.7],
+  'tower.dusk': ['tower', 0.7],
+};
+/** Hits that already sound with the attack itself. */
+const SILENT_HITS = new Set(['minion.mallet', 'minion.seed.dawn', 'minion.seed.dusk', 'brannoch.attack']);
+
+/** What the mixer needs to know about a unit. */
+export interface Source {
+  view: { x: number; y: number };
+  def: { kind: string; attack: { visual: string } | null };
+}
 
 /** Plays the generated sounds with position and volume. Silent until the first click allows audio. */
 export class Mixer {
@@ -71,34 +98,39 @@ export class Mixer {
     source.start();
   }
 
-  onEvent(event: SimEvent, locate: (id: number) => { x: number; y: number } | undefined): void {
+  onEvent(event: SimEvent, locate: (id: number) => Source | undefined): void {
     switch (event.type) {
       case 'attackLaunch': {
         const from = locate(event.unit);
-        if (from && event.unit === this.player) this.play('shot', 0.55, from.x, from.y);
+        const sound = from?.def.attack && attackSounds[from.def.attack.visual];
+        if (from && sound) {
+          const share = event.unit === this.player || from.def.kind !== 'champion' ? 1 : 0.7;
+          this.play(sound[0], sound[1] * share, from.view.x, from.view.y);
+        }
         break;
       }
       case 'castStart':
-        if (event.windup >= 0.8) this.play('aim', 0.6);
+        if (event.ability === 'juno.canonize') {
+          const from = locate(event.unit);
+          if (from) this.play('aim', 0.6, from.view.x, from.view.y);
+        }
         break;
       case 'castRelease': {
-        const name = castSounds[event.ability];
+        const sound = castSounds[event.ability];
         const from = locate(event.unit);
-        if (name && from) this.play(name, event.ability === 'juno.canonize' ? 1 : 0.75, from.x, from.y);
+        if (sound && from) this.play(sound[0], sound[1], from.view.x, from.view.y);
+        break;
+      }
+      case 'burst': {
+        const sound = burstSounds[event.visual];
+        if (sound) this.play(sound[0], sound[1], event.x, event.y);
         break;
       }
       case 'damage':
-        if (event.target === this.player) this.play('hurt', 0.8);
-        else
-          this.play(
-            event.amount > 180 ? 'hitHeavy' : 'hit',
-            Math.min(1, 0.45 + event.amount / 400),
-            event.x,
-            event.y,
-          );
+        this.onHit(event);
         break;
       case 'death':
-        this.play('fall', 0.8, event.x, event.y);
+        this.play(locate(event.unit)?.def.kind === 'minion' ? 'drop' : 'fall', 0.7, event.x, event.y);
         break;
       case 'blink':
         this.play('blink', 0.7, event.toX, event.toY);
@@ -110,6 +142,17 @@ export class Mixer {
         if (event.unit === this.player) this.play('level', 0.5);
         break;
     }
+  }
+
+  private onHit({ target, source, amount, visual, x, y }: Extract<SimEvent, { type: 'damage' }>): void {
+    if (target === this.player) {
+      // Small pricks of minions stay small.
+      this.play('hurt', Math.min(0.8, 0.25 + amount / 120));
+      return;
+    }
+    if (SILENT_HITS.has(visual)) return;
+    const mine = source === this.player ? 1 : 0.5;
+    this.play(amount > 180 ? 'hitHeavy' : 'hit', Math.min(1, 0.45 + amount / 400) * mine, x, y);
   }
 
   dispose(): void {

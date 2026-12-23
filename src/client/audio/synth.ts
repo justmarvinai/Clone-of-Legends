@@ -90,6 +90,19 @@ function whoosh(seconds: number, high: number, seed: number): Recipe {
   };
 }
 
+/** Something heavy that rolls or slides over stone. */
+function rumble(seconds: number, depth: number, seed: number): Recipe {
+  return (rate) => {
+    const noise = noiseSource(seed);
+    const low = lowPass();
+    return render(rate, seconds, 0.7, (t) => {
+      const arc = attack(t, 0.05) * Math.min(1, (seconds - t) / 0.08);
+      const bumps = 0.55 + 0.45 * Math.sin(t * 74 + Math.sin(t * 31) * 2.4);
+      return Math.tanh(low(noise(), depth, rate, 0.5) * 3) * arc * bumps;
+    });
+  };
+}
+
 /** Struck bell from inharmonic partials. */
 function bell(pitch: number, seconds: number, partials: readonly number[]): Recipe {
   return (rate) =>
@@ -137,6 +150,32 @@ export const recipes = {
   hurt: thud(1.25, 19),
   fall: layer([thud(1.5, 29), 0.8, 0], [whoosh(0.4, 2600, 37), 0.7, 0.04]),
   bolt: layer([bell(311, 0.4, [1, 1.34, 2.1]), 0.5, 0], [whoosh(0.3, 1700, 41), 0.6, 0]),
+  bellBlow: layer([thud(1.5, 51), 0.9, 0], [bell(311, 0.55, CHURCH), 0.4, 0.004]),
+  gate: layer(
+    [thud(2.3, 53), 1, 0],
+    [thud(1.1, 57), 0.6, 0.05],
+    [bell(466, 0.3, [1, 1.7, 2.9]), 0.22, 0.02],
+    [rumble(0.3, 500, 59), 0.35, 0],
+  ),
+  brace: layer([thud(1.3, 61), 0.8, 0], [bell(587, 0.35, [1, 1.62, 2.6, 3.4]), 0.35, 0.01]),
+  throwBack: layer(
+    [shot(1.9, 63), 0.6, 0],
+    [bell(247, 1, CHURCH), 0.6, 0],
+    [whoosh(0.35, 2400, 65), 0.6, 0.02],
+  ),
+  charge: layer([rumble(0.55, 420, 67), 0.8, 0], [whoosh(0.5, 1500, 69), 0.6, 0]),
+  crash: layer([thud(2.4, 71), 1, 0], [bell(392, 0.4, [1, 1.45, 2.3]), 0.3, 0]),
+  slide: layer([rumble(0.62, 520, 73), 1, 0], [bell(196, 0.9, CHURCH), 0.25, 0]),
+  vice: layer([shot(2.4, 79), 0.7, 0], [thud(2.6, 81), 1, 0], [bell(147, 2.2, CHURCH), 0.7, 0.01]),
+  toll: layer([bell(220, 2, CHURCH), 1, 0], [bell(110, 1.6, [1, 2.01]), 0.4, 0]),
+  tap: thud(0.45, 83),
+  seed: layer([whoosh(0.12, 2600, 87), 0.6, 0], [thud(0.35, 89), 0.5, 0]),
+  tower: layer(
+    [bell(294, 0.8, [1, 1.5, 2.25, 3.01]), 0.7, 0],
+    [whoosh(0.4, 2100, 91), 0.7, 0],
+    [shot(1.1, 93), 0.3, 0],
+  ),
+  drop: layer([thud(0.7, 97), 0.7, 0], [whoosh(0.25, 1800, 99), 0.4, 0.02]),
   deny: bell(155, 0.14, [1, 1.06]),
   ready: bell(1175, 0.3, [1, 2.01]),
   level: layer([bell(523, 0.9, CHURCH), 0.6, 0], [bell(784, 1, CHURCH), 0.6, 0.09]),

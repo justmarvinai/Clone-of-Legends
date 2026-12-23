@@ -1,18 +1,20 @@
 import { content } from '../../content/index.ts';
-import type { Command, TrainingCommand } from '../../sim/core/commands.ts';
+import type { Command } from '../../sim/core/commands.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
-import { ABILITY_SLOTS, FLAG, type FromWorker, type ToWorker } from '../../worker/protocol.ts';
+import {
+  ABILITY_SLOTS,
+  FLAG,
+  type FromWorker,
+  type HostCommand,
+  type ToWorker,
+} from '../../worker/protocol.ts';
 import { useSettings } from '../app/settings.ts';
 import { Mixer } from '../audio/mixer.ts';
 import { Controls } from '../input/controls.ts';
 import { drawAim } from '../render/aiming.ts';
-import { CameraRig } from '../render/camera.ts';
-import { EffectDirector } from '../render/effects/director.ts';
-import { Bars } from '../render/overlay/bars.ts';
-import { Stage } from '../render/stage.ts';
-import { UnitActors } from '../render/units/views.ts';
-import { buildYard, windTime } from '../render/yard.ts';
+import type { Picture } from '../render/picture.ts';
 import { text } from '../ui/text.ts';
+import { Benchmark } from './benchmark.ts';
 import { DamageMeter, useHud } from './hud.ts';
 import { Meter } from './meter.ts';
 import { SnapshotBuffer } from './snapshots.ts';
@@ -25,16 +27,14 @@ export interface SessionOptions {
   champion: string;
   level: number;
   seed: number;
+  /** Measures the quality levels while the camera glides over a crowded fight. */
+  benchmark?: boolean;
 }
 
 /** One running match on the client: connects worker, picture, sound, input and interface. */
 export class Session {
   readonly meter = new Meter();
-  private readonly stage: Stage;
-  private readonly rig: CameraRig;
-  private readonly actors: UnitActors;
-  private readonly effects: EffectDirector;
-  private readonly bars = new Bars();
+  private readonly picture: Picture;
   private readonly mixer = new Mixer();
   private readonly controls: Controls;
   private readonly snapshots = new SnapshotBuffer();
@@ -42,8 +42,8 @@ export class Session {
   private readonly worker: Worker;
   private readonly abort = new AbortController();
   private readonly cursor = { x: 0, y: 0 };
-  private readonly probe = { x: 0, y: 0 };
   private readonly canvas: HTMLCanvasElement;
+  private readonly benchmark: Benchmark | null;
   private player = 0;
   private seq = 0;
   private raf = 0;
@@ -53,17 +53,14 @@ export class Session {
   private clock = 0;
   private paused = false;
   private disposed = false;
+  private started = false;
   private readonly wasReady = new Map<string, boolean>();
 
-  constructor(canvas: HTMLCanvasElement, options: SessionOptions) {
+  constructor(canvas: HTMLCanvasElement, picture: Picture, options: SessionOptions) {
     this.canvas = canvas;
-    const map = content.maps.find(({ id }) => id === options.map)!;
-    this.stage = new Stage(canvas);
-    this.rig = new CameraRig(map.width, map.height);
-    this.rig.centerOn(map.start.x, map.start.y);
-    this.actors = new UnitActors(this.stage.scene);
-    this.effects = new EffectDirector(this.stage.scene, this.actors, this.rig);
-    this.stage.scene.add(buildYard(map), this.bars.mesh);
+    this.picture = picture;
+    this.benchmark = options.benchmark ? new Benchmark() : null;
+    const { rig, stage, effects } = picture;
     this.controls = new Controls(canvas, {
       send: (command, at) => this.send(command, at),
       // Computed at the moment of the click. The value of the last frame would miss fast mouse flicks.
@@ -73,18 +70,20 @@ export class Session {
       },
       hovered: () => {
         this.updateCursor();
-        return this.actors.hovered;
+        return picture.actors.hovered;
       },
       aimable: (slot) => (this.snapshots.abilities[ABILITY_SLOTS.indexOf(slot)]?.rank ?? 0) > 0,
-      mark: (x, y, attack) => this.effects.click(x, y, attack),
+      mark: (x, y, attack) => effects.click(x, y, attack),
       castMode: () => useSettings.getState().castMode,
       action: (type) => this.onAction(type),
-      zoom: (steps) => this.rig.zoom(steps),
+      zoom: (steps) => rig.zoom(steps),
       drag: (dx, dy) => {
-        if (!this.rig.locked) this.rig.drag(dx, dy, this.stage.height);
+        if (!rig.locked) rig.drag(dx, dy, stage.height);
       },
     });
+    this.controls.enabled = !this.benchmark;
     this.mixer.start();
+    this.resize();
     this.applySettings();
     const { signal } = this.abort;
     signal.addEventListener(
@@ -93,16 +92,18 @@ export class Session {
     );
     window.addEventListener('resize', () => this.resize(), { signal });
     document.addEventListener('visibilitychange', () => document.hidden && this.pause(true), { signal });
-    this.resize();
 
     this.worker = new Worker(new URL('../../worker/main.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => this.receive(data);
-    this.post({ type: 'start', ...options });
-    void this.begin();
+    const { map, champion, level, seed } = options;
+    this.post({ type: 'start', map, champion, level, seed });
   }
 
+  /** Runs once the first snapshots are here, so that every figure is prepared before the curtain opens. */
   private async begin(): Promise<void> {
-    await this.stage.warmUp(this.rig);
+    this.started = true;
+    this.snapshots.sample(performance.now(), () => {});
+    await this.picture.warmUp(this.snapshots);
     if (this.disposed) return;
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame((now) => this.frame(now));
@@ -116,8 +117,8 @@ export class Session {
     this.controls.dispose();
     this.worker.terminate();
     this.mixer.dispose();
-    this.stage.dispose();
-    useHud.setState({ ready: false, paused: false, perf: null, abilities: [] });
+    this.picture.dispose();
+    useHud.setState({ ready: false, paused: false, perf: null, abilities: [], benchmark: null });
   }
 
   private post(message: ToWorker, transfer: Transferable[] = []): void {
@@ -130,14 +131,19 @@ export class Session {
     this.post({ type: 'command', seq: this.seq, command });
   }
 
-  train(command: TrainingCommand): void {
+  train(command: HostCommand): void {
     this.post({ type: 'train', command });
+  }
+
+  /** Moves the line between day and dusk. In a real match the wells decide about it. */
+  setDaylight(offset: number): void {
+    this.picture.world.field.border = offset;
   }
 
   pause(on: boolean): void {
     if (this.paused === on) return;
     this.paused = on;
-    this.controls.enabled = !on;
+    this.controls.enabled = !on && !this.benchmark;
     if (on) this.controls.releaseAll();
     this.post({ type: 'pause', on });
     useHud.setState({ paused: on });
@@ -151,35 +157,44 @@ export class Session {
   }
 
   private applySettings(): void {
-    const { cameraLocked, volume, shake } = useSettings.getState();
-    this.rig.locked = cameraLocked;
-    this.effects.shakeScale = shake;
+    const { cameraLocked, volume, shake, quality, dynamicResolution } = useSettings.getState();
+    const { rig, effects, stage } = this.picture;
+    rig.locked = cameraLocked && !this.benchmark;
+    effects.shakeScale = shake;
     this.mixer.setVolume(volume);
+    if (this.benchmark) {
+      this.picture.setQuality(this.benchmark.level, false);
+    } else if (stage.level !== quality || stage.governor.enabled !== dynamicResolution) {
+      this.picture.setQuality(quality, dynamicResolution);
+      this.meter.reset();
+    }
   }
 
   private resize(): void {
     const { clientWidth, clientHeight } = this.canvas;
-    const width = Math.max(1, clientWidth || window.innerWidth);
-    const height = Math.max(1, clientHeight || window.innerHeight);
-    this.stage.resize(width, height);
-    this.rig.resize(width, height);
+    this.picture.resize(
+      Math.max(1, clientWidth || window.innerWidth),
+      Math.max(1, clientHeight || window.innerHeight),
+    );
   }
 
   private receive(message: FromWorker): void {
     if (message.type === 'ready') {
       this.player = message.player;
-      this.effects.player = message.player;
+      this.picture.effects.player = message.player;
       this.mixer.player = message.player;
       return;
     }
     this.snapshots.push(message, performance.now());
     this.meter.tick(message.cost);
     this.post({ type: 'recycle', buffer: message.buffer }, [message.buffer]);
+    if (!this.started && message.tick > 3) void this.begin();
   }
 
   private onEvent(event: SimEvent): void {
-    this.effects.onEvent(event);
-    this.mixer.onEvent(event, (id) => this.actors.get(id)?.view);
+    const { effects, actors } = this.picture;
+    effects.onEvent(event);
+    this.mixer.onEvent(event, (id) => actors.get(id));
     if (event.type === 'damage' && event.source === this.player) {
       this.damage.add(this.snapshots.simTime, event.amount);
       this.damage.lastHit = event.amount;
@@ -196,61 +211,52 @@ export class Session {
     const dt = Math.min(0.05, interval / 1000);
     // Movements take small steps, but effects must end on time even when the picture stutters.
     if (!this.paused) this.clock += Math.min(1, interval / 1000);
-    windTime.value = this.clock;
 
     this.controls.update(started);
     if (this.snapshots.sample(started, (event) => this.onEvent(event))) this.draw(this.paused ? 0 : dt);
     this.meter.shown(this.snapshots.shownAck, performance.now());
-    this.meter.frame(interval, performance.now() - started);
+    const work = performance.now() - started;
+    this.meter.frame(interval, work);
+    const { stage } = this.picture;
+    stage.adapt(interval, work);
+    if (this.benchmark && !this.paused) this.measure(this.benchmark, interval, work);
     this.publish(now);
   }
 
+  private measure(benchmark: Benchmark, interval: number, work: number): void {
+    const { stage } = this.picture;
+    const { calls, triangles } = stage.counts;
+    if (!benchmark.frame(interval, work, stage.timer.latest, calls, triangles)) return;
+    if (benchmark.done) {
+      useHud.setState({ results: benchmark.results.slice(), report: this.report(benchmark) });
+      this.pause(true);
+    } else this.picture.setQuality(benchmark.level, false);
+  }
+
   private draw(dt: number): void {
-    const { stage, rig, snapshots, controls, effects, actors } = this;
-    const { width, height } = stage;
+    const { picture, snapshots, controls, mixer } = this;
+    const { rig, effects } = picture;
     const hero = snapshots.units.get(this.player);
     if (controls.centering && hero) rig.centerOn(hero.x, hero.y);
-    rig.update(dt, hero, controls.scroll, width, height);
-    actors.update(snapshots.units, dt, this.clock);
+    if (this.benchmark) rig.centerOn(Math.sin(this.clock * 0.35) * 7, Math.cos(this.clock * 0.22) * 2.5);
+    picture.advance(snapshots, dt, this.clock, this.player, controls.scroll);
     this.updateCursor();
-    if (hero) {
-      this.mixer.ear.x = hero.x;
-      this.mixer.ear.y = hero.y;
-    }
-    effects.update(snapshots, dt, this.clock, width, height);
-    if (hero && hero.flags & FLAG.alive) {
+    mixer.ear.x = this.benchmark || !hero ? rig.focus.x : hero.x;
+    mixer.ear.y = this.benchmark || !hero ? -rig.focus.z : hero.y;
+    if (hero && hero.flags & FLAG.alive && !this.benchmark) {
       const rank = (slot: (typeof ABILITY_SLOTS)[number]) =>
         snapshots.abilities[ABILITY_SLOTS.indexOf(slot)].rank;
       const { previewSlot } = useHud.getState();
       drawAim(effects.decals, hero, content.units[hero.def], rank, controls.aim, previewSlot, this.cursor);
     }
-    effects.finish();
-    this.bars.update(actors.actors, this.player, width, height);
-    stage.render(rig);
+    picture.render(this.player);
   }
 
-  /** Ground point and enemy under the mouse. Units are tested at several heights, as they stand upright. */
   private updateCursor(): void {
-    const { rig, stage, probe, actors, controls } = this;
-    const { pointerX, pointerY } = controls.scroll;
-    rig.pick(pointerX, pointerY, stage.width, stage.height, 0, this.cursor);
-    let best = 0;
-    let bestGap = Infinity;
-    for (const actor of actors.actors.values()) {
-      const { view, def, model } = actor;
-      if (view.team === 0 || !(view.flags & FLAG.alive) || !model.root.visible) continue;
-      for (const share of [0.05, 0.35, 0.65, 0.95]) {
-        rig.pick(pointerX, pointerY, stage.width, stage.height, def.height * share, probe);
-        const gap = Math.hypot(probe.x - view.x, probe.y - view.y) - def.radius;
-        if (gap < 0.35 && gap < bestGap) {
-          bestGap = gap;
-          best = actor.id;
-        }
-      }
-    }
-    actors.hovered = best;
-    const cursor = controls.aim ? 'aim' : best ? 'attack' : 'point';
-    if (this.canvas.dataset.cursor !== cursor) this.canvas.dataset.cursor = cursor;
+    const { picture, controls, canvas } = this;
+    picture.pick(controls.scroll.pointerX, controls.scroll.pointerY, this.cursor);
+    const cursor = controls.aim ? 'aim' : picture.actors.hovered ? 'attack' : 'point';
+    if (canvas.dataset.cursor !== cursor) canvas.dataset.cursor = cursor;
   }
 
   private publish(now: number): void {
@@ -260,8 +266,15 @@ export class Session {
     }
     if (now - this.lastPerf >= PERF_INTERVAL) {
       this.lastPerf = now;
-      const { calls, triangles } = this.stage.renderer.info.render;
-      useHud.setState({ perf: this.meter.report(calls, triangles) });
+      const { counts, timer, governor } = this.picture.stage;
+      useHud.setState({
+        perf: {
+          ...this.meter.report(counts.calls, counts.triangles),
+          gpuMs: timer.value,
+          scale: governor.scale,
+        },
+        benchmark: this.benchmark && !this.benchmark.done ? this.benchmark.state : null,
+      });
     }
   }
 
@@ -270,7 +283,7 @@ export class Session {
     if (!hero) return;
     for (const { slot, rank, remaining } of this.snapshots.abilities) {
       const ready = rank > 0 && remaining <= 0;
-      if (ready && this.wasReady.get(slot) === false) this.mixer.play('ready', 0.22);
+      if (ready && this.wasReady.get(slot) === false && !this.benchmark) this.mixer.play('ready', 0.22);
       this.wasReady.set(slot, rank > 0 ? ready : true);
     }
     useHud.setState({
@@ -292,14 +305,37 @@ export class Session {
   }
 
   /** Text the player can paste into the chat after a test. */
-  describeMachine(): Record<string, string> {
-    const { renderer, width, height } = this.stage;
-    return {
-      build: __BUILD__,
-      gpu: this.stage.gpuName(),
-      picture: `${width}x${height} at pixel ratio ${renderer.getPixelRatio()}`,
-      cores: String(navigator.hardwareConcurrency),
-      browser: navigator.userAgent,
-    };
+  report(benchmark?: Benchmark): string {
+    const { stage } = this.picture;
+    const { renderer, width, height } = stage;
+    const { calls, triangles } = stage.counts;
+    const round = (value: number | null) => (value === null ? '?' : String(Math.round(value * 100) / 100));
+    const perf = this.meter.report(calls, triangles);
+    const facts: [string, string][] = [
+      ['build', __BUILD__],
+      ['gpu', stage.gpuName()],
+      ['picture', `${width}x${height}, screen pixel ratio ${window.devicePixelRatio}`],
+      ['cores', String(navigator.hardwareConcurrency)],
+      ['browser', navigator.userAgent],
+    ];
+    if (benchmark) {
+      for (const { level, fps, lowFps, cpuMs, gpuMs, calls: c, triangles: t } of benchmark.results) {
+        facts.push([
+          level,
+          `${round(fps)} fps, slowest 1% ${round(lowFps)}, cpu ${round(cpuMs)} ms, gpu ${round(gpuMs)} ms, ${c} calls, ${t} triangles`,
+        ]);
+      }
+      facts.push(['tick', `${round(perf.tickMs)} ms, 99% ${round(perf.tickP99)} ms`]);
+    } else {
+      facts.push(
+        [
+          'quality',
+          `${stage.level}, pixel ratio ${renderer.getPixelRatio()}, resolution ${round(stage.governor.scale)}`,
+        ],
+        ...Object.entries(perf).map(([name, value]): [string, string] => [name, round(value)]),
+        ['gpuMs', round(stage.timer.value)],
+      );
+    }
+    return ['Sunderlight report', ...facts.map(([name, value]) => `${name}: ${value}`)].join('\n');
   }
 }

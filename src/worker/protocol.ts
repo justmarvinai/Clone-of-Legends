@@ -3,10 +3,13 @@ import type { Command, TrainingCommand } from '../sim/core/commands.ts';
 import type { Slot } from '../sim/core/constants.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 
+/** Switches of the lane section that belong to the host, not to the rules. */
+export type HostCommand = TrainingCommand | { type: 'opponent'; on: boolean };
+
 export type ToWorker =
   | { type: 'start'; seed: number; map: string; champion: string; level: number }
   | { type: 'command'; seq: number; command: Command }
-  | { type: 'train'; command: TrainingCommand }
+  | { type: 'train'; command: HostCommand }
   | { type: 'pause'; on: boolean }
   /** Hands a used snapshot buffer back so that it can be filled again. */
   | { type: 'recycle'; buffer: ArrayBuffer };

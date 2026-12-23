@@ -200,6 +200,14 @@ export class World {
     updateVision(this);
   }
 
+  /** Takes a unit out of the match for good. It fades like a fallen one, but nobody is credited. */
+  dismiss(unit: Unit): void {
+    unit.alive = false;
+    unit.health = 0;
+    unit.respawnAt = Infinity;
+    unit.lastDamagedAt = this.time;
+  }
+
   /** Units that never come back leave the world a moment after they fell. */
   private clearFallen(): void {
     for (let i = this.units.length - 1; i >= 0; i--) {

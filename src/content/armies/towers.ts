@@ -36,7 +36,11 @@ function guard(world: World, unit: Unit): void {
 
 function isTarget(world: World, unit: Unit, other: Unit): boolean {
   return (
-    other.alive && other.team !== unit.team && inAttackRange(unit, other) && canSee(world, unit.team, other)
+    other.alive &&
+    other.team !== unit.team &&
+    other.def.kind !== 'training' &&
+    inAttackRange(unit, other) &&
+    canSee(world, unit.team, other)
   );
 }
 
