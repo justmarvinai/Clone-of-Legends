@@ -108,37 +108,41 @@ export class Bars {
     this.viewport.value.set(width, height);
     let i = 0;
     const playerTeam = actors.get(player)?.view.team ?? 0;
-    for (const actor of actors.values()) {
-      const { view, def } = actor;
-      if (!actor.model.root.visible || (view.flags & FLAG.alive) === 0 || i >= CAPACITY) continue;
-      const champion = def.kind === 'champion';
-      const small = def.radius < 0.6;
-      const pool = Math.max(1, view.maxHealth);
-      const total = Math.max(1, (view.health + view.shield) / pool);
-      this.anchor.setXYZW(
-        i,
-        view.x,
-        def.height + 0.35 + view.lift,
-        -view.y,
-        champion ? 104 : small ? 48 : 76,
-      );
-      this.values.setXYZW(
-        i,
-        view.health / pool / total,
-        actor.trailingHealth / pool / total,
-        view.shield / pool / total,
-        view.maxMana > 0 ? view.mana / view.maxMana : 0,
-      );
-      this.extra.setXYZW(
-        i,
-        pool * total,
-        champion ? 17 : small ? 8 : 11,
-        view.maxMana > 0 ? 1 : 0,
-        view.resource,
-      );
-      const color = actor.id === player ? SELF : view.team === playerTeam ? ALLY : ENEMY;
-      this.color.setXYZ(i, color[0], color[1], color[2]);
-      i++;
+    // What matters most is drawn last: champions over minions, the own bar over everything.
+    for (let layer = 0; layer < 3; layer++) {
+      for (const actor of actors.values()) {
+        const { view, def } = actor;
+        const champion = def.kind === 'champion';
+        if (layer !== (actor.id === player ? 2 : champion ? 1 : 0)) continue;
+        if (!actor.model.root.visible || (view.flags & FLAG.alive) === 0 || i >= CAPACITY) continue;
+        const small = def.radius < 0.6;
+        const pool = Math.max(1, view.maxHealth);
+        const total = Math.max(1, (view.health + view.shield) / pool);
+        this.anchor.setXYZW(
+          i,
+          view.x,
+          def.height + 0.35 + view.lift,
+          -view.y,
+          champion ? 104 : small ? 48 : 76,
+        );
+        this.values.setXYZW(
+          i,
+          view.health / pool / total,
+          actor.trailingHealth / pool / total,
+          view.shield / pool / total,
+          view.maxMana > 0 ? view.mana / view.maxMana : 0,
+        );
+        this.extra.setXYZW(
+          i,
+          pool * total,
+          champion ? 17 : small ? 8 : 11,
+          view.maxMana > 0 ? 1 : 0,
+          view.resource,
+        );
+        const color = actor.id === player ? SELF : view.team === playerTeam ? ALLY : ENEMY;
+        this.color.setXYZ(i, color[0], color[1], color[2]);
+        i++;
+      }
     }
     this.geometry.instanceCount = i;
     this.mesh.visible = i > 0;

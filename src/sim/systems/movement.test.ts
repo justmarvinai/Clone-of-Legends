@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeWorld, run } from '../testkit.ts';
+import { archer, makeWorld, run, target } from '../testkit.ts';
 import { blink, push, startDash } from './motion.ts';
 import { applyStatus } from './status.ts';
 
@@ -24,6 +24,27 @@ describe('walking', () => {
     run(world, 6);
     expect(unit.x).toBeCloseTo(14, 1);
     expect(unit.order).toBe('idle');
+  });
+
+  it('pushes through own minions, but not through those of the enemy', () => {
+    const minion = { ...target, id: 'minion', kind: 'minion' as const };
+    const wall = [-1.4, 0, 1.4].flatMap((y) => [{ def: 'minion', team: 0, x: -5, y } as const]);
+    const far = (team: 0 | 1) => {
+      const world = makeWorld(
+        [{ def: 'archer', team: 0, x: -7, y: 0 }, ...wall.map((spawn) => ({ ...spawn, team }))],
+        [archer, minion],
+      );
+      const [walker] = world.units;
+      world.issue(walker.id, { type: 'move', x: -1, y: 0 });
+      let detour = 0;
+      for (let i = 0; i < 90; i++) {
+        world.step();
+        detour = Math.max(detour, Math.abs(walker.y));
+      }
+      return detour;
+    };
+    expect(far(0)).toBeLessThan(0.3);
+    expect(far(1)).toBeGreaterThan(1.5);
   });
 
   it('walks around units that stand in the way', () => {

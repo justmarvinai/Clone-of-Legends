@@ -4,7 +4,7 @@ import { type AbilityDef, atRank } from '../../sim/core/defs.ts';
 import { type HudAbility, useHud } from '../game/hud.ts';
 import { fillText } from './fillText.ts';
 import css from './Hud.module.css';
-import { Icon } from './icons.tsx';
+import { icons } from './pictures.ts';
 import { text } from './text.ts';
 
 const percent = (share: number) => ({ '--share': Math.min(1, Math.max(0, share)) }) as CSSProperties;
@@ -21,9 +21,7 @@ export function Hud() {
         <div className={css.dials}>
           <div className={css.dial} data-passive>
             <span className={css.gauge} style={percent(hud.gauge)} />
-            <span className={css.icon}>
-              <Icon name={passive.id} />
-            </span>
+            <img className={css.icon} src={icons[passive.id]} alt="" draggable={false} />
             <span className={css.level}>{hud.level}</span>
             <Tip name={about.name} body={fillText(about.body, passive.values, 1)} />
           </div>
@@ -69,9 +67,7 @@ function Dial({ def, ability }: { def: AbilityDef; ability: HudAbility }) {
       onPointerEnter={() => preview(true)}
       onPointerLeave={() => preview(false)}
     >
-      <span className={css.icon}>
-        <Icon name={def.id} />
-      </span>
+      <img className={css.icon} src={icons[def.id]} alt="" draggable={false} />
       {waiting && <span className={css.shadow} style={percent(remaining / Math.max(0.01, duration))} />}
       {waiting && (
         <span className={css.count}>{remaining >= 1 ? Math.ceil(remaining) : remaining.toFixed(1)}</span>

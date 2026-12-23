@@ -88,6 +88,7 @@ export const text = {
     advice: 'Best setting for this computer',
     use: 'Use it and leave',
     leave: 'Leave',
+    stop: 'Stop the test',
     columns: ['Quality', 'Frames per second', 'Slowest 1%', 'Processor', 'Graphics card'],
   },
   champions: {

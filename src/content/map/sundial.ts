@@ -130,6 +130,8 @@ export const stress: MapDef = {
   id: 'stress',
   start: { x: -9, y: 0 },
   rival: undefined,
+  // The crowd needs this long to grow to its full size.
+  lead: 32,
   waves: { ...sundial.waves!, first: 0.1, every: 4, limit: 30 },
   spawns: [
     ...sundial.spawns,

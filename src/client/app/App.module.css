@@ -21,13 +21,13 @@
 .sun {
   position: absolute;
   /* Moved along the tilted border so that both halves meet on it. */
-  left: calc(50% + 1.23vh);
-  top: 40%;
-  width: 46vh;
-  height: 46vh;
+  left: calc(50% + 3.44vh);
+  top: 22%;
+  width: 36vh;
+  height: 36vh;
   translate: -50% -50%;
   border-radius: 50%;
-  background: linear-gradient(97deg, #ffe2a0 50%, #565f96 50.3%);
+  background: linear-gradient(97deg, #f3b04e 50%, #565f96 50.3%);
 }
 .needle {
   position: absolute;
@@ -49,6 +49,7 @@
   font: 700 clamp(64px, 10vw, 148px) / 0.86 var(--display);
   letter-spacing: -0.02em;
   color: #fff3d8;
+  text-shadow: 0 2px 34px #5a1f2470;
 }
 .tagline {
   margin: 20px 0 26px;

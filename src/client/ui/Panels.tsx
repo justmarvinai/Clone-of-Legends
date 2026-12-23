@@ -209,6 +209,9 @@ export function TestPanel({ onLeave }: { onLeave: () => void }) {
       <p>
         {t.level}: {text.settings[benchmark.level]}
       </p>
+      <button type="button" className={css.button} onClick={onLeave}>
+        {t.stop}
+      </button>
     </section>
   );
 }

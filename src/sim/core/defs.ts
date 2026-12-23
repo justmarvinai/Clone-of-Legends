@@ -141,6 +141,8 @@ export interface MapDef {
   /** Lane from the dawn side to the dusk side as x0, y0, x1, y1, … Dusk walks it backwards. */
   lane?: readonly number[];
   waves?: WaveDef;
+  /** Seconds that have already passed when the player joins. */
+  lead?: number;
   /** Enemies are only visible near the own team. */
   fog?: boolean;
   /** Pieces of scenery. Solid ones also appear in `obstacles`. Only the client reads them. */

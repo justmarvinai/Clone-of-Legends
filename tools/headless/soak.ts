@@ -1,7 +1,7 @@
 /**
- * Plays random input in the training yard at full speed and reports tick times and broken states.
+ * Plays random input in the lane section at full speed and reports tick times and broken states.
  *   pnpm soak --minutes 10 --seed 1 --crowd 0
- * `--map sundial --champion brannoch` runs another map or champion.
+ * `--map yard --champion brannoch` runs another map or champion.
  * `--crowd` adds that many wandering units, to measure the load of a full match.
  */
 import { parseArgs } from 'node:util';
@@ -16,7 +16,7 @@ const { values } = parseArgs({
   options: {
     minutes: { type: 'string', default: '10' },
     seed: { type: 'string', default: '1' },
-    map: { type: 'string', default: 'yard' },
+    map: { type: 'string', default: 'sundial' },
     champion: { type: 'string', default: 'juno' },
     crowd: { type: 'string', default: '0' },
     budget: { type: 'string', default: '4' },

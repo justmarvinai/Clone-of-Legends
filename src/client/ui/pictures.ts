@@ -16,5 +16,7 @@ function collect(prefix: string): Record<string, string> {
 
 /** By champion id. */
 export const portraits = collect('portrait');
-/** By ability id, with `_` in place of the dot. */
-export const icons = collect('icon');
+/** By ability id. */
+export const icons = Object.fromEntries(
+  Object.entries(collect('icon')).map(([name, url]) => [name.replace('_', '.'), url]),
+);

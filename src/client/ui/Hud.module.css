@@ -32,14 +32,15 @@
   pointer-events: auto;
 }
 
-/* Hour marks around every dial. */
-.dial::before {
+/* Hour marks around every dial, on top of the picture. */
+.dial::after {
   content: "";
   position: absolute;
-  inset: 3px;
+  inset: 0;
   border-radius: 50%;
-  background: repeating-conic-gradient(#ffe2a03d 0 2.5deg, transparent 2.5deg 30deg);
-  mask: radial-gradient(circle, transparent 82%, #000 83%);
+  background: repeating-conic-gradient(#ffe9b8a0 0 2.5deg, transparent 2.5deg 30deg);
+  mask: radial-gradient(circle, transparent 62%, #000 63%);
+  pointer-events: none;
 }
 
 .dial[data-ultimate] {
@@ -52,29 +53,26 @@
   color: #cfe0ff;
 }
 
-.dial[data-state="ready"]:hover {
-  background: radial-gradient(circle at 34% 26%, #7a6248, #352e38 72%);
+.dial[data-state="ready"]:hover .icon {
+  filter: brightness(1.18);
 }
 .dial[data-state="locked"] {
   filter: grayscale(1);
   opacity: 0.5;
 }
 .dial[data-state="blocked"] .icon {
-  color: #7f8fd0;
-  opacity: 0.6;
+  filter: saturate(0.35) hue-rotate(150deg) brightness(0.62);
 }
 .dial[data-state="waiting"] .icon {
-  opacity: 0.4;
+  filter: saturate(0.45) brightness(0.75);
 }
 
 .icon {
   position: absolute;
-  inset: 17%;
-}
-.icon svg {
-  display: block;
+  inset: 0;
   width: 100%;
   height: 100%;
+  border-radius: 50%;
 }
 
 /* The cooldown is a shadow that wanders around the dial. */

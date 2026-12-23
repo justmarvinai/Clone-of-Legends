@@ -1,6 +1,6 @@
 import { content, rivalOf } from '../content/index.ts';
 import type { Command } from '../sim/core/commands.ts';
-import { DUSK } from '../sim/core/constants.ts';
+import { DT, DUSK } from '../sim/core/constants.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import { World } from '../sim/core/world.ts';
@@ -36,7 +36,15 @@ export class SimHost {
         this.world.train(unit, { type: 'setLevel', level: options.level });
       }
     }
+    this.runAhead(this.world.map.lead ?? 0);
     this.world.events.length = 0;
+  }
+
+  private runAhead(seconds: number): void {
+    for (let left = Math.round(seconds / DT); left > 0; left--) {
+      this.world.step();
+      this.world.events.length = 0;
+    }
   }
 
   command(seq: number, command: Command): void {
