@@ -2,18 +2,32 @@ import type { Command } from '../sim/core/commands.ts';
 import type { Slot } from '../sim/core/constants.ts';
 import { atRank } from '../sim/core/defs.ts';
 import type { Hero } from '../sim/core/hero.ts';
+import { hypot } from '../sim/core/math.ts';
 import type { Rng } from '../sim/core/rng.ts';
 import { abilityIn, type Unit } from '../sim/core/unit.ts';
 import type { World } from '../sim/core/world.ts';
 import { canLearn, rankCap } from '../sim/systems/levels.ts';
-import { canCast } from '../sim/systems/status.ts';
+import { canCast, canDash, currentSpeed } from '../sim/systems/status.ts';
+import type { Fight } from './fight.ts';
+import type { Job } from './jobs.ts';
 import { profileOf } from './profiles/index.ts';
-import type { Moment, Profile } from './profiles/profile.ts';
-import type { Skill } from './skill.ts';
+import type { Moment, Profile, Tools } from './profiles/profile.ts';
+import { pickTemperament, type Skill, type Temperament } from './skill.ts';
 import type { Team } from './team.ts';
 
 /** Seconds between two abilities of one bot. */
-const BETWEEN_CASTS = 0.35;
+const BETWEEN_CASTS = 0.3;
+/** Length of the small steps while it waits. */
+const SWAY = 1.1;
+
+/** A minion that is about to fall to one more blow. */
+export interface Strike {
+  target: number;
+  /** Damage of the blow. */
+  harm: number;
+  /** Health the target loses per second to others. */
+  loss: number;
+}
 
 /** One champion played by the computer. It acts through commands and knows what its team knows. */
 export class Bot {
@@ -21,21 +35,52 @@ export class Bot {
   readonly hero: Hero;
   readonly profile: Profile;
   readonly skill: Skill;
+  readonly temper: Temperament;
   readonly team: Team;
   readonly rng: Rng;
+  /** Lane it belongs to, -1 for the hunter in the wild. */
+  readonly lane: number;
+
   /** What it is doing right now, for the log and the debug view. */
   doing = 'start';
   retreating = false;
-  /** Lane it belongs to, -1 for the hunter in the wild. */
-  readonly lane: number;
+  /** Plan for the next seconds, and how much it liked all the others. */
+  job: Job = { kind: 'lane', score: 0, lane: -1, x: 0, y: 0, target: 0 };
+  scores: { name: string; score: number }[] = [];
+  /** Estimate of the last look around. */
+  fight: Fight | null = null;
+
+  /** Whom the hands work on between two thoughts. */
+  foe: Unit | null = null;
+  foeUntil = 0;
+  /** Where it steps while the weapon is not ready, and whether it bothers to this time. */
+  spot: { x: number; y: number } | null = null;
+  steps = false;
+  strike: Strike | null = null;
+  dodgingUntil = 0;
+  dodged = 0;
+  readonly rolls = new Map<string, boolean>();
+
   /** Changes from time to time: now careful, now bold. Added to the estimate of every fight. */
   mood = 0;
   private moodUntil = 0;
+  /** Not paying attention: walks too far, comes late. */
+  carelessUntil = 0;
   private nextCast = 0;
+  /** Next time it thinks about its job. */
+  planAt = 0;
+  /** Stays in a fight it has begun, unless it goes really wrong. */
+  committedUntil = 0;
+  /** Hits the other champion in a lane now and then: end of this moment, and begin of the next. */
+  tradeUntil = 0;
+  tradeAt = 0;
   /** Gold in hand at the last look into the shop. Only fresh gold is worth another way home. */
   purse = 0;
   private kills = 0;
   private proudUntil = 0;
+  private swayAt = 0;
+  /** Next time it may think about Lanterns. */
+  lanternAt = 0;
 
   constructor(unit: Unit, team: Team, skill: Skill, rng: Rng) {
     this.unit = unit;
@@ -44,14 +89,22 @@ export class Bot {
     this.skill = skill;
     this.team = team;
     this.rng = rng;
+    this.temper = pickTemperament(rng);
     this.lane = team.laneOf(this.hero.role);
   }
 
   /** Nobody plays the same way for a whole match. */
   feel(world: World): void {
     if (world.time < this.moodUntil) return;
-    this.moodUntil = world.time + this.rng.range(12, 40);
-    this.mood = this.rng.range(-0.07, 0.11);
+    const { rng, skill, temper } = this;
+    const span = rng.range(12, 40);
+    this.moodUntil = world.time + span;
+    this.mood = temper.courage + rng.range(-skill.error, skill.error * 1.3);
+    if (rng.next() < skill.slips) this.carelessUntil = world.time + span * 0.5;
+  }
+
+  isCareless(world: World): boolean {
+    return world.time < this.carelessUntil;
   }
 
   /** A takedown without help, and nobody around who could answer: time to show off, sometimes. */
@@ -75,13 +128,40 @@ export class Bot {
   walk(world: World, x: number, y: number, slack = 0.8): void {
     const { unit } = this;
     if (unit.attackHitsAt > 0) return;
-    if (Math.hypot(unit.x - x, unit.y - y) < slack) {
+    if (hypot(unit.x - x, unit.y - y) < slack) {
       // Also ends the fighting that goes on by itself after a target has fallen.
       if (unit.order !== 'idle' && !unit.moving) this.order(world, { type: 'stop' });
       return;
     }
-    if (unit.order === 'move' && Math.hypot(unit.orderX - x, unit.orderY - y) < slack) return;
+    if (unit.order === 'move' && hypot(unit.orderX - x, unit.orderY - y) < slack) return;
     this.order(world, { type: 'move', x, y });
+  }
+
+  /** Waits at a place like somebody with a restless mouse: small steps, never like a statue. */
+  linger(world: World, x: number, y: number, slack = 1.2): void {
+    if (hypot(this.unit.x - x, this.unit.y - y) > slack + SWAY) {
+      this.walk(world, x, y, slack);
+      return;
+    }
+    if (world.time < this.swayAt) return;
+    this.swayAt = world.time + this.rng.range(0.9, 2.6);
+    for (let i = 0; i < 5; i++) {
+      const angle = this.rng.range(0, Math.PI * 2);
+      const spotX = x + Math.cos(angle) * SWAY;
+      const spotY = y + Math.sin(angle) * SWAY;
+      if (this.isFree(world, spotX, spotY)) {
+        this.walk(world, spotX, spotY, 0.3);
+        return;
+      }
+    }
+  }
+
+  /** Neither a rock nor one of the others there. */
+  private isFree(world: World, x: number, y: number): boolean {
+    if (!world.grid.walkable(x, y, this.unit.def.radius)) return false;
+    return !this.team.senses.champions.some(
+      (mate) => mate !== this.unit && hypot(mate.x - x, mate.y - y) < 1.8,
+    );
   }
 
   attack(world: World, target: Unit): void {
@@ -95,6 +175,8 @@ export class Bot {
     const ability = abilityIn(unit, slot);
     if (!ability || ability.rank === 0 || unit.cast || world.time < this.nextCast) return false;
     if (!canCast(unit) && !ability.def.whileControlled) return false;
+    if (ability.def.mobility && !canDash(unit)) return false;
+    if (ability.def.whyNot?.(world, unit)) return false;
     return ability.readyAt <= world.time && unit.mana >= atRank(ability.def.mana, ability.rank);
   }
 
@@ -103,7 +185,7 @@ export class Bot {
     const { unit, rng } = this;
     // A second press of a running ability is not bound to its cooldown.
     if (unit.cast || world.time < this.nextCast) return false;
-    const gap = Math.hypot(x - unit.x, y - unit.y);
+    const gap = hypot(x - unit.x, y - unit.y);
     const miss = this.skill.aimError * gap;
     const angle = rng.range(0, Math.PI * 2);
     const off = miss * Math.sqrt(rng.next());
@@ -118,12 +200,21 @@ export class Bot {
     return true;
   }
 
-  moment(world: World, foe: Unit, friends: readonly Unit[], foes: readonly Unit[], chances: number): Moment {
-    const { unit } = this;
-    const gap = Math.hypot(foe.x - unit.x, foe.y - unit.y) || 0.01;
+  tools(world: World): Tools {
     return {
       world,
-      unit,
+      unit: this.unit,
+      finesse: this.skill.combos,
+      ready: (slot) => this.ready(world, slot),
+      cast: (slot, x, y, target) => this.cast(world, slot, x, y, target),
+    };
+  }
+
+  moment(world: World, foe: Unit, { friends, foes, chances }: Fight): Moment {
+    const { unit, skill } = this;
+    const gap = hypot(foe.x - unit.x, foe.y - unit.y) || 0.01;
+    return {
+      ...this.tools(world),
       foe,
       gap,
       dirX: (foe.x - unit.x) / gap,
@@ -131,10 +222,8 @@ export class Bot {
       friends,
       foes,
       chances,
-      ready: (slot) => this.ready(world, slot),
-      cast: (slot, x, y, target) => this.cast(world, slot, x, y, target),
       ahead: (seconds) => {
-        const speed = foe.moving && !foe.motion ? foe.stats.moveSpeed * this.skill.lead : 0;
+        const speed = foe.moving && !foe.motion ? currentSpeed(foe) * skill.lead : 0;
         return {
           x: foe.x + Math.cos(foe.facing) * speed * seconds,
           y: foe.y + Math.sin(foe.facing) * speed * seconds,
@@ -147,13 +236,26 @@ export class Bot {
   learn(world: World): void {
     const { unit, hero, profile } = this;
     if (hero.points <= 0) return;
-    const order: Slot[] = ['R', ...profile.skills];
-    const fresh = unit.level <= 3 ? order.find((slot) => abilityIn(unit, slot)?.rank === 0) : undefined;
-    const pick = [...(fresh ? [fresh] : []), ...order].find((slot) => {
+    const fresh = profile.skills.filter((slot) => abilityIn(unit, slot)?.rank === 0);
+    const pick = (['R', ...fresh, ...profile.skills] as const).find((slot) => {
       const ability = abilityIn(unit, slot);
       return ability && canLearn(unit, ability) && rankCap(ability, unit.level) > ability.rank;
     });
     if (pick) this.order(world, { type: 'skill', slot: pick });
+  }
+
+  /** Whom the hands may work on until the next thought. */
+  hold(world: World, foe: Unit): void {
+    if (this.foe !== foe || world.time > this.foeUntil) this.foe = foe;
+    this.foeUntil = world.time + 0.25;
+  }
+
+  distanceTo(place: { x: number; y: number }): number {
+    return hypot(place.x - this.unit.x, place.y - this.unit.y);
+  }
+
+  isNear(x: number, y: number, range: number): boolean {
+    return hypot(x - this.unit.x, y - this.unit.y) < range;
   }
 
   /** Remaining health from 0 to 1. */

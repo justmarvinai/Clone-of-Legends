@@ -1,60 +1,119 @@
+import type { Bot } from '../../src/bots/bot.ts';
 import { Director } from '../../src/bots/director.ts';
 import { fillTeam } from '../../src/bots/lineup.ts';
+import type { Level, Skill } from '../../src/bots/skill.ts';
 import { content } from '../../src/content/index.ts';
 import { TICK_RATE } from '../../src/sim/core/constants.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
+import type { Unit } from '../../src/sim/core/unit.ts';
 import { World } from '../../src/sim/core/world.ts';
+
+export interface Seat {
+  champion: string;
+  role: string;
+  team: number;
+  won: boolean;
+  level: Level;
+  temper: string;
+  /** Creep score after ten minutes. */
+  hitsAtTen: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  gold: number;
+  damage: number;
+  dodged: number;
+  lanterns: number;
+  /** Longest time without doing anything, and what it was meant to do then. */
+  idle: number;
+  idleAt: string;
+}
 
 export interface Result {
   seed: number;
   winner: number;
   minutes: number;
   kills: [number, number];
+  /** Gold that dawn has earned more than dusk, every five minutes. */
+  leads: number[];
+  /** Kills of both sides in the first ten minutes. */
+  early: number;
+  giants: Record<string, number>;
+  seats: Seat[];
   problems: string[];
   summary: string;
   table: string[];
+}
+
+export interface Setup {
+  seed: number;
+  minutes: number;
+  levels?: readonly [Level, Level];
+  tweaks?: readonly [Partial<Skill>, Partial<Skill>];
+  log?: boolean;
 }
 
 const clock = (time: number) =>
   `${String(Math.floor(time / 60)).padStart(2, '0')}:${String(Math.floor(time % 60)).padStart(2, '0')}`;
 
 /** Runs one match between ten bots to its end. */
-export function playMatch(seed: number, minutes: number, log = false): Result {
+export function playMatch({ seed, minutes, levels, tweaks, log = false }: Setup): Result {
   const world = new World(content, { seed, map: 'meridian' });
-  fillTeam(world, 0);
-  fillTeam(world, 1);
-  const director = new Director(world, seed);
+  fillTeam(world, 0, seed);
+  fillTeam(world, 1, seed);
+  const director = new Director(world, seed, { levels, tweaks });
   const problems = new Set<string>();
-  const idle = new Map<number, number>();
+  const watch = new Idle(log);
+  const giants: Record<string, number> = {};
+  const hits = new Map<number, number>();
   const match = world.match!;
   const ticks = minutes * 60 * TICK_RATE;
   const started = performance.now();
   let slowest = 0;
+  let early = 0;
+  const leads: number[] = [];
   while (world.tick < ticks && match.winner < 0) {
     world.events.length = 0;
     const before = performance.now();
     director.update(world);
     world.step();
+    director.listen(world);
     if (world.tick > 600) slowest = Math.max(slowest, performance.now() - before);
-    if (log) for (const event of world.events) report(world, event);
-    if (world.tick % 30 === 0) check(world, problems);
-    for (const { unit, doing } of director.bots) {
-      const busy = unit.moving || unit.attackHitsAt > 0 || unit.cast || !unit.alive || doing === 'rest';
-      const acted = busy || world.time - unit.lastFoughtAt < 2;
-      idle.set(unit.id, acted ? 0 : (idle.get(unit.id) ?? 0) + 1);
-      if (log && idle.get(unit.id) === 20 * TICK_RATE) {
-        console.log(
-          `${clock(world.time)} idle: ${name(world, unit.id)} ${doing} at ${unit.x.toFixed(0)},${unit.y.toFixed(0)}`,
-        );
-      }
+    for (const event of world.events) {
+      if (log) report(world, event);
+      if (event.type === 'news' && event.news.endsWith('Down'))
+        giants[event.news] = (giants[event.news] ?? 0) + 1;
     }
+    if (world.tick % 30 === 0) check(world, problems);
+    if (world.tick === 600 * TICK_RATE) {
+      for (const { id, hero } of world.heroes) hits.set(id, hero!.lastHits);
+      early = match.teams[0].kills + match.teams[1].kills;
+    }
+    if (world.tick % (300 * TICK_RATE) === 0) leads.push(goldLead(world));
+    for (const bot of director.bots) watch.look(world, bot);
   }
-  if (match.winner < 0) problems.add(`no winner after ${minutes} minutes`);
+  if (match.winner < 0 && minutes > 40) problems.add(`no winner after ${minutes} minutes`);
   const kills: [number, number] = [match.teams[0].kills, match.teams[1].kills];
-  const table = world.heroes.map((unit) => {
-    const { role, kills: k, deaths, assists, lastHits, camps, earned, items, damage } = unit.hero!;
-    const bag = items.map((item) => item?.def.id ?? '-').join(' ');
-    return `${unit.team} ${role.padEnd(8)}${unit.def.id.padEnd(9)} L${String(unit.level).padStart(2)} ${k}/${deaths}/${assists} cs ${lastHits} camps ${camps} gold ${earned.toFixed(0)} dmg ${damage.champions.toFixed(0)}/${damage.structures.toFixed(0)} ${bag}`;
+  const seats = director.bots.map(({ unit, hero, skill, temper, dodged }): Seat => {
+    const worst = watch.worst.get(unit.id);
+    return {
+      champion: unit.def.id,
+      role: hero.role,
+      team: unit.team,
+      won: unit.team === match.winner,
+      level: skill.level,
+      temper: temper.name,
+      hitsAtTen: hits.get(unit.id) ?? 0,
+      kills: hero.kills,
+      deaths: hero.deaths,
+      assists: hero.assists,
+      gold: hero.earned,
+      damage: hero.damage.champions,
+      dodged,
+      lanterns: hero.lanternsPlaced,
+      idle: worst?.seconds ?? 0,
+      idleAt: worst?.at ?? '',
+    };
   });
   const speed = (world.time * 1000) / (performance.now() - started);
   const towers = match.teams.map((team) => team.towers).join('-');
@@ -64,10 +123,53 @@ export function playMatch(seed: number, minutes: number, log = false): Result {
     winner: match.winner,
     minutes: world.time / 60,
     kills,
+    leads,
+    early,
+    giants,
+    seats,
     problems: [...problems],
     summary,
-    table,
+    table: director.bots.map((bot) =>
+      row(bot, seats.find(({ role, team }) => role === bot.hero.role && team === bot.unit.team)!),
+    ),
   };
+}
+
+const goldLead = (world: World) =>
+  world.heroes.reduce((sum, { team, hero }) => sum + (team === 0 ? hero!.earned : -hero!.earned), 0);
+
+function row({ unit, hero }: Bot, seat: Seat): string {
+  const { role, kills, deaths, assists, lastHits, camps, earned, items, damage } = hero;
+  const bag = items.map((item) => item?.def.id ?? '-').join(' ');
+  return `${unit.team} ${role.padEnd(8)}${unit.def.id.padEnd(9)} L${String(unit.level).padStart(2)} ${`${kills}/${deaths}/${assists}`.padEnd(9)} cs ${String(lastHits).padStart(3)} (${seat.hitsAtTen} at 10) camps ${String(camps).padStart(2)} gold ${earned.toFixed(0).padStart(5)} dmg ${damage.champions.toFixed(0).padStart(5)}/${damage.structures.toFixed(0).padStart(5)} dodged ${String(seat.dodged).padStart(2)} lanterns ${seat.lanterns} ${seat.temper} ${bag}`;
+}
+
+/** Finds bots that stand around. */
+class Idle {
+  readonly worst = new Map<number, { seconds: number; at: string }>();
+  private readonly ticks = new Map<number, number>();
+  private readonly log: boolean;
+
+  constructor(log: boolean) {
+    this.log = log;
+  }
+
+  look(world: World, { unit, doing, job }: Bot): void {
+    const busy = unit.moving || unit.attackHitsAt > 0 || unit.cast || !unit.alive;
+    const excused = doing === 'rest' || doing === 'gather' || world.time < 45;
+    if (busy || excused || world.time - unit.lastFoughtAt < 2) {
+      this.ticks.set(unit.id, 0);
+      return;
+    }
+    const ticks = (this.ticks.get(unit.id) ?? 0) + 1;
+    this.ticks.set(unit.id, ticks);
+    const seconds = ticks / TICK_RATE;
+    if (seconds > (this.worst.get(unit.id)?.seconds ?? 0)) {
+      const at = `${clock(world.time)} ${name(unit)} ${doing}/${job.kind} at ${unit.x.toFixed(0)},${unit.y.toFixed(0)}`;
+      this.worst.set(unit.id, { seconds, at });
+      if (this.log && ticks === 8 * TICK_RATE) console.log(`idle: ${at}`);
+    }
+  }
 }
 
 function check(world: World, problems: Set<string>): void {
@@ -82,17 +184,15 @@ function check(world: World, problems: Set<string>): void {
   }
 }
 
-function name(world: World, id: number): string {
-  const unit = world.unit(id);
-  return unit ? `${['dawn', 'dusk', 'wild'][unit.team]} ${unit.hero?.role ?? unit.def.id}` : String(id);
-}
+const name = (unit: Unit | undefined) =>
+  unit ? `${['dawn', 'dusk', 'wild'][unit.team]} ${unit.hero?.role ?? ''} ${unit.def.id}` : 'somebody';
 
 function report(world: World, event: SimEvent): void {
   const time = clock(world.time);
   switch (event.type) {
     case 'takedown':
       console.log(
-        `${time} ${name(world, event.killer)} takes down ${name(world, event.victim)} (${event.helpers.length} helpers, ${event.gold} gold)`,
+        `${time} ${name(world.unit(event.killer))} takes down ${name(world.unit(event.victim))} (${event.helpers.length} helpers, ${event.gold} gold)`,
       );
       return;
     case 'fallen':

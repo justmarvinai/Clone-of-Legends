@@ -1,3 +1,4 @@
+import { hypot } from '../sim/core/math.ts';
 import type { World } from '../sim/core/world.ts';
 
 /** A lane seen by one side: 0 is the own end, `length` the end of the enemy. */
@@ -14,7 +15,7 @@ export class LaneLine {
       this.xs.push(points[k * 2]);
       this.ys.push(points[k * 2 + 1]);
       if (i > 0)
-        this.at.push(this.at[i - 1] + Math.hypot(this.xs[i] - this.xs[i - 1], this.ys[i] - this.ys[i - 1]));
+        this.at.push(this.at[i - 1] + hypot(this.xs[i] - this.xs[i - 1], this.ys[i] - this.ys[i - 1]));
     }
     this.length = this.at[count - 1];
   }
@@ -28,7 +29,7 @@ export class LaneLine {
       const dy = this.ys[i + 1] - this.ys[i];
       const long = this.at[i + 1] - this.at[i];
       const t = Math.max(0, Math.min(1, ((x - this.xs[i]) * dx + (y - this.ys[i]) * dy) / (long * long)));
-      const away = Math.hypot(x - this.xs[i] - dx * t, y - this.ys[i] - dy * t);
+      const away = hypot(x - this.xs[i] - dx * t, y - this.ys[i] - dy * t);
       if (away >= gap) continue;
       gap = away;
       s = this.at[i] + long * t;
