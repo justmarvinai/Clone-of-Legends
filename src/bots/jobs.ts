@@ -135,7 +135,7 @@ function homeward(world: World, bot: Bot, foes: number): number {
   if (health < 0.5) score += (0.5 - health) * 150;
   if (unit.stats.mana > 0 && mana < 0.22 && health < 0.75) score += (0.22 - mana) * 110;
   // Nobody goes shopping while the way to the Daywell is open.
-  if (foes > 0 || (skill.macro >= 1 && team.isEnding())) return score;
+  if (foes > 0 || (skill.macro >= 1 && (team.finishing || team.isEnding()))) return score;
   const { gold } = hero;
   if (gold >= bot.purse + FRESH_GOLD) {
     const goal = goldGoal(world, bot);

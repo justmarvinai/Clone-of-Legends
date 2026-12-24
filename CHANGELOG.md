@@ -17,7 +17,8 @@ Ten champions, so that in every match ten different ones meet.
 
 ### Changed
 
-- Brannoch, Juno and Ysolde were adjusted: Juno's shots and Brannoch's charge hurt a little less. Ysolde writes down and collects more, her debts last 8 s, Foreclosure lasts 10 s, and she lives longer. Kessrith and Vespera got a little stronger.
+- All ten champions were balanced against each other. Juno's shots and Brannoch's charge hurt a little less. Ysolde writes down and collects more, her debts last 8 s, Foreclosure lasts 10 s, and she lives longer. Kessrith and Vespera got a little stronger.
+- Bots finish matches better: with the enemy base open and its defenders far away nobody turns around any more, and an open Daywell is defended as long as an enemy stands in front of it.
 - Nobody appears twice in a match any more. Bots take the seats they are good at.
 - A match loads only the champions that take part, and all models arrive packed: 16 MB instead of 21 MB until the first step.
 

@@ -289,6 +289,48 @@ describe('the base in danger', () => {
     // From the other half of the map the way over the Hearth is the shorter one.
     expect(team.bots.some(({ unit }) => unit.cast?.ability.slot === 'B')).toBe(true);
   }, 20_000);
+
+  /** Minute 20. The way over the High Road is open for one side, `cores` too. Everybody stands where `place` says. */
+  const open = (level: Level, side: 0 | 1, cores: boolean, place: (unit: Unit, seat: number) => number[]) => {
+    const { world, director } = setUp(3, level);
+    play(world, director, 1);
+    world.tick = 1200 * 60;
+    world.time = 1200;
+    for (const unit of world.match!.structures) {
+      const inTheWay = unit.spawn.lane === 0 || (cores && unit.spawn.tier === TIER.core);
+      if (unit.team === side || !inTheWay) continue;
+      unit.alive = false;
+      unit.respawnAt = world.time + 200;
+    }
+    updateGuards(world.match!);
+    world.heroes.forEach((unit, i) => {
+      const [x, y] = place(unit, i % 5);
+      put(world, unit, x, y);
+    });
+    for (let i = 0; i < 90; i++) {
+      for (const unit of world.heroes) unit.health = unit.stats.health;
+      play(world, director, 1 / 60);
+    }
+    return director.teams;
+  };
+
+  it('keeps everybody at an open Daywell as long as an enemy is there, even before a blow falls', () => {
+    // Dusk has broken everything and stands in the door of dawn, whose champions are far out.
+    const [dawn] = open('adept', 1, true, ({ team }, seat) =>
+      team === 1 ? [-92, seat * 2 - 4] : [30 + seat * 2, 62],
+    );
+    expect(dawn.objective.kind).toBe('defend');
+    expect(dawn.party.size).toBe(5);
+  }, 20_000);
+
+  it('is not left again when those who could defend it are at the other end of the map', () => {
+    // All ten are alive. Three of dusk are at an inner tower of dawn while dawn walks into their base.
+    const [dawn] = open('veteran', 0, false, ({ team }, seat) =>
+      team === 0 ? [88, 40 + seat * 2] : seat < 3 ? [-60, 56 + seat * 2] : [110, seat * 2 - 7],
+    );
+    expect(dawn.objective).toEqual({ kind: 'push', lane: 0 });
+    expect(dawn.finishing).toBe(true);
+  }, 20_000);
 });
 
 describe('allies of a player', () => {

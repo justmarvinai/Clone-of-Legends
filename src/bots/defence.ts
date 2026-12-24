@@ -13,6 +13,8 @@ const VISIT = 3;
 /** Seconds for which a sighting counts, and distance to the next own building at which it is about that building. */
 const FRESH = 4;
 const CLOSE = 42;
+/** Distance to the Daywell at which a visitor has to be answered. */
+const DOORSTEP = 26;
 
 /** How a meeting at a place would end: own people against everybody who is or may be there. */
 export function meeting(
@@ -43,6 +45,9 @@ export function meeting(
   return foes.some(({ body }) => body > 0) ? outcome(own, foes) : 1;
 }
 
+/** What is behind the Beacons comes before everything else, giants included. */
+const weightOf = (tier: number) => tier * 7 + (tier >= TIER.core ? 9 : 0);
+
 /** Own buildings that enemies are working on. */
 export function defences(world: World, team: Team, alive: Bot[], macro: number): Option[] {
   const options: Option[] = [];
@@ -66,12 +71,26 @@ export function defences(world: World, team: Team, alive: Bot[], macro: number):
     );
     // Nobody throws themselves away for a tower that is lost anyway. The base is another matter.
     if (tier < TIER.gate && chance < 0.3 && macro > 0) continue;
-    const score = 48 + tier * 7 + foes * 2 + (1 - unit.health / unit.stats.health) * 6;
+    const score = 48 + weightOf(tier) + foes * 2 + (1 - unit.health / unit.stats.health) * 6;
     const lane = unit.spawn.lane ?? -1;
     const objective: Objective = { kind: 'defend', x: unit.x, y: unit.y, lane };
     options.push({ name: `defend ${lane < 0 ? 'base' : lane}`, objective, score, party, hold: 3 });
   }
   return options;
+}
+
+/** Nothing stands in front of the Daywell any more, and somebody is there: everybody comes, and stays until they are gone. */
+export function lastStand(world: World, team: Team, alive: Bot[]): Option | null {
+  const { structures } = world.match!;
+  const well = structures.find(
+    ({ team: side, spawn }) => side === team.senses.team && spawn.tier === TIER.daywell,
+  );
+  if (!well || well.guarded) return null;
+  const foes = team.senses.championsNear(well.x, well.y, DOORSTEP).length;
+  if (foes === 0) return null;
+  const party = alive.filter(({ health }) => health > 0.25);
+  const objective: Objective = { kind: 'defend', x: well.x, y: well.y, lane: -1 };
+  return { name: 'last stand', objective, score: 96 + foes * 2, party, hold: 3 };
 }
 
 /** Several enemies walk towards the base: the best teams go home before the first blow falls. */
@@ -102,7 +121,7 @@ export function alarm(world: World, team: Team, alive: Bot[]): Option | null {
     y,
     Math.min(5, most + 1),
   );
-  const score = 46 + (spawn.tier ?? 0) * 7 + most * 2;
+  const score = 46 + weightOf(spawn.tier ?? 0) + most * 2;
   const objective: Objective = { kind: 'defend', x, y, lane: spawn.lane ?? -1 };
   return { name: 'alarm', objective, score, party, hold: 5 };
 }

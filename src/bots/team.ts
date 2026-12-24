@@ -111,6 +111,9 @@ export class Team {
     return call.go ? 1 : -1;
   }
 
+  /** The plan is to bring down the Daywell in this very push. */
+  finishing = false;
+
   /** Most of the other side has fallen, and the way is open. */
   isEnding(): boolean {
     return this.objective.kind === 'push' && this.senses.rivals.filter(({ alive }) => !alive).length >= 3;

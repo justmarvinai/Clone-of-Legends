@@ -5,7 +5,7 @@ import { hypot } from '../sim/core/math.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import type { World } from '../sim/core/world.ts';
 import type { Bot } from './bot.ts';
-import { alarm, defences, meeting } from './defence.ts';
+import { alarm, defences, lastStand, meeting } from './defence.ts';
 import { helper, swings } from './estimate.ts';
 import { frontOf } from './front.ts';
 import type { Objective, Team } from './team.ts';
@@ -14,6 +14,10 @@ import type { Objective, Team } from './team.ts';
 export const GROUP_FROM = 840;
 /** A plan has to be this much better before everybody turns around. */
 const INERTIA = 9;
+const FINISH = 'end it';
+/** Average distance to the base of the others from which on nobody turns around any more. */
+const NEARLY_THERE = 75;
+const AT_THE_DOOR = 30;
 
 export interface Option {
   name: string;
@@ -34,7 +38,8 @@ export function command(world: World, team: Team): void {
     if (option && option.score > 0 && option.party.length > 0) options.push(option);
   };
   for (const defence of defences(world, team, alive, macro)) add(defence);
-  if (macro >= 3) add(alarm(world, team, alive));
+  if (macro >= 2) add(alarm(world, team, alive));
+  if (macro >= 1) add(lastStand(world, team, alive));
   for (const giant of giants(world, team, alive, macro)) add(giant);
   add(gather(world, team, alive, macro));
   add(push(world, team, alive, macro));
@@ -42,13 +47,16 @@ export function command(world: World, team: Team): void {
   options.sort((a, b) => b.score - a.score);
   team.options = options.map(({ name, score }) => ({ name, score }));
   const [best] = options;
-  const urgent = best.objective.kind === 'defend' && team.objective.kind !== 'defend';
+  const finishing = best.name === FINISH;
+  const urgent =
+    (best.objective.kind === 'defend' && team.objective.kind !== 'defend') || (finishing && !team.finishing);
   if (world.time < team.keepUntil && !urgent && isStillGood(world, team)) return;
   if (best.objective.kind !== 'push') {
     team.sideBot = null;
     team.sideLane = -1;
   }
   team.set(best.objective, best.party, world.time + best.hold, best.score);
+  team.finishing = finishing;
 }
 
 function isSame(a: Objective, b: Objective): boolean {
@@ -162,9 +170,15 @@ function push(world: World, team: Team, alive: Bot[], macro: number): Option | n
   const wish = team.requests.find(({ kind }) => kind === 'push');
   const open = openLane(world, team);
   // The way into the base is open and hardly anybody is home: now or never.
-  if (open >= 0 && down >= 2 && ready.length > 5 - down) {
-    const objective: Objective = { kind: 'push', lane: open };
-    return { name: 'end it', objective, score: 78 + down * 4, party: ready, hold: 15 };
+  if (open >= 0) {
+    const way = wayTo(team, open, ready);
+    // Those at the other end of the map count like the fallen, once the own people are nearly there.
+    const gone = down + (macro >= 2 && way < NEARLY_THERE ? awayFrom(world, team, open) : 0);
+    if (gone >= 2 && ready.length > 5 - gone) {
+      const objective: Objective = { kind: 'push', lane: open };
+      const score = 78 + gone * 4 + (way < AT_THE_DOOR ? 14 : 0);
+      return { name: FINISH, objective, score, party: ready, hold: 15 };
+    }
   }
   if (world.time < together && down < 2 && !wish) return null;
   if (ready.length + team.humans.length < 3) return null;
@@ -177,6 +191,13 @@ function push(world: World, team: Team, alive: Bot[], macro: number): Option | n
   const away = macro >= 3 ? Math.max(0, awayFrom(world, team, lane) - 2) * 3 : 0;
   const score = 40 + down * 5 + strong + away + (open === lane ? 6 : 0) + (wish ? 14 : 0);
   return { name: `push ${lane}`, objective: { kind: 'push', lane }, score, party, hold: 12 };
+}
+
+/** How far a group still has to walk to the base of the others, on average. */
+function wayTo(team: Team, lane: number, party: readonly Bot[]): number {
+  const line = team.lanes[lane];
+  const base = line.point(line.length);
+  return party.reduce((sum, bot) => sum + bot.distanceTo(base), 0) / Math.max(1, party.length);
 }
 
 /** Enemy champions who have just been seen too far away to answer in this lane. */
