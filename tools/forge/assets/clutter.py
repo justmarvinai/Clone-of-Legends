@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 
+from forge.drawing import Drawing
 from forge.paint import noise, ramp
 from forge.shapes import both, turn
 from .stone import circle, piece
@@ -39,6 +40,45 @@ def fence():
             wood.box((x, 0.045 * (1 if x > 0 else -1), z), (0.72, 0.035, 0.09), "wood", r=0.012, rot=turn(y=rng.uniform(-5, 5)))
     wood.rough(0.006, 14)
     m.footprint = [(-0.68, -0.07), (0.68, -0.07), (0.68, 0.07), (-0.68, 0.07)]
+    return m
+
+
+def springboard():
+    """Marks a ledge where one can jump down: worn boards over the edge, bright arrows, two pennants. Belongs to nobody."""
+    m = piece("springboard", 2.0, 256)
+    m.gradient = (0.9, 1.1)
+    rng = np.random.default_rng(11)
+    lean = turn(y=-7)
+    boards = m.layer("boards", 420, voxel=0.018)
+    for i in range(5):
+        y = -0.44 + i * 0.22
+        long = 1.36 + rng.uniform(-0.1, 0.1)
+        boards.at((0.04 + rng.uniform(-0.03, 0.03), y, 0.16), lean)
+        boards.box((0, 0, 0), (long, 0.205, 0.05), "wood", r=0.014)
+        boards.at()
+    frame = m.layer("frame", 420, voxel=0.018)
+    for x in (-0.42, 0.34):
+        frame.box((x, 0, 0.1 + x * 0.12), (0.1, 1.2, 0.09), "wood_dark", r=0.02)
+    for y in (-0.62, 0.62):
+        frame.limb((0.3, y, -0.3), (0.34, y * 1.05, 0.86), 0.05, 0.038, "wood_dark")
+        frame.ball((0.342, y * 1.053, 0.88), 0.052, "brass")
+        frame.ring((0.325, y * 1.03, 0.45), 0.05, 0.016, "brass", tall=1.4)
+    cloth = m.layer("cloth", 160, voxel=0.018)
+    for y, a in ((-0.65, -14), (0.65, 10)):
+        cloth.prism((0.6, y, 0.68), [(-0.24, -0.1), (0.26, 0.0), (-0.24, 0.1)], 0.03, "sail", r=0.008, rot=turn(z=a) @ turn(x=90))
+    m.footprint = [(-0.68, -0.62), (0.68, -0.66), (0.68, 0.66), (-0.68, 0.62)]
+
+    def decorate(c):
+        wood = c.on("boards", "wood")
+        c.brush(wood * ramp(0.52, 0.64, noise(c.p, 5, 26, 20, 3.0)), "#c08a52", 0.5)
+        c.brush(wood * ramp(0.46, 0.34, noise(c.p, 5, 26, 20, 9.0)), "#5f3a20", 0.5)
+        # Three arrows in chalky paint, rubbed off a little.
+        worn = ramp(0.3, 0.44, noise(c.p, 12, 12, 12, 5.0))
+        d = Drawing(c, wood * (c.n[:, 2] > 0.6) * worn, c.p[:, 0], c.p[:, 1], soft=0.01)
+        for x in (-0.44, -0.08, 0.28):
+            d.fill(d.path([(x, -0.36), (x + 0.24, 0), (x, 0.36)], 0.062), "#fff0c4", 0.95)
+
+    m.decorate = decorate
     return m
 
 

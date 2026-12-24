@@ -117,8 +117,8 @@ re-paths nearby only. Path requests have a per-tick budget.
 ## Test links
 
 `?yard&champion=brannoch` opens the practice lane. `?match` opens a match without the lobby, with any of `champion`, `role`
-(`high`, `wild`, `mid`, `low`, `support`), `side` (`dawn`, `dusk`), `talismans`, `oaths`, `seed` and `minute`.
-With `minute=12` bots play all ten seats up to that minute, then the player takes over.
+(`high`, `wild`, `mid`, `low`, `support`), `side` (`dawn`, `dusk`), `talismans`, `oaths`, `seed`, `minute` and `at`.
+With `minute=12` bots play all ten seats up to that minute, then the player takes over. `at=-40,60` puts the champion there.
 
 ## Performance budgets
 

@@ -73,7 +73,7 @@ teams get identical distances and angles.
 The lanes have the same names for both sides: High Road is always the northern one.
 
 - **High Road**: ridge lane. Long sight lines, narrow brush.
-- **Ledges**: both outer lanes have one drop per side into the jungle below. A click past the edge jumps down, nobody walks back up.
+- **Ledges**: both outer lanes have one drop per side into the jungle below. A click past the edge jumps down, nobody walks back up. Boards with arrows mark the spot, small arrows show it on the minimap.
 - **Sundial Way** (mid): shortest lane, through a wide plaza around a shattered sundial. Two curved rim walls
   shield opposite quarters of the plaza, so each side has one safe flank and one exposed flank.
 - **Low Road**: terraces with ankle-deep water, denser brush, built for 2v2.

@@ -53,7 +53,7 @@ One human plays with 4 allied bots against 5 enemy bots.
 | `pnpm soak --minutes 5 --seed 1 --crowd 150` | simulation with random commands: finds broken states, measures ticks |
 | `pnpm chaos --minutes 20 --seed 1` | ten champions with random items do random things on the big map: finds broken states when many effects meet |
 | `pnpm forge juno gate` | builds models. Also `pnpm forge grounds` and `pnpm forge pictures` (portraits, icons, the item pictures need `pnpm forge items` first) |
-| `pnpm film --out /tmp/a.png "key KeyQ; film 8 40"` | films an effect frame by frame with a stepped clock, see the head of `tools/film.ts` |
+| `pnpm film --out /tmp/a.png "key KeyQ; film 8 40"` | films an effect frame by frame with a stepped clock, with `--match "at=-40,60"` on the big map, see the head of `tools/film.ts` |
 
 Test links like `?match&champion=juno&role=mid&minute=12` are listed in `docs/ARCHITECTURE.md`. Later: `pnpm league` (M4). Forge needs Python 3.13 with `tools/forge/requirements.txt`, `FORGE_PYTHON` names the interpreter.
 

@@ -12,6 +12,8 @@ export interface Choice {
   seed?: number;
   /** Bots play up to this minute, then the player takes over. */
   minute?: number;
+  /** Where the champion stands at the start, instead of the Hearth. */
+  at?: readonly [x: number, y: number];
   benchmark?: boolean;
 }
 
@@ -41,7 +43,7 @@ export function loadoutFor(champion: string, role: Role, own: Readonly<Record<st
 
 /**
  * Starts without the lobby, for tests and quick looks:
- * `?match&champion=juno&role=low&side=dusk&talismans=blink,stoneskin&oaths=long_blade,coin_purse,last_word&seed=1&minute=12`,
+ * `?match&champion=juno&role=low&side=dusk&talismans=blink,stoneskin&oaths=long_blade,coin_purse,last_word&seed=1&minute=12&at=-40,60`,
  * `?yard&champion=brannoch` or `?test`. Everything but the first word can be left out.
  */
 export function readLaunch(search: string): Choice | null {
@@ -65,5 +67,7 @@ export function readLaunch(search: string): Choice | null {
     ...(isComplete(loadout) ? loadout : preset),
   };
   const minute = query.has('minute') ? { minute: Number(query.get('minute')) } : {};
-  return { map: MATCH_MAP, champion, seat, ...seed, ...minute };
+  const [x, y] = (query.get('at') ?? '').split(',').map(Number);
+  const at = Number.isFinite(x) && Number.isFinite(y) ? { at: [x, y] as const } : {};
+  return { map: MATCH_MAP, champion, seat, ...seed, ...minute, ...at };
 }

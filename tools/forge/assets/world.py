@@ -4,7 +4,7 @@ from functools import partial
 
 from .beacons import beacon_dawn, beacon_dusk
 from .buildings import gate, gate_tall, gnomon, rimwall
-from .clutter import bale, fence, lamp, straw_post, supplies
+from .clutter import bale, fence, lamp, springboard, straw_post, supplies
 from .daywells import daywell_dawn, daywell_dusk
 from .fieldgear import door, kettle, lantern, screen, snuffer, umbrella
 from .hearths import hearth_dawn, hearth_dusk
@@ -24,6 +24,7 @@ PIECES = {
     "lamp_dawn": partial(lamp, False),
     "lamp_dusk": partial(lamp, True),
     "fence": fence,
+    "springboard": springboard,
     "bale": bale,
     "gate": gate,
     "gate_tall": gate_tall,

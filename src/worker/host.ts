@@ -39,11 +39,12 @@ export class SimHost {
     this.world.events.length = 0;
   }
 
-  private takeSeat({ champion, seed, minute = 0 }: StartOptions, seat: Seat): Unit {
+  private takeSeat({ champion, seed, minute = 0, at }: StartOptions, seat: Seat): Unit {
     const { world } = this;
     const player = world.join(champion, seat.team, seat.role, seat);
     for (const team of [0, 1] as const) fillTeam(world, team);
     if (minute > 0) this.runAhead(minute * 60, new Director(world, seed));
+    if (at) world.grid.nearestWalkable(at[0], at[1], player.def.radius, player);
     this.director = new Director(world, seed, STEADY, [player.id]);
     this.reporter = new Reporter(world, player);
     return player;

@@ -1,4 +1,4 @@
-import type { MapDef } from '../../../sim/core/mapdef.ts';
+import type { Ledge, MapDef } from '../../../sim/core/mapdef.ts';
 import { TERRAIN_STEP, Terrain, valueNoise } from '../../../sim/core/terrain.ts';
 
 type Rgb = readonly [number, number, number];
@@ -52,6 +52,24 @@ function canvasOf(width: number, height: number): [HTMLCanvasElement, CanvasRend
   return [canvas, canvas.getContext('2d')!];
 }
 
+/** Two chevrons that point down a ledge. */
+function arrow(ctx: CanvasRenderingContext2D, { from, to }: Ledge, colour: string): void {
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const ux = (to[0] - from[0]) / length;
+  const uy = (to[1] - from[1]) / length;
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = 1.5;
+  for (const far of [0.38, 0.72]) {
+    const x = from[0] + (to[0] - from[0]) * far;
+    const y = from[1] + (to[1] - from[1]) * far;
+    ctx.beginPath();
+    ctx.moveTo(x - ux * 2.4 - uy * 2.8, y - uy * 2.4 + ux * 2.8);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x - ux * 2.4 + uy * 2.8, y - uy * 2.4 - ux * 2.8);
+    ctx.stroke();
+  }
+}
+
 function paint(map: MapDef, terrain: Terrain, palette: Palette): HTMLCanvasElement {
   const { cols, rows } = terrain;
   const [picture, ctx] = canvasOf(cols, rows);
@@ -102,6 +120,10 @@ function paint(map: MapDef, terrain: Terrain, palette: Palette): HTMLCanvasEleme
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'destination-over';
   ctx.drawImage(under, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.setTransform(DETAIL, 0, 0, -DETAIL, cols / 2, rows / 2);
+  for (const ledge of map.ledges ?? []) arrow(ctx, ledge, palette.lane);
+  ctx.resetTransform();
   return picture;
 }
 

@@ -10,7 +10,7 @@ The first whole match: from the first wave to the fall of the Daywell, five agai
 
 ### Added
 
-- The Broken Meridian, 260 by 170 units: three lanes, four wings of jungle, the Seam with its two Hollows, two bases, ledges, brush, watchposts.
+- The Broken Meridian, 260 by 170 units: three lanes, four wings of jungle, the Seam with its two Hollows, two bases, brush, watchposts, and four ledges where boards with arrows show that champions can jump down.
 - Waves with Rams and Zealots, nine lane towers per side that crack and fall, Beacons, Core towers and the Daywell. Every fallen tower moves the border between day and night.
 - Gold, experience, 16 levels, death timers, recall, bounties, help for a side that is far behind.
 - Six kinds of jungle camps with buffs. Three giants: Siegeback changes sides when beaten, the Colossus walks the Seam and leaves one of six Sigils, the Eclipse turns the whole map to your light.

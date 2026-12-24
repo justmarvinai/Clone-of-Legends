@@ -51,7 +51,7 @@ export function dressRocks(map: MapDef, land: Land): Scenery[] {
 
   spread(map, TREE_CELL, (x, y, roll) => {
     const depth = terrain.depthAt(x, y);
-    if (depth < 1.9 || inBase(x, y)) return;
+    if (depth < 1.9 || inBase(x, y) || land.onSlide(x, y, 1.6)) return;
     // Groves with clearings between them.
     const grove = valueNoise(x * 0.075 + 60, y * 0.075);
     if (roll(3) > 0.2 + grove * 0.95) return;
@@ -68,7 +68,7 @@ export function dressRocks(map: MapDef, land: Land): Scenery[] {
 
   spread(map, ROCK_CELL, (x, y, roll) => {
     const depth = terrain.depthAt(x, y);
-    if (depth < 0.45 || depth > 3.2 || inBase(x, y)) return;
+    if (depth < 0.45 || depth > 3.2 || inBase(x, y) || land.onSlide(x, y, 0.3)) return;
     if (roll(3) > 0.34) return;
     const size = 0.45 + roll(4) ** 2 * 0.95;
     // Boulders at the foot must not reach into the way.

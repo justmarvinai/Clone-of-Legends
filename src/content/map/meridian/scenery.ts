@@ -1,6 +1,6 @@
 import type { Carve, Obstacle, Scenery } from '../../../sim/core/mapdef.ts';
 import { mirrored, obstacleOf } from '../pieces.ts';
-import { camps, hearths, hollows, structures, watchposts } from './layout.ts';
+import { camps, hearths, hollows, ledges, structures, watchposts } from './layout.ts';
 
 /** Towers, Beacons and Daywells stand in the way, fallen or not. */
 const BASE: Record<string, number> = { tower: 1.35, beacon: 1.2, daywell: 2.9 };
@@ -133,7 +133,18 @@ export const solids: readonly Obstacle[] = [
   ...inTheWay.map(obstacleOf),
 ];
 
+/** Boards at the edge of every ledge show where one can jump. This far along the way down. */
+const EDGE = 0.55;
+const springboards: readonly Scenery[] = ledges.map(({ from: [x, y], to }) => ({
+  piece: 'springboard',
+  x: x + (to[0] - x) * EDGE,
+  y: y + (to[1] - y) * EDGE,
+  turn: Math.atan2(to[1] - y, to[0] - x),
+  scale: 1,
+}));
+
 export const scenery: readonly Scenery[] = [
+  ...springboards,
   ...standing,
   ...inTheWay,
   ...halfDistant,

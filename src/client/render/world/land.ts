@@ -79,6 +79,14 @@ export class Land {
     return LAST[1] + 1.1 * smooth(LAST[0], 9, depth);
   }
 
+  /** Whether a place lies on the way down a ledge, or so close beside it. */
+  onSlide(x: number, y: number, beside: number): boolean {
+    const { ledges = [] } = this.map;
+    return ledges.some(
+      ({ from, to }) => segmentDistance(x, y, from[0], from[1], to[0], to[1]) < SLIDE + beside,
+    );
+  }
+
   /** Way down at a ledge: rises toward the edge and breaks off. `share` is 1 in its middle and 0 away from it. */
   private slide(x: number, y: number): void {
     way.share = 0;

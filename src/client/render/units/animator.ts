@@ -19,6 +19,9 @@ const LEGS = /^(leg|shin|foot|skirt|coat)/;
 const READY_TIME = 3.5;
 /** Seconds after which a monster lies down again. */
 const CALM_TIME = 2.5;
+/** From this height on a figure counts as flying, and then its legs move as if it went this fast. */
+const AIR = 0.12;
+const AIR_PACE = 2;
 
 interface Layer {
   clip: Clip;
@@ -154,8 +157,9 @@ export class Animator {
         if (!clip.loop) layer.time = 0;
         continue;
       }
-      // Steps match the ground, whatever the speed is.
-      if (clip.stride > 0) layer.time += (Math.max(speed, 1.2) / clip.stride) * clip.duration * dt;
+      // Steps match the ground, whatever the speed is. In the air one long stride has to do.
+      const pace = view.lift > AIR ? AIR_PACE : Math.max(speed, 1.2);
+      if (clip.stride > 0) layer.time += (pace / clip.stride) * clip.duration * dt;
       else if (clip.name !== 'death') layer.time += dt;
       // Standing figures would otherwise breathe in step with each other.
       const at = clip.name === 'idle' ? time + view.id * 0.7 : layer.time;

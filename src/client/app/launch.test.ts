@@ -59,6 +59,8 @@ describe('Talismans and Oaths', () => {
 it('a match can begin in the middle', () => {
   expect(readLaunch('?match&seed=3&minute=12')).toMatchObject({ map: 'meridian', seed: 3, minute: 12 });
   expect(readLaunch('?match')).not.toHaveProperty('minute');
+  expect(readLaunch('?match&at=-40,60')).toMatchObject({ at: [-40, 60] });
+  expect(readLaunch('?match&at=here')).not.toHaveProperty('at');
 });
 
 it('the interface fits small and large windows', () => {

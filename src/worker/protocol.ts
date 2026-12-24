@@ -24,6 +24,8 @@ export interface StartOptions {
   seat?: Seat;
   /** Minutes of the match that bots play before the player takes over, for tests and quick looks. */
   minute?: number;
+  /** Puts the champion of the player here instead of on the Hearth, for the same purpose. */
+  at?: readonly [x: number, y: number];
 }
 
 export type ToWorker =
