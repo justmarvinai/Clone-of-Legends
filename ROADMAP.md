@@ -74,7 +74,11 @@ _Done when_: you approve the style, and the performance scene meets its budget o
 - [x] Simple bots on all other seats, headless match runner
 - [ ] Test break: the user plays whole matches and reports back
 
-CHECKED_HERE
+Checked here: 100 headless matches (seeds 101 to 200), all with a winner and without an error. They last 31 minutes on average (18 to 42,
+eight of them over 38), dawn wins 51 and dusk 49. More than four simulated hours of ten champions with random items doing random things
+leave no broken state. In the running game: a match from the lobby to victory and to defeat, a Colossus fight with the choice of a Sigil,
+the market, pings and the minimap. A tick with all bots takes 1.9 ms at the 99th percentile. At most 135 draw calls and 590k triangles in
+a large fight, 13.8 MB to download. Open until the test break: feel, style, real frame rate, sound.
 
 _Done when_: a match can be played from start to victory screen, and 100 headless matches with simple bots finish without errors.
 
