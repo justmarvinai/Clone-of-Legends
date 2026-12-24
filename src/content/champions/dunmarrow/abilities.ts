@@ -207,6 +207,7 @@ export const stateFuneral: AbilityDef = {
       y,
       radius,
       duration: value('duration'),
+      fence: true,
       tick(w) {
         for (const target of enemiesInCircle(w, caster, x, y, radius + 2)) {
           if (target.motion?.forced) continue;

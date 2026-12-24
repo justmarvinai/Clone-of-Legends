@@ -147,7 +147,7 @@ export function camp(world: World, bot: Bot, index: number): void {
   const early = team.senses.campAt[index] - world.time;
   if (early > EARLY && bot.skill.macro >= 1 && bot.isNear(spot.x, spot.y, 14) && lurk(world, bot)) return;
   bot.doing = 'walk to camp';
-  bot.walk(world, spot.x + Math.cos(spot.facing) * 3, spot.y + Math.sin(spot.facing) * 3, 1);
+  bot.linger(world, spot.x + Math.cos(spot.facing) * 3, spot.y + Math.sin(spot.facing) * 3, 0.5);
 }
 
 export function wait(world: World, bot: Bot): void {

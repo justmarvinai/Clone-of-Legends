@@ -7,6 +7,7 @@ import type { World } from '../sim/core/world.ts';
 import { hasStatus } from '../sim/systems/status.ts';
 import type { Bot } from './bot.ts';
 import { attackDamage, type Fighter, helper, outcome, sturdiness, swings } from './estimate.ts';
+import { isFencedOff, isScreened, pastScreen } from './obstacles.ts';
 import { TOWER_REACH } from './siege.ts';
 
 /** Distance within which champions take part in a fight. */
@@ -100,8 +101,11 @@ const EAGER: Readonly<Record<string, number>> = {
   enchanter: 3,
 };
 
+/** Whether the attacks of this champion fly. */
+const shoots = ({ unit }: Bot) => (unit.def.attack?.projectileSpeed ?? 0) > 0;
+
 /** The foe that falls soonest, counted from where the bot stands. */
-export function pickFoe(bot: Bot, foes: readonly Unit[]): Unit | null {
+export function pickFoe(world: World, bot: Bot, foes: readonly Unit[]): Unit | null {
   const { unit, profile, team } = bot;
   let best: Unit | null = null;
   let bestScore = Infinity;
@@ -110,6 +114,9 @@ export function pickFoe(bot: Bot, foes: readonly Unit[]): Unit | null {
     const hits = foe.health / Math.max(1, attackDamage(unit, foe));
     const far = Math.max(0, gap - Math.max(unit.stats.range + 1.5, profile.reach * 0.7));
     let score = Math.min(12, hits) + far * EAGER[profile.kind];
+    // Somebody behind a plate or a ring can wait.
+    if (shoots(bot) ? isScreened(world, bot, foe.x, foe.y) : isFencedOff(world, bot, foe.x, foe.y))
+      score += 6;
     if (foe.id === unit.target) score -= 1.5;
     if (foe.id === team.focus) score -= [0, 2, 3.5, 4][bot.skill.macro];
     // Whoever stands next to one's own back line is everybody's business.
@@ -174,7 +181,7 @@ export function helpFriends(world: World, bot: Bot, fight: Fight): boolean {
 /** Fights for a moment. Returns false when there is nobody to fight. */
 export function engage(world: World, bot: Bot, fight: Fight): boolean {
   const { unit, profile } = bot;
-  const foe = pickFoe(bot, fight.foes);
+  const foe = pickFoe(world, bot, fight.foes);
   if (!foe) return false;
   bot.doing = 'fight';
   if (helpFriends(world, bot, fight)) return true;
@@ -182,6 +189,15 @@ export function engage(world: World, bot: Bot, fight: Fight): boolean {
   if (helpYourself(world, bot, foe, fight, moment.gap)) return true;
   // A friend who plays the champion of the player gets the last blow, if it lands anyway.
   if (!bot.team.leavesTo(world, bot, foe) && profile.fight(moment)) return true;
+  // Nobody else to shoot at: around the plate.
+  if (shoots(bot) && isScreened(world, bot, foe.x, foe.y)) {
+    const spot = pastScreen(world, bot, foe.x, foe.y);
+    if (spot) {
+      bot.foe = null;
+      bot.walk(world, spot.x, spot.y, 0.4);
+      return true;
+    }
+  }
   bot.spot = standAt(world, bot, foe, fight.foes);
   bot.hold(world, foe);
   // Decided once per attack, so that it looks like a habit and not like trembling.

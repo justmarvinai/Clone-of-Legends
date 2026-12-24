@@ -12,7 +12,7 @@ If a kit starts to resemble a champion from another game while we build it, chan
 | 3 | Old Ogrun | Top | Juggernaut | Magic | ●○○ | Drops fruit that heals whoever grabs it |
 | 4 | Sable Rourke | Top | Diver | Physical | ●●● | Height: momentum becomes damage |
 | 5 | Kessrith | Jungle | Assassin | Physical | ●●○ | Hunts by the light of the wounded |
-| 6 | Dunmarrow | Jungle | Tank | Physical | ●●○ | Builds a tunnel network of barrows |
+| 6 | Dunmarrow | Jungle | Tank | Physical | ●●○ | Calls the dead out of the graves he leaves |
 | 7 | Ilvane | Jungle | Battlemage | Magic | ●●● | Every cast flips the season |
 | 8 | Rook Tamsin | Jungle | Skirmisher | Physical | ●●● | Steals seconds from cooldowns |
 | 9 | Vespera Quill | Mid | Burst mage | Magic | ●●○ | The ultimate replays your last sentence |
@@ -79,12 +79,14 @@ Lean black hound the size of a pony, with a lamp burning inside its ribs.
 - *Weak to*: healthy groups, control right after Lunge.
 
 ### 6. Dunmarrow, the Buried King
-Giant skeletal king with a barrow of earth on his shoulders and a rusted crown.
-- **Passive, Barrows**: camps he clears become barrows. *Apex*: allies can use them too, once a minute each.
-- **Q, Grave Rake**: drags a claw through the ground toward himself, pulling enemies slightly.
-- **W, Sink**: sinks into the earth, moving through units, then bursts up. Near a barrow, he can tunnel to another one.
-- **E, Grave Goods**: shield that grows with the number of barrows standing.
-- **R, State Funeral**: a ring of tombs rises around an area. Enemies who touch the ring are knocked back inside.
+Giant skeleton king with a grave mound on his back, a door in it, and a crown of rusted sword blades.
+- **Passive, Barrows**: camps he clears and champions who fall to him leave a barrow, up to five. Each one gives back health and feeds his
+  other abilities. Enemies who stand on one for a moment trample it down. *Apex*: allies who touch one get a shield, once a minute each.
+- **Q, Grave Rake**: drags a claw through the ground toward himself and pulls everybody along.
+- **W, Muster the Dead**: a column of old soldiers marches from his feet to a place, and one more from every barrow close to it, through walls.
+  So a camp he has cleared is a second place he can strike from.
+- **E, Grave Goods**: a shield that grows with every barrow, and a short run.
+- **R, State Funeral**: a ring of tombs. Enemies who touch it are thrown back to the side they came from. Only leaps and blinks get past.
 - *Weak to*: enemies trampling his barrows, long fights without barrows.
 
 ### 7. Ilvane, the Turning Stag
@@ -125,12 +127,13 @@ Heavy-set craftsman with smoked goggles and a glowing blowpipe.
 - *Weak to*: divers, broken lenses.
 
 ### 11. Nim Farthing, the Even Odds
-Grinning street conjurer with a coin the size of a dinner plate.
-- **Passive, Both Sides**: the coin shows heads or tails and flips after every cast. Everyone can see it. *Apex*: attacks may hold the face.
-- **Q, Toss**: heads bounces to a second enemy, tails returns through the first.
-- **W, Call It**: the coin goes up and lands after 1.2 s. Heads stuns, tails pulls in.
-- **E, Sleight**: slides aside. Heads leaves a decoy, tails turns invisible briefly.
-- **R, Double or Nothing**: for 5 s every ability uses both faces, and Nim takes 15% more damage.
+Grinning street conjurer in teal and gold, half sun, half shadow, with a coin the size of a dinner plate.
+- **Passive, Both Sides**: the coin shows heads or tails and flips after every ability. Everybody sees it over Nim's head. The next attack pays
+  out by the new face: damage on heads, health on tails. *Apex*: an attack on a champion holds the face once.
+- **Q, Toss**: heads bounces to a second enemy, tails flies through everybody and comes back.
+- **W, Call It**: the coin goes up and lands after 0.9 s. Heads stuns, tails pulls everybody to its middle.
+- **E, Sleight**: slips aside. Heads leaves a double that bursts, tails turns invisible briefly.
+- **R, Double or Nothing**: every ability is ready again and plays both faces for 5 s, and Nim takes 15% more damage.
 - *Weak to*: opponents who watch the coin.
 
 ### 12. Mirelle Ash, the Squall
@@ -161,11 +164,12 @@ Freckled teenager with a bow and a huge patchwork kite on a cord.
 - *Weak to*: being caught while the kite is away.
 
 ### 15. Okko Brandt, the Riveter
-Barrel-chested shipbuilder with a steam rivet gun and a leather mask.
-- **Passive, Full Steam**: each attack without a break raises attack speed. A pause resets it. *Apex*: resets slowly instead.
-- **Q, Hot Rivets**: his next attacks lower Armor. **W, Bulkhead**: raises a small plate that stops projectiles from one side.
-- **E, Vent**: releases steam, pushing enemies back. Stronger with more steam, and uses it up.
-- **R, Launch Day**: for 6 s attacks pierce in a line and he can fire while moving, slowly.
+Broad shipbuilder in a striped shirt with a boiler on his back, a steam rivet gun and a welding mask that never comes off in a fight.
+- **Passive, Full Steam**: each attack without a break raises attack speed. A pause resets it. *Apex*: the steam goes step by step instead.
+- **Q, Hot Rivets**: the next attacks hit harder and leave glowing rivets, each of which softens the Armor of the target.
+- **W, Bulkhead**: raises a ship's plate that stops enemy shots from its front.
+- **E, Vent**: lets off steam and pushes enemies back. More steam means more damage and more push, and is used up.
+- **R, Launch Day**: at full steam for 6 s. Rivets fly through everybody, and Okko fires while walking, slowly.
 - *Weak to*: short range, control that breaks the rhythm.
 
 ### 16. Fennimore Lark, the Last Postman
@@ -187,11 +191,13 @@ Tiny old woman with a very long lamp pole and a back full of candles.
 - *Weak to*: enemies who break lamps, sudden engages far from her setup.
 
 ### 18. Bastian Crook, Shepherd of Stones
-Weathered shepherd with an iron crook and three boulders shaped roughly like sheep.
-- **Passive, Flock**: three stone sheep follow him and block projectiles for him. They reform over time. *Apex*: a fourth.
-- **Q, Send Them**: the sheep charge in a line and knock enemies up. **W, Gather Round**: the sheep surround an ally and shield them.
-- **E, Crook**: hooks a nearby unit and swings it behind him. Works on allies too.
-- **R, Stampede**: a wide herd thunders across the map section, carrying enemies along.
+Weathered shepherd in a heavy fleece with an iron crook, a shard of rose quartz in it, and boulders shaped roughly like sheep.
+- **Passive, Flock**: three stone sheep follow him. Each catches one shot of an enemy champion and breaks. They put themselves together again.
+  *Apex*: a fourth.
+- **Q, Send Them**: all sheep around him charge in a line and throw enemies into the air, the more sheep, the harder.
+- **W, Gather Round**: the sheep surround a friend, shield them, and catch shots there.
+- **E, Crook**: hooks the closest enemy next to him and swings them to where he points. With no enemy in reach it swings a friend.
+- **R, Stampede**: a wide herd thunders across the land, carrying enemies along.
 - *Weak to*: moments when the flock is spent.
 
 ### 19. Pell, the Understudy

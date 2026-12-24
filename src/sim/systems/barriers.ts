@@ -15,6 +15,7 @@ export interface Barrier {
   dirY: number;
   half: number;
   thickness: number;
+  since: number;
   until: number;
   /** Units per second along the direction, until `slideUntil`. */
   slide: number;
@@ -52,6 +53,7 @@ export function createBarrier(world: World, source: Unit, options: BarrierOption
     dirY: options.dirY,
     half: options.width / 2,
     thickness: options.thickness ?? 0.5,
+    since: world.time,
     until: world.time + options.duration,
     slide: options.slide ?? 0,
     slideUntil: world.time + (options.slideTime ?? 0),
@@ -71,22 +73,22 @@ function stops(barrier: Barrier, unit: Unit): boolean {
   return !barrier.screen && unit.team !== barrier.source.team;
 }
 
-/** Whether a shot of a team that flies from one point to the next ends at a screen. */
-export function stopsShot(
+/** The screen at which a shot of a team ends that flies from one point to the next. */
+export function screenBetween(
   world: World,
   team: number,
   ax: number,
   ay: number,
   bx: number,
   by: number,
-): boolean {
+): Barrier | null {
   for (const barrier of world.barriers) {
     if (!barrier.screen || barrier.source.team === team) continue;
     // Only what comes from the front counts.
     if ((bx - ax) * barrier.dirX + (by - ay) * barrier.dirY >= 0) continue;
-    if (crosses(barrier, 0, ax, ay, bx, by)) return true;
+    if (crosses(barrier, 0, ax, ay, bx, by)) return barrier;
   }
-  return false;
+  return null;
 }
 
 function gapTo(barrier: Barrier, x: number, y: number): number {

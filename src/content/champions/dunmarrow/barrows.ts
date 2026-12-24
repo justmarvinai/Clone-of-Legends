@@ -64,26 +64,32 @@ export const barrows: EffectDef = {
   },
   onTick(world, unit) {
     if ((world.tick + unit.id) % 6 !== 0) return;
-    for (const barrow of barrowsOf(world, unit)) tend(world, unit, barrow);
     unit.memory.gauge = barrowsOf(world, unit).length / values.most;
   },
 };
 
-function tend(world: World, unit: Unit, barrow: Unit): void {
-  let trodden = false;
-  for (const other of world.units) {
-    if (!other.alive || other.def.kind !== 'champion' || other.def.decoy) continue;
-    if (hypot(other.x - barrow.x, other.y - barrow.y) > values.tread + other.def.radius) continue;
-    if (other.team !== unit.team) trodden = true;
-    else if (unit.level >= MAX_LEVEL && other !== unit && !findEffect(other, gift.id)) {
-      addEffect(world, other, gift, { duration: values.apexPause, source: unit });
-      const amount = values.apexShield + values.apexPerLevel * unit.level;
-      giveShield(world, other, amount, values.apexTime, unit);
-      burst(world, unit, 'dunmarrow.gift', 1.2, other);
+/** The mound itself feels who steps on it, even while its king lies in one of his own. */
+export const mound: EffectDef = {
+  id: 'dunmarrow.mound',
+  values,
+  onTick(world, barrow) {
+    if ((world.tick + barrow.id) % 6 !== 0) return;
+    const king = world.unit(barrow.owner);
+    let trodden = false;
+    for (const other of world.units) {
+      if (!other.alive || other.def.kind !== 'champion' || other.def.decoy) continue;
+      if (hypot(other.x - barrow.x, other.y - barrow.y) > values.tread + other.def.radius) continue;
+      if (other.team !== barrow.team) trodden = true;
+      else if (king && king.level >= MAX_LEVEL && other !== king && !findEffect(other, gift.id)) {
+        addEffect(world, other, gift, { duration: values.apexPause, source: king });
+        const amount = values.apexShield + values.apexPerLevel * king.level;
+        giveShield(world, other, amount, values.apexTime, king);
+        burst(world, king, 'dunmarrow.gift', 1.2, other);
+      }
     }
-  }
-  barrow.memory.trodden = trodden ? (barrow.memory.trodden ?? 0) + 0.1 : 0;
-  if (barrow.memory.trodden < values.seconds) return;
-  burst(world, unit, 'dunmarrow.cave_in', 1.6, barrow);
-  world.dismiss(barrow);
-}
+    barrow.memory.trodden = trodden ? (barrow.memory.trodden ?? 0) + 0.1 : 0;
+    if (barrow.memory.trodden < values.seconds) return;
+    burst(world, king ?? barrow, 'dunmarrow.cave_in', 1.6, barrow);
+    world.dismiss(barrow);
+  },
+};

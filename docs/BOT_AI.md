@@ -42,6 +42,7 @@ and a debug overlay shows why a bot did something.
 | `captain.ts`, `defence.ts`, `pings.ts` | the plan of the team: lanes, push, giants, gather, defend, end it. The wishes of the player |
 | `jobs.ts` | the plan of one bot: lane, side lane, camp, gank, assist, help, objective, ward, home |
 | `think.ts`, `fight.ts`, `lane.ts`, `minions.ts`, `wild.ts`, `siege.ts`, `wards.ts`, `shopping.ts` | what is done eight times per second |
+| `obstacles.ts` | plates that stop shots and rings that throw back: shoot past, walk around |
 | `hands.ts` | every tick: step out of a shot, step around between two attacks, strike in time |
 | `skill.ts` | the four levels and the temperaments. The only place where levels differ |
 | `profiles/` | how each champion is played: combos, poke, escape, help, builds |
@@ -58,6 +59,10 @@ Things worth knowing:
 - **An attack order goes on by itself**, even at the next enemy after the target has fallen. Whoever wants to wait has to
   lower the weapon (`bot.rest`). Forgetting that cost a third of all last hits for a whole milestone.
 - Last hits are counted, not guessed: `harmUntil` adds up the raised arms and flying stones that will land before the own blow.
+- **Nobody appears twice in a match.** `src/content/lineup.ts` seats ten different champions, mostly in roles they like.
+- **Doubles** (Nim's) look real to bots as well. Each bot decides once whether it falls for one, by its level (`trusting`), and even then
+  only until the double has lost most of its health. The simulation tells bots nothing a player could not see.
+- Barrows of Dunmarrow cannot be hurt. Bots walk onto them for a moment when nobody is near, as a player would (`wards.ts`).
 - An order never names an enemy the team does not see. A test listens to every order for two and a half minutes.
 
 ### Looking into their heads

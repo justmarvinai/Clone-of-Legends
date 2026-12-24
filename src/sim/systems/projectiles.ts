@@ -2,7 +2,7 @@ import { DT } from '../core/constants.ts';
 import { hypot, segmentDistance } from '../core/math.ts';
 import { canStrike, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
-import { stopsShot } from './barriers.ts';
+import { screenBetween } from './barriers.ts';
 
 /** Something on the target may catch the shot, for example a stone sheep. */
 function isCaught(world: World, shot: Projectile, target: Unit): boolean {
@@ -153,7 +153,7 @@ function updateHoming(world: World, shot: Projectile, target: Unit): void {
   const fromY = shot.y;
   shot.x += shot.dirX * step;
   shot.y += shot.dirY * step;
-  if (stopsShot(world, shot.source.team, fromX, fromY, shot.x, shot.y)) shot.active = false;
+  if (screenBetween(world, shot.source.team, fromX, fromY, shot.x, shot.y)) shot.active = false;
   shot.remaining -= step;
   if (shot.remaining <= 0) shot.active = false;
 }
@@ -190,7 +190,7 @@ function updateLine(world: World, shot: Projectile): void {
   shot.x = toX;
   shot.y = toY;
   shot.remaining -= step;
-  if (stopsShot(world, shot.source.team, fromX, fromY, toX, toY)) {
+  if (screenBetween(world, shot.source.team, fromX, fromY, toX, toY)) {
     shot.active = false;
   } else if (shot.remaining <= 1e-6) {
     shot.active = false;

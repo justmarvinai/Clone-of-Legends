@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status: M4 is finished and waits for the test break. M5 starts after the user's GO.**
+**Status: M5 is finished and waits for the test break. M6 starts after the user's GO.**
 
 The first public release is the full game, not a prototype. Milestones are build order. The riskiest things come first:
 does it _feel_ right (M1), does it _look_ right (M2), is it _fun against bots_ (M4).
@@ -91,7 +91,7 @@ _Done when_: a match can be played from start to victory screen, and 100 headles
 - [x] Decision overlay (`?match&minds`) and headless league (`pnpm league`, `pnpm brawl`)
 - [x] 4 more champions, so there are 6 and every role is covered: Ysolde, Kessrith, Vespera, Oona
 - [x] Four difficulties in the lobby
-- [ ] Test break: GO for M5
+- [x] Test break: the user reported that no match could be started on the live site (fixed) and gave the GO for M5
 
 Checked here: 288 headless matches between all levels, every one with a winner, 27 minutes on average. Master beats Veteran in 85% of 72,
 Veteran beats Adept in 74% of 72, Adept beats Novice in 96% of 24. Ten champions with random items doing random things for 100 simulated
@@ -103,9 +103,10 @@ _Done when_: a 5v5 against Adept bots is a real game, with champions appearing o
 
 ## M5 · Roster I
 
-- [ ] Champions 7–10 complete, with bot profiles
-- [ ] A match loads only the champions that take part
-- [ ] Production time and quality checks per champion refined
+- [x] Champions 7–10 complete, with bot profiles: Dunmarrow, Nim, Okko, Bastian
+- [x] A match loads only the champions that take part
+- [x] Production time and quality checks per champion refined (`docs/ART_DIRECTION.md`, "How a champion gets made")
+- [ ] Test break: GO for M6
 
 _Done when_: ten different champions fill a match, each passing the quality gate.
 

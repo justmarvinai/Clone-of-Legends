@@ -2,10 +2,28 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com). Versions: `0.<milestone>.<patch>` until 1.0.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-24
+
+Ten champions, so that in every match ten different ones meet.
+
+### Added
+
+- **Four champions** with models, animations, effects, sounds, portraits and pictures of their own:
+  - **Dunmarrow**, warden of the Wild, buries what falls around him and calls the dead out of their barrows.
+  - **Nim**, trickster, plays heads or tails with a coin everybody can see, and leaves doubles behind.
+  - **Okko**, marksman, fires faster and faster, as long as nobody makes him stop.
+  - **Bastian**, guardian, leads a flock of stone sheep that catch shots and charge.
+- Bots play all four and know how to play against them: they trample barrows, shoot past plates instead of into them, stay out of the ring of tombs, and fall for Nim's doubles less often the better they are.
+
+### Changed
+
+- Nobody appears twice in a match any more. Bots take the seats they are good at.
+- A match loads only the champions that take part.
 
 ### Fixed
 
+- Bots stood still like statues when their waiting place was next to a rock or a friend.
+- Status badges of champion abilities showed technical names instead of a text.
 - No match could be started on the live site: a helper for shadows needed WebAssembly, which the security rules of the site forbid. The browser tests now run with the same rules.
 
 ## [0.4.0] - 2026-12-24

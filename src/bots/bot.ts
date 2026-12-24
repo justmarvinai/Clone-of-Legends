@@ -6,10 +6,12 @@ import { hypot } from '../sim/core/math.ts';
 import type { Rng } from '../sim/core/rng.ts';
 import { abilityIn, type Unit } from '../sim/core/unit.ts';
 import type { World } from '../sim/core/world.ts';
+import { inAttackRange } from '../sim/systems/combat.ts';
 import { canLearn, rankCap } from '../sim/systems/levels.ts';
 import { canCast, canDash, currentSpeed } from '../sim/systems/status.ts';
 import type { Fight } from './fight.ts';
 import type { Job } from './jobs.ts';
+import { isFencedOff, isScreened, thisSide } from './obstacles.ts';
 import { profileOf } from './profiles/index.ts';
 import type { Moment, Profile, Tools } from './profiles/profile.ts';
 import { pickTemperament, type Skill, type Temperament } from './skill.ts';
@@ -139,6 +141,7 @@ export class Bot {
   walk(world: World, x: number, y: number, slack = 0.8): void {
     const { unit } = this;
     if (unit.attackHitsAt > 0) return;
+    if (world.zones.length > 0) ({ x, y } = thisSide(world, this, x, y));
     if (hypot(unit.x - x, unit.y - y) < slack) {
       // Also ends the fighting that goes on by itself after a target has fallen.
       if (unit.order !== 'idle' && !unit.moving) this.order(world, { type: 'stop' });
@@ -165,10 +168,12 @@ export class Bot {
       return;
     }
     this.swayAt = world.time + this.rng.range(0.9, 2.6);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 8; i++) {
       const angle = this.rng.range(0, Math.PI * 2);
-      const spotX = x + Math.cos(angle) * SWAY;
-      const spotY = y + Math.sin(angle) * SWAY;
+      // Rocks or friends all over the place: then around the own feet.
+      const middle = i < 5 ? { x, y } : this.unit;
+      const spotX = middle.x + Math.cos(angle) * SWAY;
+      const spotY = middle.y + Math.sin(angle) * SWAY;
       if (this.isFree(world, spotX, spotY)) {
         this.walk(world, spotX, spotY, 0.3);
         return;
@@ -186,6 +191,14 @@ export class Bot {
 
   attack(world: World, target: Unit): void {
     const { unit } = this;
+    if (
+      world.zones.length > 0 &&
+      !inAttackRange(unit, target) &&
+      isFencedOff(world, this, target.x, target.y)
+    ) {
+      this.walk(world, target.x, target.y, 0.4);
+      return;
+    }
     if (unit.target === target.id && unit.order === 'attack') return;
     this.order(world, { type: 'attack', target: target.id });
   }
@@ -205,6 +218,9 @@ export class Bot {
     const { unit, rng } = this;
     // A second press of a running ability is not bound to its cooldown.
     if (unit.cast || world.time < this.nextCast) return false;
+    // Nobody throws something at a plate that stops it.
+    const { targeting, values } = abilityIn(unit, slot)!.def;
+    if (targeting.shape === 'line' && values.speed && isScreened(world, this, x, y)) return false;
     const gap = hypot(x - unit.x, y - unit.y);
     const miss = this.skill.aimError * gap;
     const angle = rng.range(0, Math.PI * 2);

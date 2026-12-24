@@ -1,7 +1,7 @@
 import { emptyStats, type UnitDef } from '../../../sim/core/defs.ts';
 import { blink } from '../../talismans/blink.ts';
 import { graveGoods, graveRake, musterTheDead, stateFuneral } from './abilities.ts';
-import { barrows } from './barrows.ts';
+import { barrows, mound } from './barrows.ts';
 
 /** Dunmarrow, the Buried King. Kit: docs/CHAMPIONS.md, number 6. */
 export const dunmarrow: UnitDef = {
@@ -48,6 +48,7 @@ export const barrow: UnitDef = {
   growth: {},
   attack: null,
   abilities: {},
+  passive: mound,
   anchored: true,
   brittle: true,
   sight: 0,

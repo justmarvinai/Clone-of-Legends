@@ -44,6 +44,14 @@ describe('Dunmarrow', () => {
     expect(barrow.alive).toBe(true);
     run(world, 0.8);
     expect(barrow.alive).toBe(false);
+    // Also while he waits for his own return.
+    const last = raise(world, hero, YARD_X - 10, YARD_Y);
+    strike(world, units[0], hero, 1e5);
+    expect(hero.alive).toBe(false);
+    units[0].x = last.x + 1;
+    units[0].y = last.y;
+    run(world, 1.6);
+    expect(last.alive).toBe(false);
   });
 
   it('Grave Rake: pulls everybody on the line closer', () => {

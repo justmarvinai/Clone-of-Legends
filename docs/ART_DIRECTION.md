@@ -24,6 +24,7 @@ with colour-blind presets.
 
 - Shape shows danger: the edge of an effect is exactly the edge of its hitbox.
 - Light adds, smoke and dust cover. Waves run out as thin sharp fronts, never as flat discs that hide the fight.
+- Creatures and things in effects are solid models: Bastian's sheep, Dunmarrow's soldiers and tombs, Nim's coin. Light alone would look like any other spell.
 - Every ability has a **tell → travel → impact → fade**. Impact is 80–150 ms and carries most of the brightness.
 - Each champion owns one motif and 2–3 colours (Vespera: ink and paper, Caldus: molten glass, Nim: gold discs).
 - Giants show each blow before it lands: the mark on the ground is exactly what will hit.
@@ -57,7 +58,8 @@ Python description ─▶ distance field ─▶ mesh ─▶ paint ─▶ rig, cl
 - **Paint**: for every texel the shape tells colour, depth in folds, edges, height. That gives base colour × occlusion × edge highlights ×
   top-to-bottom gradient × brush noise, plus a normal map with small relief. Glow is stored in the alpha channel.
 - **Budgets**: champions up to 12k triangles, one 1024 texture, 1.1 MB. Minions 2.5k. World pieces 8k. A test checks every file.
-  Shadows are drawn with about a quarter of the triangles, made while loading (`src/client/render/shadows.ts`).
+  Shadows are drawn with about a quarter of the triangles. Every build adds that simple shape behind the full one in the same file
+  (`tools/forge/outline.ts`), because the live site forbids the WebAssembly it takes to make it.
 - **Rig**: bones rest without rotation, so turning a bone means turning around the axes of the model. Weights follow from distance to the shapes.
 - **Animation**: poses and timing in `*_moves.py`, played as clips. Set: idle, ready, run, 2 attacks, crit, 4 casts, stun, death, recall, taunt.
 - **Grounds**: thousands of brush dabs that repeat without a seam, light painted from the same side as the sun of the game.
@@ -75,6 +77,18 @@ Python description ─▶ distance field ─▶ mesh ─▶ paint ─▶ rig, cl
 | The real map at any minute | `node tools/look/shoot.ts --time 600 --out /tmp/map -- 0,0 fight colossus,28 "fx taunt 0.5 hero"` |
 | World pieces | `/tools/forge/viewer/?asset=gate,rock_1&mode=world` |
 | All portraits and icons | `/tools/forge/viewer/pictures.html` |
+
+## How a champion gets made
+
+The order that worked for the last eight, so that mistakes show up while they are still cheap:
+
+1. **Rules and tests** with stand-in looks. A kit that is no fun without pictures gets changed here.
+2. **Bot profile**, then 30 matches: strong, weak or useless?
+3. **Shape** in the viewer with `&draft`, seconds per try. First question: could this be somebody else's character? If yes, back to the silhouette.
+4. **Paint**, then **movements** as contact sheets. An attack has to be readable as one still picture.
+5. **Effects** with `pnpm film`, always at game distance. Things from step 3 get reused as pieces.
+6. **Sounds**, then **portrait and icons** last, because they are photographs of all the rest.
+7. The gate below, then the league again.
 
 ## Quality gate per asset
 

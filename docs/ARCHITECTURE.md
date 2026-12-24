@@ -88,7 +88,7 @@ Allowed imports: `sim` → nothing outside `sim`. `content` → `sim`. `bots` �
 ### Pathfinding
 
 0.5-unit grid (520 × 340 cells) with clearance values per unit size. A* on the grid, then line-of-sight smoothing.
-Lane minions follow precomputed flow fields. Temporary walls (Brannoch, Dunmarrow) mark cells and trigger
+Lane minions follow precomputed flow fields. Temporary walls (Brannoch) mark cells and trigger
 re-paths nearby only. Path requests have a per-tick budget.
 
 - **Structures** press their round shape into the grid (`NavGrid.occupy`) and free it when they fall. Sight ignores them.
@@ -105,13 +105,18 @@ re-paths nearby only. Path requests have a per-tick budget.
 - **Ground**: four paintings mixed by weight and height, the sundial on top. Scenery is instanced per kind, plants per square and thinned out by quality.
 - One shadow-casting sun, snapped to texels, covering only the visible area.
 - **Effects**: pooled, instanced particles, streaks, ribbons, ground marks. No allocation during play.
-  Each champion has one script in `render/effects/champions/`, built from `EffectKit`.
+  Each champion has one script in `render/effects/champions/`, built from `EffectKit`. A script can draw its own shots (`shots`),
+  like Nim's spinning coin. Solid things that belong to an effect, such as stone sheep, tombs or bony soldiers, are instanced
+  models from `effects/pieces.ts`, one draw call per kind.
+- **Who is loaded**: `content/lineup.ts` tells from the seed alone who will sit on the free seats, so the picture knows all ten champions
+  before the match begins. `render/files.ts` then fetches only their models, pictures and pieces.
 - **Picture chain** (`render/post.ts`): world in half-float with multisampling → bloom in 5 steps → own tone curve, grading, vignette, grain → bars and numbers in full resolution on top.
   Colours above 1 glow. Materials of the world must not convert colours themselves.
 - **Quality**: Low, Medium and High differ in resolution, samples, shadow size, bloom and plants, never in what can be seen of a fight.
   `ResolutionGovernor` lowers the resolution when the graphics card falls behind.
 - **Big map**: rock faces, ground and plants are built in squares when a match loads, and only squares near the picture are drawn.
-- **Shadows**: every second reed of a brush throws one, as nobody sees the difference.
+- **Shadows** are drawn from simpler shapes with a quarter of the triangles, which lie behind the full shape in the same file (`shadows.ts`,
+  made by `tools/forge/outline.ts`). Every second reed of a brush throws one. Nobody sees the difference.
 - All shaders are compiled during loading. First cast of an ability must not stutter.
 
 ## Test links
@@ -140,7 +145,8 @@ Champion assets load only for the ten in the match. Dynamic resolution keeps the
 
 ## Hosting
 
-- Static build. `vercel.json` sets long-lived caching for hashed files and security headers.
+- Static build. `vercel.json` sets long-lived caching for hashed files and security headers. They forbid WebAssembly and code from text,
+  so neither may be used in the browser. `pnpm preview` and the browser tests send the same headers.
 - Hobby includes 100 GB transfer a month: about 4,000 first visits at 25 MB each. Returning players load almost nothing.
 - Hobby is for personal, non-commercial use.
 - Assets are generated on a dev machine and committed. Vercel never needs Python.

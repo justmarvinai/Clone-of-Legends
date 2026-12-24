@@ -15,6 +15,8 @@ export interface Zone {
   hides: boolean;
   /** Darkness: friends of the source inside are only seen from this close. 0 for zones with light. */
   shade: number;
+  /** Enemies who touch the border are thrown back. The rule itself is in `tick`, this tells bots about it. */
+  fence: boolean;
   tick: ZoneHook | null;
 }
 
@@ -28,6 +30,7 @@ export interface ZoneOptions {
   duration: number;
   hides?: boolean;
   shade?: number;
+  fence?: boolean;
   /** Runs every tick while the zone lasts. */
   tick?: ZoneHook;
 }
@@ -44,6 +47,7 @@ export function createZone(world: World, source: Unit, options: ZoneOptions): Zo
     until: world.time + options.duration,
     hides: options.hides ?? false,
     shade: options.shade ?? 0,
+    fence: options.fence ?? false,
     tick: options.tick ?? null,
   };
   world.zones.push(zone);
