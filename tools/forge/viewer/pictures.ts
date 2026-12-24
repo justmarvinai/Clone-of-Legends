@@ -21,6 +21,10 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { worldLight } from '../../../src/client/render/light/world.ts';
 import { unitMaterial } from '../../../src/client/render/units/material.ts';
 import { Brush } from './brush.ts';
+import { bastianShots } from './champions/bastian.ts';
+import { dunmarrowShots } from './champions/dunmarrow.ts';
+import { nimShots } from './champions/nim.ts';
+import { okkoShots } from './champions/okko.ts';
 import { itemShots, oathShots } from './itemShots.ts';
 import { rosterShots } from './rosterShots.ts';
 import { type Shot, shots } from './shots.ts';
@@ -104,10 +108,10 @@ function frame(camera: PerspectiveCamera, scene: Scene, share: number, focus: Ve
 
 async function photograph(shot: Shot, size: number, oversize: number): Promise<HTMLCanvasElement> {
   const scene = new Scene();
-  for (const { asset, clip, at, position, turn = 0, scale = 1 } of shot.models) {
+  for (const { asset, clip, at, position, turn = 0, scale = 1, tip = 0 } of shot.models) {
     const holder = new Group();
     if (position) holder.position.set(...position);
-    holder.rotation.y = (turn * Math.PI) / 180;
+    holder.rotation.set((tip * Math.PI) / 180, (turn * Math.PI) / 180, 0);
     holder.scale.setScalar(scale);
     holder.add(dress(await load(asset), clip, at));
     scene.add(holder);
@@ -183,6 +187,10 @@ const wanted = new URLSearchParams(location.search).get('only')?.split(',');
 for (const [name, shot] of Object.entries({
   ...shots,
   ...rosterShots,
+  ...dunmarrowShots,
+  ...nimShots,
+  ...okkoShots,
+  ...bastianShots,
   ...talismanShots,
   ...itemShots,
   ...oathShots,

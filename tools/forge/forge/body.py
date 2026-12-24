@@ -48,6 +48,23 @@ def grab(p, side, point, axis, out=0.55, drop=0.75, size=1.0):
     p.orient("hand" + side, hand)
 
 
+def open_hand(p, side, wrist, fingers, palm, out=0.7, drop=0.2):
+    """Brings an open hand somewhere: `fingers` is where they point, `palm` where the palm looks.
+
+    In the rest pose the fingers hang down and the palm faces the body."""
+    y = 1 if side == "L" else -1
+    chest, _ = p.world("chest")
+    _, shoulder = p.world("arm" + side)
+    p.reach("arm" + side, "fore" + side, "hand" + side, np.asarray(wrist, float), shoulder + chest @ np.array([-0.45, out * y, -drop]))
+    f = np.asarray(fingers, float) / np.linalg.norm(fingers)
+    n = np.asarray(palm, float)
+    n = n - f * (n @ f)
+    n /= max(np.linalg.norm(n), 1e-6)
+    down, inward = np.array([0, 0, -1.0]), np.array([0, -y, 0.0])
+    rest = np.stack([down, inward, np.cross(down, inward)], axis=1)
+    p.orient("hand" + side, np.stack([f, n, np.cross(f, n)], axis=1) @ rest.T)
+
+
 def legs(p, left, right, pitch=(0, 0), knee=1.0, wide=0.12):
     """Puts the ankles on given spots in model space."""
     for side, y, foot, tilt in (("L", 1, left, pitch[0]), ("R", -1, right, pitch[1])):

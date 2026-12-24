@@ -5,6 +5,7 @@ from functools import partial
 from .beacons import beacon_dawn, beacon_dusk
 from .buildings import gate, gate_tall, gnomon, rimwall
 from .clutter import bale, fence, lamp, springboard, straw_post, supplies
+from .companions import COMPANIONS
 from .daywells import daywell_dawn, daywell_dusk
 from .fieldgear import door, kettle, lantern, screen, snuffer, umbrella
 from .hearths import hearth_dawn, hearth_dusk
@@ -17,6 +18,7 @@ from .stalls import stall
 from .towers import tower_dawn, tower_dusk
 
 PIECES = {
+    **COMPANIONS,
     "tower_dawn": tower_dawn,
     "tower_dusk": tower_dusk,
     "rimwall": rimwall,

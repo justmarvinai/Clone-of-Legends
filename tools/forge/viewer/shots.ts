@@ -9,6 +9,8 @@ export interface Shot {
     position?: [number, number, number];
     turn?: number;
     scale?: number;
+    /** Degrees over its side, so that the lower face is seen. */
+    tip?: number;
   }[];
   camera: {
     /** Named spot of the first model to look at. `offset` is added in world axes: forward, up, right. */

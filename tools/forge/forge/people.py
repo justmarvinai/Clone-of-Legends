@@ -57,6 +57,24 @@ class Person:
             layer.tube([p(0.095, 0.06, z), p(0.13, 0.03, z - 0.008), p(0.112, -0.012, z - 0.012)], finger * size, color, bone, k=0.012)
         layer.tube([p(0.04, 0.0, -0.04), p(0.085, -0.03, -0.015)], [0.03 * size, 0.024 * size], color, bone, k=0.02)
 
+    def knuckles(self, y, size=1.0):
+        """Where the bone `fingers` of an open hand sits."""
+        return self.at("wrist", y) + np.array([0.0, 0.0, -0.115]) * size
+
+    def palm(self, layer, y, color, size=1.0):
+        """An open hand: fingers hang down, the palm faces the body. Bones: `hand` and `fingers`."""
+        side = "L" if y > 0 else "R"
+        w = self.at("wrist", y)
+
+        def p(a, b, c):
+            return w + np.array([a, b * y, c]) * size
+
+        layer.ball(p(0.005, 0.0, -0.065), (0.058 * size, 0.032 * size, 0.072 * size), color, "hand" + side, k=0.02)
+        for i, x in enumerate((-0.05, -0.017, 0.017, 0.05)):
+            long = 0.125 - 0.022 * abs(i - 1.6)
+            layer.tube([p(x, 0.0, -0.1), p(x * 1.25, 0.004, -0.115 - long * 0.5), p(x * 1.5, -0.012, -0.115 - long)], [0.021 * size, 0.02 * size, 0.015 * size], color, "fingers" + side, k=0.008)
+        layer.tube([p(0.045, -0.005, -0.045), p(0.092, -0.022, -0.085), p(0.1, -0.035, -0.13)], [0.024 * size, 0.022 * size, 0.016 * size], color, "hand" + side, k=0.012)
+
     def forearm(self, y):
         """Elbow, direction and length of the lower arm."""
         elbow, wrist = self.at("elbow", y), self.at("wrist", y)
