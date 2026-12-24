@@ -15,6 +15,8 @@ import { approach, camp, joinHunt, wait } from './wild.ts';
 
 /** Below this chance a duel in the lane is lost. */
 const LOST = 0.4;
+/** Whoever is further away from what has to be defended goes there first. The lane keeps them closer than this. */
+const AWAY = 16;
 
 export function think(world: World, bot: Bot): void {
   const { unit, team, hero } = bot;
@@ -64,6 +66,11 @@ export function think(world: World, bot: Bot): void {
   }
   if (bot.health < 0.62) snack(world, bot);
   if (takesFight(world, bot, fight)) return;
+  if (world.time < bot.waryUntil && mayWait(bot)) {
+    bot.doing = 'wait';
+    bot.linger(world, unit.x, unit.y);
+    return;
+  }
   if (fight.foes.length === 0 && !team.isEnding() && breakWards(world, bot)) return;
   work(world, bot, fight, fromHome);
 }
@@ -179,10 +186,17 @@ function takesFight(world: World, bot: Bot, fight: Fight): boolean {
   const pressed = fight.foes.some((foe) => bot.distanceTo(foe) < foe.stats.range + (committed ? 3 : 5));
   if (pressed && edge < (called < 0 ? 0.44 : 0.34)) {
     if (crowd && edge < 0.34) team.shout(world, false, unit);
+    if (skill.macro > 0) bot.waryUntil = world.time + bot.rng.range(2, 4);
     retreat(world, bot, fight);
     return true;
   }
   return false;
+}
+
+/** In a lane there are minions to look after, at home there is something to defend. Everybody else can wait for a moment. */
+function mayWait({ job, team }: Bot): boolean {
+  if (job.kind === 'lane' || job.kind === 'home') return false;
+  return job.kind !== 'objective' || (team.objective.kind !== 'defend' && !team.finishing);
 }
 
 /** Below an enemy tower only for those who can afford it. */
@@ -259,7 +273,7 @@ function follow(world: World, bot: Bot, fight: Fight): void {
     case 'defend':
       bot.doing = 'defend';
       if (bot.skill.macro > 0 && isFasterHome(world, bot, objective) && goHome(world, bot, 99)) return;
-      if (bot.distanceTo(objective) > 12) bot.walk(world, objective.x, objective.y, 3);
+      if (bot.distanceTo(objective) > AWAY) bot.walk(world, objective.x, objective.y, 3);
       else if (objective.lane >= 0) lane(world, bot, objective.lane, true, fight);
       else holdGround(world, bot, objective.x, objective.y);
       return;

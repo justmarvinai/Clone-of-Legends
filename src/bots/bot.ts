@@ -75,6 +75,8 @@ export class Bot {
   committedUntil = 0;
   /** Hits the other champion in a lane now and then: end of this moment, and begin of the next. */
   tradeUntil = 0;
+  /** Has just backed off from a hopeless fight and does not walk straight back into it. */
+  waryUntil = 0;
   tradeAt = 0;
   /** Gold in hand at the last look into the shop. Only fresh gold is worth another way home. */
   purse = 0;

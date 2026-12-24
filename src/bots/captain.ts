@@ -15,6 +15,8 @@ export const GROUP_FROM = 840;
 /** A plan has to be this much better before everybody turns around. */
 const INERTIA = 9;
 const FINISH = 'end it';
+/** Chance in the fight for a giant below which the plan is given up. */
+const HOPELESS = 0.25;
 /** Average distance to the base of the others from which on nobody turns around any more: closer than a recall is long. */
 const NEARLY_THERE = 45;
 const AT_THE_DOOR = 30;
@@ -69,10 +71,15 @@ function isSame(a: Objective, b: Objective): boolean {
   return !(a.kind === 'giant' && b.kind === 'giant') || a.unit === b.unit;
 }
 
-function isStillGood(world: World, { objective, party }: Team): boolean {
+function isStillGood(world: World, team: Team): boolean {
+  const { objective, party } = team;
   if (objective.kind === 'giant') {
     if (!world.unit(objective.unit)?.alive) return false;
-    return [...party].some(({ retreating, unit }) => unit.alive && !retreating);
+    const there = [...party].filter(({ retreating, unit }) => unit.alive && !retreating);
+    if (there.length === 0) return false;
+    // Others were faster and stronger: nobody runs into them one after the other.
+    const units = there.map(({ unit }) => unit);
+    return meeting(world, team, units, objective.x, objective.y) > HOPELESS;
   }
   return objective.kind !== 'gather' || world.time < objective.at;
 }

@@ -19,11 +19,15 @@ Ten champions, so that in every match ten different ones meet.
 
 - All ten champions were balanced against each other. Juno's shots and Brannoch's charge hurt a little less. Ysolde writes down and collects more, her debts last 8 s, Foreclosure lasts 10 s, and she lives longer. Kessrith and Vespera got a little stronger.
 - Bots finish matches better: with the enemy base open and its defenders far away nobody turns around any more, and an open Daywell is defended as long as an enemy stands in front of it.
+- Masters leave a lost duel in the lane in time, compare the way to the enemy base with the respawn times before they try to end a match, and then walk past every wave.
+- Walls crumble faster from 18:00 on, 34% more damage per minute instead of 20%, so matches stay as short as before although bases are defended better.
 - Nobody appears twice in a match any more. Bots take the seats they are good at.
 - A match loads only the champions that take part, and all models arrive packed: 16 MB instead of 21 MB until the first step.
 
 ### Fixed
 
+- **Champions could get stuck for good between a jungle camp and a wall**, or circle a monster that stood right on a corner of their way. That could happen to the player as well. Whoever gets nowhere for a moment now squeezes past.
+- Bots swayed back and forth where two of their plans met: at the door of an open base, in front of a gate they defend, and at the edge of a fight they had just left. They also give up a giant that stronger enemies already hold.
 - Bots stood still like statues when their waiting place was next to a rock or a friend.
 - The slow of Ysolde's Interest hardly grew with the debt, because her own blows had already collected most of it.
 - The performance test showed no gates, and bots gave up on giants behind a wall.

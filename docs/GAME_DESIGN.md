@@ -43,7 +43,7 @@ Champions are individuals with their own motives, and fight for either side.
 | 8:00 | **Siegeback** camp appears |
 | 18:00 | First **Eclipse** can be fought |
 | 24:00 | Every wave carries a Ram, two from 30:00 on |
-| 18:00 | Walls begin to **crumble**: structures take 20% more damage with every further minute |
+| 18:00 | Walls begin to **crumble**: structures take 34% more damage with every further minute |
 | 26:00 | Beacons no longer relight, so the way into a base stays open |
 | 22–32 | Target length of an even match. Simple bots of M3 average 30 minutes |
 

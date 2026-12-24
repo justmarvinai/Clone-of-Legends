@@ -21,6 +21,9 @@ const SIDE_MEMORY = 0.4;
 /** Two who block each other in a narrow place push past each other after this many seconds, for so long. */
 const PATIENCE = 0.6;
 const SQUEEZE = 1.2;
+/** Detours that lead nowhere for this many seconds count as blocked, too. Getting ahead means this share of the usual way. */
+const WANDERING = 1.2;
+const AHEAD = 0.35;
 /** Largest correction per tick when units overlap. */
 const MAX_SEPARATION = 0.06;
 
@@ -31,10 +34,12 @@ export function updateMovement(world: World, unit: Unit): void {
   unit.moving = false;
   if (unit.motion) {
     unit.stillTime = 0;
+    unit.aheadAt = 0;
     return;
   }
   if (!unit.walking || !canMove(unit) || unit.def.anchored) {
     unit.stillTime += DT;
+    unit.aheadAt = 0;
     return;
   }
   ensurePath(world, unit);
@@ -42,6 +47,19 @@ export function updateMovement(world: World, unit: Unit): void {
   unit.moving = walked > 0;
   if (unit.moving) unit.blockedTime = 0;
   unit.stillTime = unit.moving ? 0 : unit.stillTime + DT;
+  watchProgress(world, unit);
+}
+
+/** Between somebody and a wall every step can be a detour that the next one takes back. The path knows nothing about it. */
+function watchProgress(world: World, unit: Unit): void {
+  const { time } = world;
+  const enough = currentSpeed(unit) * WANDERING * AHEAD;
+  const isAhead = unit.aheadAt === 0 || distance(unit.x, unit.y, unit.aheadX, unit.aheadY) > enough;
+  if (!isAhead && time - unit.aheadAt < WANDERING) return;
+  if (!isAhead && unit.avoidUntil > time) unit.squeezeUntil = time + SQUEEZE;
+  unit.aheadX = unit.x;
+  unit.aheadY = unit.y;
+  unit.aheadAt = time;
 }
 
 function ensurePath(world: World, unit: Unit): void {
@@ -66,9 +84,13 @@ function followPath(world: World, unit: Unit): number {
     const wayY = path[unit.pathStep * 2 + 1];
     const gap = distance(unit.x, unit.y, wayX, wayY);
     const last = unit.pathStep * 2 + 2 >= path.length;
-    if (last && takenBySomeone(world, unit, wayX, wayY)) {
-      arrive(unit);
-      return walked;
+    if (takenBySomeone(world, unit, wayX, wayY)) {
+      if (last) {
+        arrive(unit);
+        return walked;
+      }
+      // Somebody stands right on a corner of the way: past them instead of around them for ever.
+      if (unit.squeezeUntil <= world.time) unit.squeezeUntil = world.time + SQUEEZE;
     }
     if (gap <= budget) {
       unit.x = wayX;
@@ -178,7 +200,7 @@ function makesWay(minion: Unit, champion: Unit): boolean {
   return minion.def.kind === 'minion' && champion.def.kind === 'champion' && minion.team === champion.team;
 }
 
-/** Somebody stands on the goal and the unit already touches them: this is as close as it gets. */
+/** Somebody stands on this point of the way and the unit already touches them: this is as close as it gets. */
 function takenBySomeone(world: World, unit: Unit, x: number, y: number): boolean {
   if (distance(unit.x, unit.y, x, y) > (unit.def.radius + LARGEST) * 2) return false;
   for (const other of world.neighbours.near(x, y, unit.def.radius + LARGEST, around)) {

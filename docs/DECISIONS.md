@@ -43,6 +43,7 @@ Now every path leads around them, and walking to hit one ends at its near side.
 
 **D-014 · Walls crumble from minute 18.** *Why*: one in five bot matches lasted longer than 38 minutes. More damage to structures ends stalemates without changing any fight.
 It began at minute 26 in M3. The better bots of M4 defend better, so it starts earlier now and grows faster. Beacons that fall after 26:00 stay dark for the same reason.
+Since 0.5.0 bots defend an open Daywell to the last, which made even matches six minutes longer. Walls now crumble by 34% per minute instead of 20%.
 
 **D-015 · High Road is north for both sides.** *Why*: "my left lane" would mean something else for each team, and pings, minimap and text talk about the same place.
 

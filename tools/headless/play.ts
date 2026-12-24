@@ -63,6 +63,7 @@ export function playMatch({ seed, minutes, levels, tweaks, log = false }: Setup)
   const director = new Director(world, seed, { levels, tweaks });
   const problems = new Set<string>();
   const watch = new Idle(log);
+  const lost = new Lost();
   const giants: Record<string, number> = {};
   const hits = new Map<number, number>();
   const match = world.match!;
@@ -89,7 +90,10 @@ export function playMatch({ seed, minutes, levels, tweaks, log = false }: Setup)
       early = match.teams[0].kills + match.teams[1].kills;
     }
     if (world.tick % (300 * TICK_RATE) === 0) leads.push(goldLead(world));
-    for (const bot of director.bots) watch.look(world, bot);
+    for (const bot of director.bots) {
+      watch.look(world, bot);
+      lost.look(world, bot, problems);
+    }
   }
   if (match.winner < 0 && minutes > 40) problems.add(`no winner after ${minutes} minutes`);
   const kills: [number, number] = [match.teams[0].kills, match.teams[1].kills];
@@ -141,6 +145,31 @@ function row({ unit, hero }: Bot, seat: Seat): string {
   const { role, kills, deaths, assists, lastHits, camps, earned, items, damage } = hero;
   const bag = items.map((item) => item?.def.id ?? '-').join(' ');
   return `${unit.team} ${role.padEnd(8)}${unit.def.id.padEnd(9)} L${String(unit.level).padStart(2)} ${`${kills}/${deaths}/${assists}`.padEnd(9)} cs ${String(lastHits).padStart(3)} (${seat.hitsAtTen} at 10) camps ${String(camps).padStart(2)} gold ${earned.toFixed(0).padStart(5)} dmg ${damage.champions.toFixed(0).padStart(5)}/${damage.structures.toFixed(0).padStart(5)} dodged ${String(seat.dodged).padStart(2)} lanterns ${seat.lanterns} ${seat.temper} ${bag}`;
+}
+
+/** Seconds in which a walk of more than a few steps has to lead somewhere. */
+const LOST = 10;
+
+/** Finds bots that want to be elsewhere, walk and walk, and never get away from the spot. In a lane duel that is normal. */
+class Lost {
+  private readonly from = new Map<number, { x: number; y: number; time: number }>();
+
+  look(world: World, { unit, doing, job }: Bot, problems: Set<string>): void {
+    const start = this.from.get(unit.id);
+    const away = Math.hypot(unit.goalX - unit.x, unit.goalY - unit.y) > 6;
+    const wants =
+      unit.alive && unit.walking && away && job.kind !== 'lane' && world.time - unit.lastFoughtAt > 2;
+    if (!wants || !start || Math.hypot(unit.x - start.x, unit.y - start.y) > 3) {
+      this.from.set(unit.id, { x: unit.x, y: unit.y, time: world.time });
+      return;
+    }
+    if (world.time - start.time < LOST) return;
+    const spot = `${unit.x.toFixed(0)},${unit.y.toFixed(0)}`;
+    problems.add(
+      `${name(unit)} walks and gets nowhere at ${spot}, ${doing}/${job.kind}, ${clock(world.time)}`,
+    );
+    start.time = world.time;
+  }
 }
 
 /** Finds bots that stand around. */

@@ -78,7 +78,7 @@ const masonry: EffectDef = {
     attackMinutes: 24,
     /** From this minute on the walls crumble: more damage gets through with every minute, so no match lasts forever. */
     crumbleFrom: 18,
-    crumblePerMinute: 0.2,
+    crumblePerMinute: 0.34,
   },
   onTick(world, unit, { def: { values }, state }) {
     const minute = Math.min(values.attackMinutes, Math.floor(world.time / 60));

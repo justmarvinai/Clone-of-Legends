@@ -11,8 +11,8 @@ import type { LaneLine } from './lanes.ts';
 import { pickMinion, WORK_RANGE, type Work } from './minions.ts';
 import { canStandAt, nextBuilding, towerOver } from './siege.ts';
 
-/** Where a march ends: in front of the last buildings. */
-const DOORSTEP = 26;
+/** How far in front of what they defend people stand. */
+const POST = 9;
 
 /** How far ahead it is wise to walk, while nobody knows where the enemies are. */
 function limitOf(world: World, bot: Bot, line: LaneLine): number {
@@ -51,8 +51,12 @@ function standOf(world: World, bot: Bot, line: LaneLine, front: Front, push: boo
     goal = front.enemyCount > 0 ? Math.min(front.own, front.enemy - stay) : front.own - 3;
   }
   if (front.enemy < goal + stay) goal = Math.max(front.home - 3, front.enemy - stay);
-  goal = Math.min(goal, limitOf(world, bot, line));
-  if (push && team.party.has(bot)) goal = Math.min(goal, withOthers(bot, line, goal));
+  goal = marches(bot, push) ? line.length : Math.min(goal, limitOf(world, bot, line));
+  if (push && team.party.has(bot)) {
+    const { objective } = team;
+    if (objective.kind === 'defend') goal = Math.min(goal, line.project(objective.x, objective.y).s + POST);
+    else goal = Math.min(goal, withOthers(bot, line, goal));
+  }
   const spot = line.point(goal);
   const tower = towerOver(world, bot, spot.x, spot.y);
   if (tower && !canStandAt(world, bot, tower)) goal = line.project(tower.x, tower.y).s - 12;
@@ -104,17 +108,9 @@ function trade(world: World, bot: Bot, foe: Unit, fight: Fight): boolean {
   return open();
 }
 
-/** On the way to end it, the best players walk past the waves: every second counts, and nobody is there to stop them. */
-function marches(bot: Bot, line: LaneLine, s: number, fight: Fight): boolean {
-  const { team, skill } = bot;
-  return (
-    team.finishing &&
-    skill.macro === 3 &&
-    team.party.has(bot) &&
-    fight.foes.length === 0 &&
-    s < line.length - DOORSTEP - 4
-  );
-}
+/** The best players go to end it without a wave: every second counts, and nobody is there to stop them. */
+const marches = (bot: Bot, push: boolean) =>
+  push && bot.team.finishing && bot.skill.macro === 3 && bot.team.party.has(bot);
 
 /** One step in a lane. `push` hits everything instead of waiting for last hits. */
 export function lane(world: World, bot: Bot, index: number, push: boolean, fight: Fight): void {
@@ -124,12 +120,6 @@ export function lane(world: World, bot: Bot, index: number, push: boolean, fight
   const place = line.project(unit.x, unit.y);
   const support = bot.hero.role === 'support' && !push;
   bot.doing = push ? 'push' : 'lane';
-  if (marches(bot, line, place.s, fight)) {
-    const spot = line.point(withOthers(bot, line, line.length - DOORSTEP));
-    bot.doing = 'march';
-    bot.walk(world, spot.x, spot.y, 2);
-    return;
-  }
   let goal = standOf(world, bot, line, front, push, fight);
   if (support) goal = besidePartner(bot, line, goal);
 
@@ -139,8 +129,11 @@ export function lane(world: World, bot: Bot, index: number, push: boolean, fight
     bot.walk(world, back.x, back.y);
     return;
   }
-  if (place.gap > 14) {
+  // On a march nobody stops for minions on the way.
+  const passes = marches(bot, push) && !danger && fight.foes.length === 0 && place.s < goal - 5;
+  if (place.gap > 14 || passes) {
     const on = line.point(goal);
+    if (passes) bot.doing = 'march';
     bot.walk(world, on.x, on.y, 2);
     return;
   }

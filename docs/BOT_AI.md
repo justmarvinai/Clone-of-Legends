@@ -57,6 +57,8 @@ Things worth knowing:
   the way with the respawn times on the scoreboard, and then walk past every wave. Enemies far away only count once no recall helps them.
 - The open Daywell is defended as long as an enemy stands in front of it (`lastStand`), not only for the seconds after a blow.
 - Hunting in the camps of the others and swapping sides of the map looked clever and lost matches. Both are gone.
+- **Two rules that hand over at a line make bots sway**, eight times a second. Put a limit on one goal instead (`POST` in `lane.ts`), or remember
+  the last decision for a moment (`waryUntil`). `pnpm league` reports everybody who walks for ten seconds outside a lane and gets nowhere.
 - With three enemies down, a good team ends the match instead of going shopping, even when it is hurt. An open Daywell in
   reach always comes first (`lastBlow`), then an unguarded building of the base (`openPrize`).
 - A hunter without a camp hides next to a lane instead of waiting at an empty one (`lurk`).

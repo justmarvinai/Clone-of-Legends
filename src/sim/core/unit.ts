@@ -106,6 +106,10 @@ export interface Unit {
   blockedTime: number;
   /** Until then others are no obstacle. */
   squeezeUntil: number;
+  /** Where the unit was when it last got ahead, and when that was. */
+  aheadX: number;
+  aheadY: number;
+  aheadAt: number;
   stillTime: number;
 
   attackReadyAt: number;
@@ -197,6 +201,9 @@ export function createUnit(id: number, def: UnitDef, defIndex: number, spawn: Ma
     avoidUntil: 0,
     blockedTime: 0,
     squeezeUntil: 0,
+    aheadX: 0,
+    aheadY: 0,
+    aheadAt: 0,
     stillTime: 0,
     attackReadyAt: 0,
     attackHitsAt: 0,
