@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
-import type { SnapshotBuffer } from '../../game/snapshots.ts';
+import type { ProjectileView, SnapshotBuffer } from '../../game/snapshots.ts';
 import type { UnitActors } from '../units/views.ts';
-import type { EffectKit } from './kit.ts';
-import { rand } from './kit.ts';
+import { drawnShots } from './champions/index.ts';
+import { type DrawnShot, type EffectKit, rand } from './kit.ts';
 import { fallbackLook, SHOT_HEIGHT, type ShotLook, shotLooks } from './looks.ts';
 import type { Streaks } from './streaks.ts';
 
@@ -23,14 +23,23 @@ interface Trace {
 
 const muzzle = new Vector3();
 
-/** Draws every flying shot as a light trace that lingers for a moment after the hit. */
+/** Draws every flying shot, most of them as a light trace that lingers for a moment after the hit. */
 export class ShotTraces {
   private readonly traces = new Map<number, Trace>();
+  /** Shots with a look of their own, with the place where they were seen last. */
+  private readonly drawn = new Map<number, { look: DrawnShot; last: ProjectileView; seen: boolean }>();
 
   update(state: SnapshotBuffer, kit: EffectKit, streaks: Streaks, dt: number): void {
     for (const trace of this.traces.values()) trace.seen = false;
+    for (const shot of this.drawn.values()) shot.seen = false;
     for (let i = 0; i < state.projectileCount; i++) {
       const shot = state.projectiles[i];
+      const own = drawnShots[shot.visual];
+      if (own) {
+        this.follow(own, shot);
+        own.draw(kit, shot, dt);
+        continue;
+      }
       let trace = this.traces.get(shot.id);
       if (!trace) {
         trace = this.create(shot.visual, shot.x, shot.y, kit.actors);
@@ -40,11 +49,24 @@ export class ShotTraces {
       trace.y = shot.y;
       trace.seen = true;
     }
+    for (const [id, { look, last, seen }] of this.drawn) {
+      if (seen) continue;
+      this.drawn.delete(id);
+      look.end?.(kit, last);
+    }
     for (const [id, trace] of this.traces) {
       if (!trace.seen) trace.left -= dt;
       if (trace.left <= 0) this.traces.delete(id);
       else this.draw(trace, kit, streaks);
     }
+  }
+
+  private follow(look: DrawnShot, shot: ProjectileView): void {
+    const known = this.drawn.get(shot.id);
+    if (known) {
+      Object.assign(known.last, shot);
+      known.seen = true;
+    } else this.drawn.set(shot.id, { look, last: { ...shot }, seen: true });
   }
 
   private create(visual: string, x: number, y: number, actors: UnitActors): Trace {

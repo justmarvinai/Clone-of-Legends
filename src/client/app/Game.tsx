@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { content } from '../../content/index.ts';
+import { joinersOf } from '../../content/lineup.ts';
 import { useHud } from '../game/hud.ts';
 import { useMatch } from '../game/match.ts';
 import type { Session } from '../game/session.ts';
@@ -111,11 +112,13 @@ function useSession(stage: RefObject<HTMLDivElement | null>, choice: Choice) {
       const { quality } = useSettings.getState();
       const map = content.maps.find(({ id }) => id === choice.map);
       if (map?.match) landOf(map);
-      const assets = await Picture.fetch(choice, (loaded) => useHud.setState({ loading: loaded }));
+      const seed = choice.seed ?? Math.floor(Math.random() * 2 ** 31);
+      const assets = await Picture.fetch(choice.map, playersOf(choice, seed), (loaded) =>
+        useHud.setState({ loading: loaded }),
+      );
       if (cancelled) return;
       try {
         const picture = new Picture(canvas, choice.map, assets, quality);
-        const seed = choice.seed ?? Math.floor(Math.random() * 2 ** 31);
         running = new Session(canvas, picture, { ...choice, level: START_LEVEL, seed });
         setSession(running);
       } catch (error) {
@@ -135,6 +138,12 @@ function useSession(stage: RefObject<HTMLDivElement | null>, choice: Choice) {
     };
   }, [stage, choice]);
   return { session, failure };
+}
+
+/** Everybody who will take part, the player first. The worker seats the same people. */
+function playersOf({ champion, seat }: Choice, seed: number): string[] {
+  const joiners = seat ? joinersOf([{ ...seat, champion }], seed) : [];
+  return [champion, ...joiners.map((place) => place.champion)];
 }
 
 /** Asks before a slip of the hand closes the page in the middle of a match. */

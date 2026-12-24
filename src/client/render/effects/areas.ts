@@ -1,7 +1,9 @@
 import type { ZoneView } from '../../game/snapshots.ts';
 import { viewer } from '../viewer.ts';
+import { GHOST, guardRing, raiseTombs } from './champions/dunmarrow.ts';
 import { fillWithSmoke } from './champions/juno.ts';
 import { spreadDark } from './champions/kessrith.ts';
+import { fallingCoin, HEADS, TAILS } from './champions/nim.ts';
 import { fallingDot } from './champions/vespera.ts';
 import { type EffectKit, rand } from './kit.ts';
 import { EMBER, GOLD, INKLIGHT } from './looks.ts';
@@ -14,6 +16,8 @@ interface AreaLook {
   /** Runs once, when the area comes into view. */
   open?: (kit: EffectKit, zone: ZoneView) => void;
   frame?: (kit: EffectKit, zone: ZoneView, dt: number) => void;
+  /** Something falls here: it is drawn until the last moment. */
+  falls?: boolean;
 }
 
 const FOE: Rgba = [1.9, 0.4, 0.2, 0.9];
@@ -34,7 +38,11 @@ const areas: Record<string, AreaLook> = {
     open: (kit, { x, y, radius, remaining }) => fillWithSmoke(kit, x, y, radius, remaining),
   },
   'kessrith.dark': { rim: [1.5, 0.9, 0.35, 0.7], frame: spreadDark },
-  'vespera.stop': { rim: INKLIGHT, frame: fallingDot },
+  'vespera.stop': { rim: INKLIGHT, frame: fallingDot, falls: true },
+  'nim.call_heads': { rim: HEADS, frame: fallingCoin, falls: true },
+  'nim.call_tails': { rim: TAILS, frame: fallingCoin, falls: true },
+  'nim.call_both': { rim: HEADS, frame: fallingCoin, falls: true },
+  'dunmarrow.ring': { rim: GHOST, open: raiseTombs, frame: guardRing },
   'item.umbrella': {
     rim: [1.9, 1.5, 0.8, 0.9],
     frame: (kit, { x, y, radius }, dt) => motes(kit, x, y, radius * 0.95, 26, dt, GOLD, 0.7),
@@ -95,7 +103,7 @@ export class Areas {
       const rim = zone.team === viewer.team ? (look?.rim ?? GOLD) : FOE;
       const alpha = rim[3] * Math.min(1, remaining * 1.8);
       kit.decals.ring(x, y, radius, [rim[0], rim[1], rim[2], alpha], 0.06, 0.1);
-      if (dt > 0 && (remaining > 0.3 || visual === 'vespera.stop')) look?.frame?.(kit, zone, dt);
+      if (dt > 0 && (remaining > 0.3 || look?.falls)) look?.frame?.(kit, zone, dt);
     }
     for (const id of this.open) if (!this.shown.has(id)) this.open.delete(id);
   }

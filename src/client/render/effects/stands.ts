@@ -22,6 +22,7 @@ interface StandLook {
 const walls: Record<string, StandLook> = {
   'brannoch.gate': { asset: 'gate', height: 2.7, rise: 'ground' },
   'brannoch.vice': { asset: 'gate_tall', height: 3.8, rise: 'ground' },
+  'okko.bulkhead': { asset: 'bulkhead', height: 2.6, rise: 'ground' },
   'item.screen': { asset: 'screen', height: 2.6, rise: 'open' },
 };
 /** Things in the middle of an area. */
@@ -31,7 +32,7 @@ const props: Record<string, StandLook> = {
   'talisman.waygate': { asset: 'door', height: 3.4, rise: 'ground' },
 };
 const looks = { ...walls, ...props };
-export const STAND_ASSETS = Object.values(looks).map(({ asset }) => asset);
+export const STAND_ASSETS = Object.entries(looks).map(([visual, { asset }]) => ({ visual, asset }));
 
 /** Direction that looks into the camera. */
 const FRONT = -Math.PI / 2;
@@ -63,7 +64,8 @@ export class Stands {
     this.scene = scene;
     this.assets = assets;
     // Some of each kind wait from the start, so that the first cast does not stutter.
-    for (const visual of Object.keys(looks)) {
+    for (const [visual, { asset }] of Object.entries(looks)) {
+      if (!assets.has(asset)) continue;
       const first = this.create(visual);
       this.spare.set(visual, visual.startsWith('item') ? [first] : [first, this.create(visual)]);
     }

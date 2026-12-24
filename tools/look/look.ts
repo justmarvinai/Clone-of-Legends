@@ -21,11 +21,6 @@ const champion = params.get('champion') ?? 'juno';
 const quality = (params.get('quality') ?? 'high') as QualityLevel;
 
 const canvas = document.querySelector('canvas')!;
-const started = performance.now();
-const assets = await Picture.fetch({ map, champion }, () => {});
-const loaded = performance.now();
-const picture = new Picture(canvas, map, assets, quality);
-const built = performance.now();
 const seat = { team: number('team', 0) as 0 | 1, role: 'mid' as const, talismans: [], oaths: [] };
 const host = new SimHost({
   seed: number('seed', 1),
@@ -34,6 +29,12 @@ const host = new SimHost({
   level: 1,
   ...(map === 'meridian' ? { seat } : {}),
 });
+const present = host.world.heroes.map(({ def }) => def.id);
+const started = performance.now();
+const assets = await Picture.fetch(map, present.length > 0 ? present : [champion], () => {});
+const loaded = performance.now();
+const picture = new Picture(canvas, map, assets, quality);
+const built = performance.now();
 picture.setViewer(host.player.id, host.player.team as 0 | 1);
 picture.setQuality(quality, false);
 const snapshots = new SnapshotBuffer();

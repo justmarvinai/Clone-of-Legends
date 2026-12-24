@@ -12,6 +12,8 @@ export interface FigureLook {
    * `Run` at its end is used for walking.
    */
   stances?: Readonly<Record<number, string>>;
+  /** Stances in which the legs keep walking while the rest shoots. */
+  strafes?: readonly number[];
   /** Replaces standing while there is nobody to fight. */
   rest?: string;
   /** Carries a fire that dies with it. It is also out during these stances. */
@@ -127,13 +129,14 @@ export class Animator {
     if (action) action.released = action.gesture = true;
   }
 
+  /** `speed` is negative while somebody walks backwards. */
   update(view: UnitView, speed: number, dt: number, time: number): void {
     const alive = (view.flags & FLAG.alive) !== 0;
     this.followAction(view, dt);
     this.readyLeft -= dt;
     this.dead = alive ? 0 : this.dead + dt;
     if (!alive) this.action = null;
-    const walking = speed > 0.35;
+    const walking = Math.abs(speed) > 0.35;
     this.calm = walking || view.target || view.action !== ACTION.none ? 0 : this.calm + dt;
     this.moving = ease(this.moving, walking ? 1 : 0, 16, dt);
     let base = walking ? 'run' : this.readyLeft > 0 && this.clips.has('ready') ? 'ready' : 'idle';
@@ -145,8 +148,9 @@ export class Animator {
     this.standAndWalk(base, view, speed, dt, time);
     const { action } = this;
     if (!action) return;
+    const still = stance && !this.look.strafes?.includes(view.stance);
     samplePose(action.clip, action.time, this.other);
-    blendPose(this.pose, this.other, action.weight, this.legs, stance ? 0 : this.moving);
+    blendPose(this.pose, this.other, action.weight, this.legs, still ? 0 : this.moving);
   }
 
   private standAndWalk(base: string, view: UnitView, speed: number, dt: number, time: number): void {
@@ -163,8 +167,8 @@ export class Animator {
         continue;
       }
       // Steps match the ground, whatever the speed is. In the air one long stride has to do.
-      const pace = view.lift > AIR ? AIR_PACE : Math.max(speed, 1.2);
-      if (clip.stride > 0) layer.time += (pace / clip.stride) * clip.duration * dt;
+      const pace = view.lift > AIR ? AIR_PACE : Math.max(Math.abs(speed), 1.2);
+      if (clip.stride > 0) layer.time += Math.sign(speed || 1) * (pace / clip.stride) * clip.duration * dt;
       else if (clip.name !== 'death') layer.time += dt;
       // Standing figures would otherwise breathe in step with each other.
       const at = clip.name === 'idle' ? time + view.id * 0.7 : layer.time;

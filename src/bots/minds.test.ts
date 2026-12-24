@@ -1,6 +1,7 @@
 /** What bots know, estimate, dodge and pick. Whole minutes of play are in `bots.test.ts`. */
 import { describe, expect, it } from 'vitest';
 import { champions, content } from '../content/index.ts';
+import { draft, joinersOf } from '../content/lineup.ts';
 import { removeEffect } from '../sim/core/effects.ts';
 import { ROLES } from '../sim/core/hero.ts';
 import { TIER } from '../sim/core/mapdef.ts';
@@ -13,7 +14,7 @@ import { updateGuards } from '../sim/systems/structures.ts';
 import { canSee } from '../sim/systems/vision.ts';
 import { Director } from './director.ts';
 import { type Fighter, outcome } from './estimate.ts';
-import { draft, fillTeams } from './lineup.ts';
+import { fillTeams } from './lineup.ts';
 import { profileOf } from './profiles/index.ts';
 import { LEVELS, type Level, levelOf, SKILLS } from './skill.ts';
 
@@ -60,6 +61,15 @@ describe('lineup', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const lineup = draft(['high', 'wild', 'mid', 'support'], ['juno'], new Rng(seed));
       expect(lineup).not.toContain('juno');
+    }
+  });
+
+  it('can be told before the match begins', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { world } = setUp(seed);
+      expect(joinersOf([], seed).map(({ champion }) => champion)).toEqual(
+        world.heroes.map(({ def }) => def.id),
+      );
     }
   });
 

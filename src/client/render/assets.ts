@@ -58,6 +58,11 @@ export class Assets {
     );
   }
 
+  /** Not every match brings every model along. */
+  has(name: string): boolean {
+    return this.models.has(name);
+  }
+
   model(name: string): ModelAsset {
     const asset = this.models.get(name);
     if (!asset) throw new Error(`Model was not loaded: ${name}`);

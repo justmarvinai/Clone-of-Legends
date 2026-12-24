@@ -1,3 +1,7 @@
+import { bastianSounds } from './champions/bastian.ts';
+import { dunmarrowSounds } from './champions/dunmarrow.ts';
+import { nimSounds } from './champions/nim.ts';
+import { okkoSounds } from './champions/okko.ts';
 import {
   bell,
   CHURCH,
@@ -309,6 +313,10 @@ export const recipes = {
     [bell(392, 0.7, [1, 1.19, 2.4]), 0.25, 2.12],
   ),
   stoneThrow: layer([whoosh(0.3, 900, 349), 0.7, 0], [thud(1.1, 353), 0.5, 0]),
+  ...dunmarrowSounds,
+  ...nimSounds,
+  ...okkoSounds,
+  ...bastianSounds,
 } satisfies Record<string, Recipe>;
 
 export type SoundName = keyof typeof recipes;

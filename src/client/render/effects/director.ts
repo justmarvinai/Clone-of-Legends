@@ -11,18 +11,14 @@ import type { Land } from '../world/land.ts';
 import { Areas } from './areas.ts';
 import { Bubbles } from './bubbles.ts';
 import { depart, dust, impact, sparkle } from './bursts.ts';
-import { brannochEffects } from './champions/brannoch.ts';
-import { junoEffects } from './champions/juno.ts';
-import { kessrithEffects } from './champions/kessrith.ts';
-import { lampEffects, oonaEffects } from './champions/oona.ts';
-import { vesperaEffects } from './champions/vespera.ts';
-import { ysoldeEffects } from './champions/ysolde.ts';
+import { scripts } from './champions/index.ts';
 import { Decals } from './decals.ts';
 import { gearEffects, gearFrame } from './gear.ts';
 import { type DamageEvent, EffectKit, type EffectScript, rand } from './kit.ts';
 import { DAYLIGHT, GOLD, NIGHTLIGHT } from './looks.ts';
 import { showMoment } from './moments.ts';
 import { Particles } from './particles.ts';
+import { Pieces } from './pieces.ts';
 import { Pings } from './pings.ts';
 import { drawSigns } from './signs.ts';
 import { Stands } from './stands.ts';
@@ -32,15 +28,6 @@ import { Trails } from './trails.ts';
 import { Warnings } from './warnings.ts';
 import { wildBursts } from './wild.ts';
 
-const scripts: Record<string, EffectScript> = {
-  juno: junoEffects,
-  brannoch: brannochEffects,
-  ysolde: ysoldeEffects,
-  kessrith: kessrithEffects,
-  vespera: vesperaEffects,
-  oona: oonaEffects,
-  'oona.lamp': lampEffects,
-};
 const commonBursts = { ...gearEffects.bursts, ...wildBursts };
 const scriptOf = ({ def }: UnitActor): EffectScript | undefined => scripts[def.look ?? def.id];
 
@@ -61,13 +48,21 @@ export class EffectDirector {
   private readonly warnings = new Warnings();
   private readonly pings = new Pings();
   private readonly stands: Stands;
+  private readonly pieces: Pieces;
   private readonly actors: UnitActors;
 
   constructor(scene: Scene, overlay: Scene, assets: Assets, actors: UnitActors, rig: CameraRig, land: Land) {
     this.decals = new Decals((x, y) => land.floorAt(x, y));
     this.actors = actors;
-    this.kit = new EffectKit(this.particles, this.decals, this.streaks, this.trails, actors, (amount) =>
-      rig.shake(amount * this.shakeScale),
+    this.pieces = new Pieces(scene, assets);
+    this.kit = new EffectKit(
+      this.particles,
+      this.decals,
+      this.streaks,
+      this.trails,
+      this.pieces,
+      actors,
+      (amount) => rig.shake(amount * this.shakeScale),
     );
     this.stands = new Stands(scene, assets);
     const { decals, particles, streaks, trails, bubbles } = this;
@@ -250,6 +245,7 @@ export class EffectDirector {
     this.hurt = Math.max(0, this.hurt - dt * 1.7);
     this.decals.begin();
     streaks.begin();
+    this.pieces.begin();
     this.bubbles.begin(time);
     this.shots.update(state, kit, streaks, dt);
     this.stands.update(state, kit, dt);
@@ -261,6 +257,7 @@ export class EffectDirector {
     kit.drawMarks(dt);
     this.trails.update(dt);
     streaks.end();
+    this.pieces.end();
     this.bubbles.end();
     this.particles.update(time);
     this.numbers.update(time, width, height);

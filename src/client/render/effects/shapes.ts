@@ -232,3 +232,36 @@ export function ringOf(
     });
   }
 }
+
+/** A sweep of light around a place, from one direction to another, always as wide as the reach of the blow. */
+export function sweep(
+  kit: EffectKit,
+  x: number,
+  y: number,
+  radius: number,
+  from: number,
+  turn: number,
+  life: number,
+  color: Rgba,
+): void {
+  const parts = 12;
+  kit.run(life, (age) => {
+    const head = Math.min(1, age * 1.7);
+    const tail = Math.max(0, age * 1.7 - 0.7);
+    for (let i = 0; i < parts; i++) {
+      const a = from + turn * (tail + ((head - tail) * i) / parts);
+      const b = from + turn * (tail + ((head - tail) * (i + 1)) / parts);
+      const power = ((i + 1) / parts) * (1 - age * 0.6);
+      kit.streaks.add(
+        x + Math.cos(a) * radius,
+        0.7,
+        -(y + Math.sin(a) * radius),
+        x + Math.cos(b) * radius,
+        0.7,
+        -(y + Math.sin(b) * radius),
+        0.75 * power + 0.1,
+        [color[0] * power, color[1] * power, color[2] * power, power],
+      );
+    }
+  });
+}

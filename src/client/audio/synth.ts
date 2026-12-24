@@ -233,3 +233,56 @@ export function scratch(seconds: number, strokes: number, seed: number): Recipe 
     });
   };
 }
+
+/** Steam that is let out: loud at once, then thinner and higher. */
+export function hiss(seconds: number, seed: number): Recipe {
+  return (rate) => {
+    const noise = noiseSource(seed);
+    const high = lowPass();
+    const low = lowPass();
+    return render(rate, seconds, 0.55, (t) => {
+      const n = noise();
+      const share = t / seconds;
+      const air = high(n, 6500 - 1500 * share, rate, 0.7) - low(n, 900 + 1400 * share, rate, 0.6);
+      return air * attack(t, 0.008) * decay(t, seconds * 0.38);
+    });
+  };
+}
+
+/** Baa. A buzz with a trembling throat, and a mouth that opens and closes again. */
+export function bleat(pitch: number, seconds: number, seed: number): Recipe {
+  return (rate) => {
+    const noise = noiseSource(seed);
+    const mouth = lowPass();
+    const nose = lowPass();
+    let phase = 0;
+    return render(rate, seconds, 0.6, (t) => {
+      const share = t / seconds;
+      const arc = attack(t, 0.03) * Math.min(1, (1 - share) / 0.3);
+      const tremble = 0.62 + 0.38 * Math.sin(t * Math.PI * 2 * 11);
+      phase += (pitch * (1 + 0.1 * Math.sin(Math.PI * share) + 0.02 * tremble)) / rate;
+      const buzz = 2 * (phase % 1) - 1 + noise() * 0.12;
+      const open = 500 + 1300 * Math.sin(Math.PI * Math.min(1, share * 1.3));
+      return (mouth(buzz, open, rate, 0.28) + 0.4 * nose(buzz, 2600, rate, 0.4)) * tremble * arc;
+    });
+  };
+}
+
+/** Many small dry knocks in a row: bones, hooves, falling stones. */
+export function rattle(count: number, seconds: number, size: number, seed: number): Recipe {
+  return (rate) => {
+    const noise = noiseSource(seed);
+    const starts = Array.from({ length: count }, (_, i) => ((i + 0.35 * noise()) / count) * seconds);
+    const tones = starts.map(() => (1 + 0.45 * noise()) / size);
+    return render(rate, seconds + 0.12 * size, 0.7, (t) => {
+      let sum = 0;
+      for (let i = 0; i < count; i++) {
+        const since = t - Math.max(0, starts[i]);
+        if (since < 0 || since > 0.1 * size) continue;
+        sum += Math.sin(2 * Math.PI * 620 * tones[i] * since) * decay(since, 0.012 * size);
+        sum += noise() * decay(since, 0.004 * size) * 0.6;
+      }
+      return Math.tanh(sum);
+    });
+  };
+}

@@ -34,6 +34,8 @@ export interface UnitActor {
   lastX: number;
   lastY: number;
   speed: number;
+  /** It moves against the direction it looks in. */
+  backwards: boolean;
   /** Height of the ground it stands on. */
   floor: number;
   /** The team sees this unit right now. */
@@ -160,6 +162,7 @@ export class UnitActors {
       lastX: view.x,
       lastY: view.y,
       speed: 0,
+      backwards: false,
       floor: 0,
       seen: true,
       near: true,
@@ -184,7 +187,14 @@ export class UnitActors {
     lights.fade.value += Math.max(-dt / 0.3, Math.min(dt / 0.16, change));
     actor.near = this.rig.covers(view.x, view.y, EDGE + def.height * 0.7);
     root.visible = actor.near && lights.fade.value > 0.01;
-    const travelled = Math.hypot(view.x - actor.lastX, view.y - actor.lastY);
+    const stepX = view.x - actor.lastX;
+    const stepY = view.y - actor.lastY;
+    const travelled = Math.hypot(stepX, stepY);
+    if (travelled > 1e-3) {
+      const ahead = (stepX * Math.cos(view.facing) + stepY * Math.sin(view.facing)) / travelled;
+      // Somebody who only turns around does not dance.
+      actor.backwards = ahead < (actor.backwards ? -0.1 : -0.35);
+    }
     actor.lastX = view.x;
     actor.lastY = view.y;
     if (view.health > actor.trailingHealth) actor.trailingHealth = view.health;
@@ -200,7 +210,7 @@ export class UnitActors {
     // A whole tower in full red would drown the scene.
     const marked = this.hovered !== actor.id ? 0 : structure ? 0.3 : 1;
     lights.hover.value = ease(lights.hover.value, marked, 30, dt);
-    model.update(view, actor.speed, dt, time);
+    model.update(view, actor.backwards ? -actor.speed : actor.speed, dt, time);
   }
 
   get(id: number): UnitActor | undefined {

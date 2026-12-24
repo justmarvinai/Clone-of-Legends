@@ -10,7 +10,7 @@ const MIN_GAP = 0.035;
 
 /** What the mixer needs to know about a unit. */
 export interface Source {
-  view: { x: number; y: number; team: number };
+  view: { x: number; y: number; team: number; stance: number };
   def: { id: string; kind: string; look?: string; attack: { visual: string } | null };
 }
 
@@ -92,7 +92,10 @@ export class Mixer {
       case 'attackLaunch': {
         const from = locate(event.unit);
         const share = event.unit === this.player || from?.def.kind !== 'champion' ? 1 : 0.7;
-        if (from?.def.attack) this.cue(attacks[from.def.attack.visual], from, share);
+        const visual = from?.def.attack?.visual;
+        // Some champions have a second weapon, or a larger one for a while.
+        if (from && visual)
+          this.cue(attacks[`${visual}.${from.view.stance}`] ?? attacks[visual], from, share);
         break;
       }
       case 'castStart': {

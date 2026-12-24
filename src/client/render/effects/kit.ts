@@ -1,8 +1,10 @@
 import { Vector3 } from 'three';
 import type { SimEvent } from '../../../sim/core/events.ts';
+import type { ProjectileView } from '../../game/snapshots.ts';
 import type { UnitActor, UnitActors } from '../units/views.ts';
 import type { Decals } from './decals.ts';
 import type { Particle, Particles, Rgba } from './particles.ts';
+import type { Pieces } from './pieces.ts';
 import type { Streaks } from './streaks.ts';
 import type { Trails } from './trails.ts';
 
@@ -38,6 +40,7 @@ export class EffectKit {
   readonly decals: Decals;
   readonly streaks: Streaks;
   readonly trails: Trails;
+  readonly pieces: Pieces;
   readonly actors: UnitActors;
   readonly spot = new Vector3();
   player = 0;
@@ -52,6 +55,7 @@ export class EffectKit {
     decals: Decals,
     streaks: Streaks,
     trails: Trails,
+    pieces: Pieces,
     actors: UnitActors,
     shakeCamera: (amount: number) => void,
   ) {
@@ -59,6 +63,7 @@ export class EffectKit {
     this.decals = decals;
     this.streaks = streaks;
     this.trails = trails;
+    this.pieces = pieces;
     this.actors = actors;
     this.shakeCamera = shakeCamera;
   }
@@ -175,12 +180,21 @@ export type CastEvent = Extract<SimEvent, { type: 'castRelease' }>;
 export type BurstEvent = Extract<SimEvent, { type: 'burst' }>;
 export type DamageEvent = Extract<SimEvent, { type: 'damage' }>;
 
+/** A shot that is more than a trace of light. */
+export interface DrawnShot {
+  draw: (kit: EffectKit, shot: ProjectileView, dt: number) => void;
+  /** Runs once, where the shot was seen last. */
+  end?: (kit: EffectKit, shot: ProjectileView) => void;
+}
+
 /** What a champion adds to the common effects. */
 export interface EffectScript {
   /** By id of the ability, when it is released. */
   casts?: Record<string, (kit: EffectKit, actor: UnitActor, event: CastEvent) => void>;
   /** By visual name of the burst. */
   bursts?: Record<string, (kit: EffectKit, actor: UnitActor, event: BurstEvent) => void>;
+  /** By visual name of the projectile. */
+  shots?: Record<string, DrawnShot>;
   attack?: (kit: EffectKit, actor: UnitActor) => void;
   /** Runs every frame while the champion is visible and alive. */
   frame?: (kit: EffectKit, actor: UnitActor, dt: number) => void;

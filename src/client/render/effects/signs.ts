@@ -1,5 +1,7 @@
 import { readMark } from '../../../sim/core/marks.ts';
 import type { UnitActor } from '../units/views.ts';
+import { drawFlock } from './champions/bastian.ts';
+import { drawRivets } from './champions/okko.ts';
 import type { EffectKit } from './kit.ts';
 import { INK, INKLIGHT, WAX } from './looks.ts';
 import type { Rgba } from './particles.ts';
@@ -24,7 +26,8 @@ function dash(
 }
 
 /** Open debts, writing and the glow of the wounded: what abilities have left on somebody, for everybody to read. */
-export function drawSigns(kit: EffectKit, { view, def, floor }: UnitActor, dt: number): void {
+export function drawSigns(kit: EffectKit, actor: UnitActor, dt: number): void {
+  const { view, def, floor } = actor;
   const { marks, x, lift } = view;
   if (marks === 0) return;
   const z = -view.y;
@@ -62,6 +65,8 @@ export function drawSigns(kit: EffectKit, { view, def, floor }: UnitActor, dt: n
     });
   }
   sentence(kit, x, top, z, marks);
+  drawRivets(kit, actor);
+  drawFlock(kit, actor, dt);
 }
 
 const NAMES = ['first', 'second', 'third'] as const;

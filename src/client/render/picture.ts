@@ -1,59 +1,21 @@
-import { content, rivalOf } from '../../content/index.ts';
+import { content } from '../../content/index.ts';
 import { SIGHT } from '../../sim/core/constants.ts';
-import type { MapDef } from '../../sim/core/mapdef.ts';
 import { FLAG } from '../../worker/protocol.ts';
 import type { SnapshotBuffer } from '../game/snapshots.ts';
 import { Assets } from './assets.ts';
 import { CameraRig, type ScrollInput } from './camera.ts';
 import { EffectDirector } from './effects/director.ts';
-import { STAND_ASSETS } from './effects/stands.ts';
+import { crowdsOf, filesOf } from './files.ts';
 import { Bars } from './overlay/bars.ts';
 import { QUALITY, type QualityLevel } from './quality.ts';
 import { Stage } from './stage.ts';
-import { assetOf, UnitActors, unitFiles } from './units/views.ts';
+import { UnitActors } from './units/views.ts';
 import { viewer } from './viewer.ts';
 import type { Watcher } from './world/field.ts';
 import { windTime } from './world/wind.ts';
-import { WorldView, worldFiles } from './world/world.ts';
-
-const defOf = (id: string) => content.units.find((def) => def.id === id)!;
+import { WorldView } from './world/world.ts';
 
 const mapOf = (id: string) => content.maps.find((map) => map.id === id)!;
-
-/** Units that come in great numbers and share one draw call per kind. */
-function crowdsOf({ waves, match }: MapDef): Set<string> {
-  const packs = Object.values(match?.rules.camps ?? {}).filter(({ units }) => units.length > 1);
-  const ids = [
-    ...(waves?.units ?? []).flat(),
-    ...(waves?.siege?.units ?? []),
-    ...(waves?.elite ?? []),
-    ...packs.flatMap(({ units }) => units.map(({ def }) => def)),
-  ];
-  return new Set(ids.map((id) => assetOf(defOf(id))));
-}
-
-/** Things a champion puts on the field, such as the lamps of Oona. */
-const helpersOf = (champion: string) =>
-  content.units
-    .filter(({ id, kind }) => kind === 'ward' && id.startsWith(`${champion}.`))
-    .map(({ id }) => id);
-
-function filesOf(map: MapDef, champion: string): Set<string> {
-  const single = map.match
-    ? content.units.filter(({ kind }) => kind !== 'training').map(({ id }) => id)
-    : [
-        champion,
-        ...helpersOf(champion),
-        ...map.spawns.map(({ def }) => def),
-        ...(map.rival ? [rivalOf(champion)] : []),
-      ];
-  return new Set([
-    ...worldFiles(map),
-    ...STAND_ASSETS,
-    ...single.flatMap((id) => unitFiles(defOf(id))),
-    ...crowdsOf(map),
-  ]);
-}
 
 /** The visible side of a match: world, figures, effects, bars and the camera that looks at them. */
 export class Picture {
@@ -84,13 +46,14 @@ export class Picture {
     this.stage.overlay.add(this.bars.mesh);
   }
 
-  /** Loads every file a match can show, so that nothing is missing later. */
+  /** Loads every file a match with these champions can show, so that nothing is missing later. */
   static async fetch(
-    { map, champion }: { map: string; champion: string },
+    map: string,
+    champions: readonly string[],
     onProgress: (share: number) => void,
   ): Promise<Assets> {
     const assets = new Assets();
-    await assets.load(filesOf(mapOf(map), champion), onProgress);
+    await assets.load(filesOf(mapOf(map), champions), onProgress);
     return assets;
   }
 

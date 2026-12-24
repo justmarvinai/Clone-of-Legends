@@ -1,3 +1,4 @@
+import { STANCE as OKKO } from '../../../content/champions/okko/abilities.ts';
 import type { FigureLook } from './animator.ts';
 
 /** Clips of every figure. The names come from the pose functions in tools/forge/assets. */
@@ -30,6 +31,24 @@ const figures: Record<string, FigureLook> = {
     attacks: ['attack1', 'attack2'],
     casts: { Q: 'castQ', W: 'castW', E: 'castE', R: 'castR', B: 'recall' },
     flame: [],
+  },
+  dunmarrow: {
+    attacks: ['attack1', 'attack2'],
+    casts: { Q: 'castQ', W: 'castW', E: 'castE', R: 'castR', B: 'recall' },
+  },
+  nim: {
+    attacks: ['attack1', 'attack2'],
+    casts: { Q: 'castQ', W: 'castW', E: 'castE', R: 'castR', B: 'recall' },
+  },
+  okko: {
+    attacks: ['attack1', 'attack2'],
+    casts: { Q: 'castQ', W: 'castW', E: 'castE', R: 'castR', B: 'recall' },
+    stances: { [OKKO.launch]: 'launch' },
+    strafes: [OKKO.launch],
+  },
+  bastian: {
+    attacks: ['attack1', 'attack2'],
+    casts: { Q: 'castQ', W: 'castW', E: 'castE', R: 'castR', B: 'recall' },
   },
 };
 
