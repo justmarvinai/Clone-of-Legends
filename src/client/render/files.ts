@@ -25,7 +25,9 @@ const ownerOf = (name: string) => champions.find(({ id }) => id === name.split('
 /** The models a match on this map can show when exactly these champions play. */
 export function filesOf(map: MapDef, players: readonly string[]): Set<string> {
   const rival = map.rival ? [rivalOf(players[0])] : [];
-  const present = new Set([...players, ...rival].map((id) => ownerOf(id)));
+  // The performance test brings its own champions along.
+  const placed = map.spawns.map(({ def }) => def);
+  const present = new Set([...players, ...rival, ...placed].map((id) => ownerOf(id)));
   const comes = (name: string) => {
     const owner = ownerOf(name);
     return owner === undefined || present.has(owner);
