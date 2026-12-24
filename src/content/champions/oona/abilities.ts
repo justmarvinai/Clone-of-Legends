@@ -1,6 +1,7 @@
 import { abilityDamage, alliesInCircle, burst, enemiesInCircle } from '../../../sim/abilities/blocks.ts';
 import type { AbilityDef } from '../../../sim/core/defs.ts';
 import { addEffect, type EffectDef } from '../../../sim/core/effects.ts';
+import { hypot } from '../../../sim/core/math.ts';
 import type { Unit } from '../../../sim/core/unit.ts';
 import type { World } from '../../../sim/core/world.ts';
 import { giveShield, heal } from '../../../sim/systems/damage.ts';
@@ -75,7 +76,7 @@ function relay(world: World, unit: Unit, from: Unit, spark: Spark): void {
   let next: Unit | null = null;
   let nextGap = LINK;
   for (const lamp of lampsOf(world, unit)) {
-    const gap = Math.hypot(lamp.x - from.x, lamp.y - from.y);
+    const gap = hypot(lamp.x - from.x, lamp.y - from.y);
     if (spark.used.has(lamp.id) || gap > nextGap) continue;
     next = lamp;
     nextGap = gap;

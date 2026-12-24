@@ -1,5 +1,6 @@
 import { DT } from '../core/constants.ts';
 import type { Hero } from '../core/hero.ts';
+import { hypot } from '../core/math.ts';
 import type { MatchRules } from '../core/rules.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
@@ -53,7 +54,7 @@ function shareExperience(world: World, rules: MatchRules, victim: Unit, amount: 
     (unit) =>
       unit.team === team &&
       unit.alive &&
-      Math.hypot(unit.x - victim.x, unit.y - victim.y) <= rules.experience.range,
+      hypot(unit.x - victim.x, unit.y - victim.y) <= rules.experience.range,
   );
   if (near.length === 0) return;
   const { shares } = rules.experience;
@@ -102,7 +103,7 @@ export function rewardMinion(world: World, rules: MatchRules, victim: Unit, kill
 function tellAllies(world: World, rules: MatchRules, killer: Unit, victim: Unit): void {
   for (const unit of world.heroes) {
     if (unit === killer || unit.team !== killer.team || !unit.alive) continue;
-    if (Math.hypot(unit.x - victim.x, unit.y - victim.y) > rules.experience.range) continue;
+    if (hypot(unit.x - victim.x, unit.y - victim.y) > rules.experience.range) continue;
     for (const effect of unit.effects.slice()) effect.def.onAllyKill?.(world, unit, killer, victim, effect);
   }
 }

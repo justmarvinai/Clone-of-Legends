@@ -1,8 +1,13 @@
+import type { MapDef } from '../core/mapdef.ts';
 import { CELL, type NavGrid } from './grid.ts';
 
 /** Edge of a sight cell in units. */
 export const SIGHT_CELL = 1;
 const PER_CELL = SIGHT_CELL / CELL;
+/** Views that are kept, about 1 KB each. Together they cover everything between the walls. */
+const VIEWS = 24_000;
+/** The land of a map never changes, so all matches on it share the views. */
+const viewsOf = new WeakMap<MapDef, Map<number, Uint16Array>>();
 
 /** What a team sees: one cell per square unit. Rock and other people's brush stop every look. */
 export class SightGrid {
@@ -14,8 +19,10 @@ export class SightGrid {
   private readonly brush: Uint8Array;
   /** Per team: 1 where it sees. */
   readonly seen: readonly [Uint8Array, Uint8Array];
+  private readonly views: Map<number, Uint16Array>;
+  private readonly marks: Uint8Array;
 
-  constructor(grid: NavGrid) {
+  constructor(grid: NavGrid, map: MapDef) {
     this.cols = Math.ceil(grid.cols / PER_CELL);
     this.rows = Math.ceil(grid.rows / PER_CELL);
     this.minX = grid.minX;
@@ -24,6 +31,9 @@ export class SightGrid {
     this.solid = new Uint8Array(size);
     this.brush = new Uint8Array(size);
     this.seen = [new Uint8Array(size), new Uint8Array(size)];
+    this.marks = new Uint8Array(size);
+    this.views = viewsOf.get(map) ?? new Map();
+    viewsOf.set(map, this.views);
     for (let row = 0; row < this.rows; row++) {
       for (let col = 0; col < this.cols; col++) {
         let blocked = 0;
@@ -57,24 +67,46 @@ export class SightGrid {
 
   /** Marks everything one pair of eyes can see. */
   look(team: 0 | 1, x: number, y: number, radius: number): void {
-    const { cols, rows, solid, brush } = this;
     const seen = this.seen[team];
-    const start = this.indexOf(x, y);
+    const cells = this.viewFrom(this.indexOf(x, y), Math.round(radius / SIGHT_CELL));
+    for (let i = 0; i < cells.length; i++) seen[cells[i]] = 1;
+  }
+
+  /** The land does not change, so what can be seen from a cell is worked out once and kept. */
+  private viewFrom(start: number, radius: number): Uint16Array {
+    const key = start * 64 + radius;
+    const known = this.views.get(key);
+    if (known) return known;
+    if (this.views.size >= VIEWS) this.views.clear();
+    const view = this.cast(start, radius);
+    this.views.set(key, view);
+    return view;
+  }
+
+  private cast(start: number, radius: number): Uint16Array {
+    const { cols, rows, solid, brush } = this;
     const col = start % cols;
     const row = (start - col) / cols;
     const own = brush[start];
-    seen[start] = 1;
-    for (const ray of raysFor(Math.round(radius / SIGHT_CELL))) {
+    const { marks } = this;
+    const cells = [start];
+    marks[start] = 1;
+    for (const ray of raysFor(radius)) {
       for (let i = 0; i < ray.length; i += 2) {
         const c = col + ray[i];
         const r = row + ray[i + 1];
         if (c < 0 || r < 0 || c >= cols || r >= rows) break;
         const cell = r * cols + c;
         if (brush[cell] !== 0 && brush[cell] !== own) break;
-        seen[cell] = 1;
+        if (marks[cell] === 0) {
+          marks[cell] = 1;
+          cells.push(cell);
+        }
         if (solid[cell]) break;
       }
     }
+    for (const cell of cells) marks[cell] = 0;
+    return Uint16Array.from(cells);
   }
 }
 

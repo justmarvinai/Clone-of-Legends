@@ -1,5 +1,5 @@
 import type { Carve, MapDef } from './mapdef.ts';
-import { segmentDistance } from './math.ts';
+import { hypot, segmentDistance } from './math.ts';
 
 /** Points per unit of the depth table. */
 export const TERRAIN_STEP = 0.5;
@@ -31,7 +31,7 @@ function lattice(a: number, b: number): number {
 /** Distance to the line of a strip or patch, minus half its width: negative inside. */
 export function stripDistance({ points, width }: Carve, x: number, y: number): number {
   let best = Infinity;
-  if (points.length === 2) best = Math.hypot(x - points[0], y - points[1]);
+  if (points.length === 2) best = hypot(x - points[0], y - points[1]);
   for (let i = 0; i + 3 < points.length; i += 2) {
     best = Math.min(best, segmentDistance(x, y, points[i], points[i + 1], points[i + 2], points[i + 3]));
   }

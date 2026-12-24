@@ -1,5 +1,5 @@
 import { DT } from '../core/constants.ts';
-import { distance, segmentDistance } from '../core/math.ts';
+import { distance, hypot, segmentDistance } from '../core/math.ts';
 import { LARGEST } from '../core/neighbours.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
@@ -18,6 +18,9 @@ const DETOURS = [0.4, 0.8, 1.2, 1.6, 2.1];
 /** Directions tried when a corner is in the way. */
 const SLIDES = [0.5, -0.5, 1, -1, 1.45, -1.45];
 const SIDE_MEMORY = 0.4;
+/** Two who block each other in a narrow place push past each other after this many seconds, for so long. */
+const PATIENCE = 0.6;
+const SQUEEZE = 1.2;
 /** Largest correction per tick when units overlap. */
 const MAX_SEPARATION = 0.06;
 
@@ -37,6 +40,7 @@ export function updateMovement(world: World, unit: Unit): void {
   ensurePath(world, unit);
   const walked = followPath(world, unit);
   unit.moving = walked > 0;
+  if (unit.moving) unit.blockedTime = 0;
   unit.stillTime = unit.moving ? 0 : unit.stillTime + DT;
 }
 
@@ -80,7 +84,7 @@ function followPath(world: World, unit: Unit): number {
     const dirY = (wayY - unit.y) / gap;
     const turn = findDetour(world, unit, dirX, dirY, Math.min(gap, LOOK_AHEAD));
     if (Number.isNaN(turn)) {
-      waitInCrowd(unit, last ? gap : Infinity);
+      waitInCrowd(world, unit, last ? gap : Infinity);
       return walked;
     }
     const cos = Math.cos(turn);
@@ -128,10 +132,15 @@ function arrive(unit: Unit): void {
   if (unit.order === 'move' || unit.order === 'attackMove') unit.order = 'idle';
 }
 
-/** Fully surrounded: give up when the goal is almost reached, otherwise keep trying. */
-function waitInCrowd(unit: Unit, gap: number): void {
+/** Fully surrounded: give up when the goal is almost reached, otherwise squeeze through after a moment. */
+function waitInCrowd(world: World, unit: Unit, gap: number): void {
   unit.stuckTime += DT;
+  unit.blockedTime += DT;
   if (gap < 2.5 && unit.stuckTime > 0.25) arrive(unit);
+  else if (unit.blockedTime > PATIENCE) {
+    unit.squeezeUntil = world.time + SQUEEZE;
+    unit.blockedTime = 0;
+  }
 }
 
 /** Others may have pushed the unit off its path. Then a corner is in the way that the path knew nothing about. */
@@ -161,6 +170,9 @@ function recoverFromWall(world: World, unit: Unit, step: number): void {
   unit.y += (spot.y - unit.y) * share;
 }
 
+/** Lanterns and lamps are never in anybody's way. */
+const isThin = ({ def }: Unit) => def.kind === 'ward';
+
 /** Minions step aside for the champions of their own side. Enemy minions stay in the way. */
 function makesWay(minion: Unit, champion: Unit): boolean {
   return minion.def.kind === 'minion' && champion.def.kind === 'champion' && minion.team === champion.team;
@@ -171,7 +183,7 @@ function takenBySomeone(world: World, unit: Unit, x: number, y: number): boolean
   if (distance(unit.x, unit.y, x, y) > (unit.def.radius + LARGEST) * 2) return false;
   for (const other of world.neighbours.near(x, y, unit.def.radius + LARGEST, around)) {
     if (other === unit || !other.alive || other.motion || other.moving || other.id === unit.target) continue;
-    if (makesWay(other, unit)) continue;
+    if (makesWay(other, unit) || isThin(other)) continue;
     const together = unit.def.radius + other.def.radius;
     if (distance(x, y, other.x, other.y) > together - 0.05) continue;
     if (distance(unit.x, unit.y, other.x, other.y) < together + 0.15) return true;
@@ -181,11 +193,13 @@ function takenBySomeone(world: World, unit: Unit, x: number, y: number): boolean
 
 /** Angle to turn away from the wanted direction, NaN when every way is blocked. */
 function findDetour(world: World, unit: Unit, dirX: number, dirY: number, ahead: number): number {
+  if (unit.squeezeUntil > world.time) return 0;
   near.length = 0;
   const farthest = unit.def.radius + LARGEST + ahead;
   for (const other of world.neighbours.near(unit.x, unit.y, farthest, around)) {
     if (other === unit || other.motion || other.id === unit.target) continue;
-    if (makesWay(other, unit)) continue;
+    // Paths already lead around buildings. In a narrow gap beside one, looking again would find no way at all.
+    if (makesWay(other, unit) || isThin(other) || other.def.kind === 'structure') continue;
     const reach = unit.def.radius + other.def.radius + ahead;
     const dx = other.x - unit.x;
     const dy = other.y - unit.y;
@@ -259,23 +273,23 @@ function isFree(world: World, unit: Unit, dirX: number, dirY: number, turn: numb
 export function separateUnits(world: World): void {
   world.neighbours.fill(world.units);
   for (const a of world.units) {
-    if (!a.alive || a.motion) continue;
+    if (!a.alive || a.motion || isThin(a)) continue;
     // Every pair once: the larger body looks for the smaller one, equal ones go by their number.
     for (const b of world.neighbours.near(a.x, a.y, a.def.radius * 2, around)) {
-      if (b === a || b.motion || b.def.radius > a.def.radius) continue;
+      if (b === a || b.motion || isThin(b) || b.def.radius > a.def.radius) continue;
       if (b.def.radius === a.def.radius && b.id < a.id) continue;
       const together = a.def.radius + b.def.radius;
       let dx = b.x - a.x;
       let dy = b.y - a.y;
       if (Math.abs(dx) >= together || Math.abs(dy) >= together) continue;
-      let gap = Math.hypot(dx, dy);
+      let gap = hypot(dx, dy);
       if (gap >= together) continue;
       if (gap < 1e-4) {
         dx = 1;
         dy = 0;
         gap = 1;
       }
-      const overlap = Math.min(MAX_SEPARATION, together - Math.hypot(b.x - a.x, b.y - a.y));
+      const overlap = Math.min(MAX_SEPARATION, together - hypot(b.x - a.x, b.y - a.y));
       const shareA = shareOfWay(a, b);
       const shareB = b.def.anchored ? 0 : 1 - shareA;
       nudge(world, a, (-dx / gap) * overlap * shareA, (-dy / gap) * overlap * shareA);

@@ -1,4 +1,5 @@
 import type { Command } from '../core/commands.ts';
+import { hypot } from '../core/math.ts';
 import { LARGEST } from '../core/neighbours.ts';
 import { isEnemy, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
@@ -121,12 +122,12 @@ export function pickTarget(world: World, unit: Unit, clickX?: number, clickY?: n
   for (const other of world.neighbours.near(unit.x, unit.y, reach + LARGEST, around)) {
     if (other.guarded || !isEnemy(unit, other)) continue;
     if (unit.championsOnly && other.def.kind !== 'champion') continue;
-    const near = Math.hypot(other.x - unit.x, other.y - unit.y);
+    const near = hypot(other.x - unit.x, other.y - unit.y);
     if (near > reach + other.def.radius || !canSee(world, unit.team, other)) continue;
     let score = near;
     let fromClick = Infinity;
     if (clickX !== undefined && clickY !== undefined) {
-      fromClick = Math.hypot(other.x - clickX, other.y - clickY) - other.def.radius;
+      fromClick = hypot(other.x - clickX, other.y - clickY) - other.def.radius;
       if (fromClick <= CLICK_RADIUS) score = fromClick - 1000;
     }
     if (other.def.kind === 'ward' && fromClick > CLICK_RADIUS) continue;

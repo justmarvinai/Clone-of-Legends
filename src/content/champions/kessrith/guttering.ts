@@ -1,5 +1,6 @@
 import { addEffect, type EffectDef, findEffect } from '../../../sim/core/effects.ts';
 import { setMark } from '../../../sim/core/marks.ts';
+import { hypot } from '../../../sim/core/math.ts';
 import { setMod, type Unit } from '../../../sim/core/unit.ts';
 import type { World } from '../../../sim/core/world.ts';
 import { MAX_LEVEL } from '../../../sim/systems/levels.ts';
@@ -30,7 +31,7 @@ export const guttering: EffectDef = {
       if (!foe.alive || foe.def.kind !== 'champion' || foe.team === unit.team) continue;
       const dx = foe.x - unit.x;
       const dy = foe.y - unit.y;
-      const gap = Math.hypot(dx, dy) || 1;
+      const gap = hypot(dx, dy) || 1;
       if (gap > radius || !gutters(world, unit, foe)) continue;
       addEffect(world, foe, glow, { duration: values.linger, source: unit });
       if (unit.team !== 2) reveal(world, foe, unit.team, values.linger);

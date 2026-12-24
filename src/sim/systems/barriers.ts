@@ -1,5 +1,5 @@
 import { DT } from '../core/constants.ts';
-import { distance, segmentDistance } from '../core/math.ts';
+import { distance, hypot, segmentDistance } from '../core/math.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 
@@ -141,7 +141,7 @@ function holdBack(world: World, barrier: Barrier, unit: Unit): void {
   const along = Math.max(-barrier.half, Math.min(barrier.half, dx * alongX + dy * alongY));
   let awayX = dx - alongX * along;
   let awayY = dy - alongY * along;
-  let gap = Math.hypot(awayX, awayY);
+  let gap = hypot(awayX, awayY);
   const need = unit.def.radius + barrier.thickness / 2;
   if (gap >= need) return;
   const missing = Math.min(MAX_PUSH, need - gap);

@@ -2,6 +2,7 @@ import { clashes, plan } from '../core/bag.ts';
 import type { RejectReason } from '../core/commands.ts';
 import { type Hero, ITEM_SLOTS } from '../core/hero.ts';
 import type { ItemDef, OwnedItem } from '../core/items.ts';
+import { hypot } from '../core/math.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { applyItems, copyBag } from './items.ts';
@@ -20,7 +21,7 @@ export function canShop(world: World, unit: Unit): boolean {
   if (!match || !unit.hero || unit.team === 2) return false;
   if (!unit.alive) return true;
   const { x, y } = match.hearths[unit.team];
-  return Math.hypot(unit.x - x, unit.y - y) <= match.rules.hearth.shopRadius;
+  return hypot(unit.x - x, unit.y - y) <= match.rules.hearth.shopRadius;
 }
 
 export function whyNotBuy(world: World, unit: Unit, item: ItemDef | undefined): RejectReason | null {

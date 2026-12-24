@@ -1,6 +1,7 @@
 import { abilityDamage, enemiesOnLine } from '../../../sim/abilities/blocks.ts';
 import type { AbilityDef } from '../../../sim/core/defs.ts';
 import { addEffect, type EffectDef, findEffect, removeEffect } from '../../../sim/core/effects.ts';
+import { hypot } from '../../../sim/core/math.ts';
 import { setMod } from '../../../sim/core/unit.ts';
 import { cooldownOf } from '../../../sim/systems/casting.ts';
 import { dealDamage, mitigation } from '../../../sim/systems/damage.ts';
@@ -227,7 +228,7 @@ const pursuit: EffectDef = {
       removeEffect(world, unit, key);
       return;
     }
-    const gap = Math.hypot(target.x - unit.x, target.y - unit.y) || 1;
+    const gap = hypot(target.x - unit.x, target.y - unit.y) || 1;
     const toward =
       ((target.x - unit.x) * Math.cos(unit.facing) + (target.y - unit.y) * Math.sin(unit.facing)) / gap;
     const chasing = toward > 0.5 ? 1 : 0;

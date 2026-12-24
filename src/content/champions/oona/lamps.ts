@@ -1,6 +1,6 @@
 import { alliesInCircle } from '../../../sim/abilities/blocks.ts';
 import { addEffect, type EffectDef } from '../../../sim/core/effects.ts';
-import { segmentDistance } from '../../../sim/core/math.ts';
+import { hypot, segmentDistance } from '../../../sim/core/math.ts';
 import { abilityIn, type Unit } from '../../../sim/core/unit.ts';
 import type { World } from '../../../sim/core/world.ts';
 import { heal } from '../../../sim/systems/damage.ts';
@@ -30,7 +30,7 @@ export function lampNear(world: World, unit: Unit, x: number, y: number, reach: 
   let bestGap = reach;
   for (const lamp of world.units) {
     if (!lamp.alive || lamp.owner !== unit.id || lamp.def.id !== 'oona.lamp') continue;
-    const gap = Math.hypot(lamp.x - x, lamp.y - y);
+    const gap = hypot(lamp.x - x, lamp.y - y);
     if (gap > bestGap) continue;
     best = lamp;
     bestGap = gap;
@@ -77,7 +77,7 @@ function guide(world: World, unit: Unit, lamps: readonly Unit[]): void {
   for (let i = 0; i < lamps.length; i++) {
     for (let k = i + 1; k < lamps.length; k++) {
       const [a, b] = [lamps[i], lamps[k]];
-      if (Math.hypot(a.x - b.x, a.y - b.y) > LINK) continue;
+      if (hypot(a.x - b.x, a.y - b.y) > LINK) continue;
       for (const ally of world.units) {
         if (!ally.alive || ally.team !== unit.team || ally.def.kind !== 'champion') continue;
         if (segmentDistance(ally.x, ally.y, a.x, a.y, b.x, b.y) > values.lineWidth) continue;

@@ -1,5 +1,6 @@
 import { TIER } from '../core/mapdef.ts';
 import type { Match } from '../core/match.ts';
+import { hypot } from '../core/math.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { moveDaylight } from './daylight.ts';
@@ -37,7 +38,7 @@ export function updateStructures(world: World, match: Match): void {
 
 function nearbyEnemies(world: World, unit: Unit, range: number): Unit[] {
   return world.heroes.filter(
-    (hero) => hero.team !== unit.team && hero.alive && Math.hypot(hero.x - unit.x, hero.y - unit.y) <= range,
+    (hero) => hero.team !== unit.team && hero.alive && hypot(hero.x - unit.x, hero.y - unit.y) <= range,
   );
 }
 

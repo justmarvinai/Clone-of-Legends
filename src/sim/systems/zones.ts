@@ -1,3 +1,4 @@
+import { hypot } from '../core/math.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 
@@ -59,7 +60,7 @@ export function createZone(world: World, source: Unit, options: ZoneOptions): Zo
 }
 
 export function insideZone(zone: Zone, unit: Unit): boolean {
-  return Math.hypot(unit.x - zone.x, unit.y - zone.y) <= zone.radius;
+  return hypot(unit.x - zone.x, unit.y - zone.y) <= zone.radius;
 }
 
 export function updateZones(world: World): void {

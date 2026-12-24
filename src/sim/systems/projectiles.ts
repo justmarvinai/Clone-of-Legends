@@ -1,5 +1,5 @@
 import { DT } from '../core/constants.ts';
-import { segmentDistance } from '../core/math.ts';
+import { hypot, segmentDistance } from '../core/math.ts';
 import { canStrike, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { stopsShot } from './barriers.ts';
@@ -86,7 +86,7 @@ export function launchHoming(
   shot.target = target;
   shot.onHit = onHit;
   shot.remaining = 200;
-  const length = Math.hypot(target.x - shot.x, target.y - shot.y) || 1;
+  const length = hypot(target.x - shot.x, target.y - shot.y) || 1;
   shot.dirX = (target.x - shot.x) / length;
   shot.dirY = (target.y - shot.y) / length;
   return shot;
@@ -132,7 +132,7 @@ function updateHoming(world: World, shot: Projectile, target: Unit): void {
   }
   const dx = target.x - shot.x;
   const dy = target.y - shot.y;
-  const gap = Math.hypot(dx, dy);
+  const gap = hypot(dx, dy);
   const step = shot.speed * DT;
   if (gap <= step + target.def.radius * 0.5) {
     shot.active = false;

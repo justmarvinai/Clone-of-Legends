@@ -22,7 +22,7 @@ export const rules: MatchRules = {
     assists: 0.5,
     memory: 10,
   },
-  death: { base: 6, perLevel: 2.2, lateFrom: 1200, lateTo: 1800, lateShare: 0.4, cap: 50 },
+  death: { base: 6, perLevel: 2.2, lateFrom: 1200, lateTo: 1800, lateShare: 0.5, cap: 58 },
   hearth: { radius: 8, healShare: 0.1, manaShare: 0.1, enemyDamage: 500, shopRadius: 13 },
   shop: { sellShare: 0.7 },
   daylight: { calm: 4, speed: 0.08, regenShare: 0.004 },

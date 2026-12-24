@@ -1,4 +1,5 @@
 import type { AbilityDef } from '../../sim/core/defs.ts';
+import { hypot } from '../../sim/core/math.ts';
 import type { Unit } from '../../sim/core/unit.ts';
 import type { World } from '../../sim/core/world.ts';
 import { blink } from '../../sim/systems/motion.ts';
@@ -10,7 +11,7 @@ function closestTower(world: World, unit: Unit, x: number, y: number): Unit | nu
   let bestGap = Infinity;
   for (const other of world.units) {
     if (other.team !== unit.team || other.def.kind !== 'structure' || !other.alive) continue;
-    const gap = Math.hypot(other.x - x, other.y - y);
+    const gap = hypot(other.x - x, other.y - y);
     if (gap < bestGap) {
       bestGap = gap;
       best = other;

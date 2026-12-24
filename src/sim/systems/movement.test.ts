@@ -110,6 +110,26 @@ describe('walking', () => {
     expect(walker.x).toBeCloseTo(2, 1);
   });
 
+  it('squeezes past others when there is no way around them', () => {
+    const wall = [-3, -1.5, 0, 1.5, 3].flatMap((y) => [
+      { def: 'target', team: 1 as const, x: -5, y },
+      { def: 'target', team: 1 as const, x: -11.4, y },
+    ]);
+    const sides = [-9.8, -8.2, -6.6].flatMap((x) => [
+      { def: 'target', team: 1 as const, x, y: 1.6 },
+      { def: 'target', team: 1 as const, x, y: -1.6 },
+    ]);
+    const world = makeWorld([{ def: 'archer', team: 0, x: -8.2, y: 0 }, ...wall, ...sides]);
+    const [walker] = world.units;
+    for (let i = 0; i < 40; i++) {
+      // Somebody who clicks again and again gets through just the same.
+      world.issue(walker.id, { type: 'move', x: 4, y: i % 2 });
+      run(world, 0.13);
+    }
+    run(world, 1);
+    expect(walker.x).toBeGreaterThan(2);
+  });
+
   it('settles when the goal is taken by somebody else', () => {
     const world = makeWorld([
       { def: 'archer', team: 0, x: -6, y: 0 },

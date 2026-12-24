@@ -1,4 +1,5 @@
 import type { Match } from '../core/match.ts';
+import { hypot } from '../core/math.ts';
 import type { World } from '../core/world.ts';
 
 const CHECK_EVERY = 15;
@@ -9,7 +10,7 @@ export function updateWatchposts(world: World, match: Match): void {
   const { radius, time, duration, sight } = match.rules.watchpost;
   world.map.match!.watchposts.forEach(({ x, y }, i) => {
     const post = match.posts[i];
-    const here = world.heroes.filter((unit) => unit.alive && Math.hypot(unit.x - x, unit.y - y) <= radius);
+    const here = world.heroes.filter((unit) => unit.alive && hypot(unit.x - x, unit.y - y) <= radius);
     const team = here[0]?.team;
     const alone = here.length > 0 && here.every((unit) => unit.team === team);
     if (!alone || team === undefined || team === 2) {

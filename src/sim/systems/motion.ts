@@ -1,3 +1,4 @@
+import { hypot } from '../core/math.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { runsIntoBarrier } from './barriers.ts';
@@ -108,7 +109,7 @@ export function startCharge(
   // Begun in the air above a rock, it ends beside the rock.
   world.grid.nearestWalkable(unit.x + dirX * reach, unit.y + dirY * reach, unit.def.radius, spot);
   const { x: toX, y: toY } = spot;
-  const duration = Math.max(0.05, Math.hypot(toX - unit.x, toY - unit.y) / speed);
+  const duration = Math.max(0.05, hypot(toX - unit.x, toY - unit.y) / speed);
   endMotion(world, unit);
   unit.motion = {
     forced: false,

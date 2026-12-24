@@ -1,6 +1,7 @@
 import { abilityDamage, burst, enemiesOnLine } from '../../../sim/abilities/blocks.ts';
 import type { AbilityDef } from '../../../sim/core/defs.ts';
 import { addEffect, type EffectDef, findEffect, removeEffect } from '../../../sim/core/effects.ts';
+import { hypot } from '../../../sim/core/math.ts';
 import { setMod, type Unit } from '../../../sim/core/unit.ts';
 import type { World } from '../../../sim/core/world.ts';
 import { push, startCharge, startDash } from '../../../sim/systems/motion.ts';
@@ -33,7 +34,7 @@ export const lunge: AbilityDef = {
     if (!target?.alive) return;
     const dx = target.x - caster.x;
     const dy = target.y - caster.y;
-    const gap = Math.hypot(dx, dy) || 1;
+    const gap = hypot(dx, dy) || 1;
     const reach = Math.max(0, gap - caster.def.radius - target.def.radius - 0.2);
     const seconds = Math.max(0.12, reach / value('speed'));
     const x = caster.x + (dx / gap) * reach;
@@ -45,7 +46,7 @@ export const lunge: AbilityDef = {
     if (!motion) return;
     motion.onEnd = () => {
       // Whoever has slipped away in the meantime is not bitten.
-      const away = Math.hypot(target.x - caster.x, target.y - caster.y);
+      const away = hypot(target.x - caster.x, target.y - caster.y);
       if (!caster.alive || !target.alive || away > caster.def.radius + target.def.radius + 1.6) return;
       if (isGlowing(target)) ability.readyAt -= ability.duration * value('refund');
       abilityDamage(world, caster, target, {
@@ -242,7 +243,7 @@ export const lightsOut: AbilityDef = {
         if (w.tick % 6 !== 0) return;
         for (const foe of w.units) {
           if (!foe.alive || foe.team === caster.team || foe.stats.sight <= 0) continue;
-          if (foe.def.kind === 'structure' || Math.hypot(foe.x - x, foe.y - y) > zone.radius) continue;
+          if (foe.def.kind === 'structure' || hypot(foe.x - x, foe.y - y) > zone.radius) continue;
           addEffect(w, foe, lost, { duration: lost.values.linger, source: caster });
         }
       },

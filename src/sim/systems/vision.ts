@@ -1,4 +1,5 @@
 import type { TeamId } from '../core/constants.ts';
+import { hypot } from '../core/math.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { insideZone, type Zone } from './zones.ts';
@@ -41,7 +42,7 @@ function isConcealed(world: World, team: TeamId, zone: Zone, unit: Unit): boolea
     if (zone.hides) {
       if (insideZone(zone, other)) return false;
       // Lanterns are no help in the dark.
-    } else if (other.def.kind !== 'ward' && Math.hypot(other.x - unit.x, other.y - unit.y) <= zone.shade) {
+    } else if (other.def.kind !== 'ward' && hypot(other.x - unit.x, other.y - unit.y) <= zone.shade) {
       return false;
     }
   }
@@ -117,7 +118,7 @@ function isDetected(world: World, team: 0 | 1, unit: Unit): boolean {
   for (const other of world.units) {
     const reach = other.def.detects;
     if (!reach || other.team !== team || !other.alive) continue;
-    if (Math.hypot(other.x - unit.x, other.y - unit.y) <= reach) return true;
+    if (hypot(other.x - unit.x, other.y - unit.y) <= reach) return true;
   }
   return false;
 }

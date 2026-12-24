@@ -85,7 +85,7 @@ export class World {
     this.grid = new NavGrid(map);
     this.pathfinder = new Pathfinder(this.grid);
     this.neighbours = new Neighbours(map.width, map.height);
-    this.sight = map.fog ? new SightGrid(this.grid) : null;
+    this.sight = map.fog ? new SightGrid(this.grid, map) : null;
     this.rng = new Rng(options.seed);
     const { match } = map;
     this.match = match ? createMatch(match.rules, match.camps, match.watchposts.length) : null;

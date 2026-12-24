@@ -2,7 +2,7 @@
 import { boost, effectDamage } from '../../sim/abilities/blocks.ts';
 import { addEffect, type EffectDef, findEffect, removeEffect } from '../../sim/core/effects.ts';
 import type { ItemDef } from '../../sim/core/items.ts';
-import { angleDelta } from '../../sim/core/math.ts';
+import { angleDelta, hypot } from '../../sim/core/math.ts';
 import { giveShield } from '../../sim/systems/damage.ts';
 import { launchLine } from '../../sim/systems/projectiles.ts';
 import { applyStatus } from '../../sim/systems/status.ts';
@@ -75,7 +75,7 @@ export const marksmanItems: readonly ItemDef[] = [
         state.count = 0;
         const dx = target.x - unit.x;
         const dy = target.y - unit.y;
-        const length = Math.hypot(dx, dy) || 1;
+        const length = hypot(dx, dy) || 1;
         const amount = unit.stats.attack * values.share;
         const shot = launchLine(world, unit, {
           dirX: dx / length,
@@ -166,7 +166,7 @@ export const marksmanItems: readonly ItemDef[] = [
         if (unit.team === 2) return;
         for (const other of world.units) {
           if (other.team === unit.team || other.stealthUntil <= world.time) continue;
-          if (Math.hypot(other.x - unit.x, other.y - unit.y) > values.reveal) continue;
+          if (hypot(other.x - unit.x, other.y - unit.y) > values.reveal) continue;
           reveal(world, other, unit.team, values.duration);
         }
       },

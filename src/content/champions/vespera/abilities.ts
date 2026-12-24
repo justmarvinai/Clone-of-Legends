@@ -1,6 +1,7 @@
 import { abilityDamage, burst, enemiesInCircle, enemiesOnLine } from '../../../sim/abilities/blocks.ts';
 import type { AbilityDef } from '../../../sim/core/defs.ts';
 import { atRank } from '../../../sim/core/defs.ts';
+import { hypot } from '../../../sim/core/math.ts';
 import { abilityIn, type Unit } from '../../../sim/core/unit.ts';
 import type { World } from '../../../sim/core/world.ts';
 import { startCharge } from '../../../sim/systems/motion.ts';
@@ -48,7 +49,7 @@ function writeStop(world: World, unit: Unit, x: number, y: number, value: Values
   world.later(value('delay'), () => {
     burst(world, unit, 'vespera.stop', radius, { x, y });
     for (const target of enemiesInCircle(world, unit, x, y, radius)) {
-      const gap = Math.hypot(target.x - x, target.y - y);
+      const gap = hypot(target.x - x, target.y - y);
       abilityDamage(world, unit, target, { amount, type: 'magic', visual: 'vespera.stop', area: true });
       if (gap <= core + target.def.radius) applyStatus(world, target, 'stun', stun, unit);
       else applyStatus(world, target, 'slow', slowTime, unit, slow);
@@ -149,7 +150,7 @@ export const strikethrough: AbilityDef = {
       () => {},
       () => {},
     );
-    const way = caster.motion ? Math.hypot(caster.motion.toX - x, caster.motion.toY - y) : 0;
+    const way = caster.motion ? hypot(caster.motion.toX - x, caster.motion.toY - y) : 0;
     crossOut(world, caster, dirX, dirY, way + caster.def.radius, value);
   },
 };

@@ -1,5 +1,5 @@
 import { DT, HALF_TURN_TIME, MAX_ATTACK_SPEED } from '../core/constants.ts';
-import { turnToward } from '../core/math.ts';
+import { hypot, turnToward } from '../core/math.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { CRIT_MULTIPLIER, dealDamage, rollCrit } from './damage.ts';
@@ -20,7 +20,7 @@ export function attackInterval(unit: Unit): number {
 
 export function inAttackRange(unit: Unit, target: Unit, leeway = 0): boolean {
   const reach = unit.stats.range + unit.def.radius + target.def.radius + leeway;
-  return Math.hypot(target.x - unit.x, target.y - unit.y) <= reach;
+  return hypot(target.x - unit.x, target.y - unit.y) <= reach;
 }
 
 export function faceToward(unit: Unit, x: number, y: number): void {
@@ -99,7 +99,7 @@ function engage(world: World, unit: Unit, target: Unit, chase: boolean): void {
     // A structure is as solid as rock: walk to the side of it that faces the unit.
     const { x, y } = target;
     const solid = target.def.kind === 'structure' ? unit.def.radius + target.def.radius : 0;
-    const share = solid / (Math.hypot(unit.x - x, unit.y - y) || 1);
+    const share = solid / (hypot(unit.x - x, unit.y - y) || 1);
     unit.goalX = x + (unit.x - x) * share;
     unit.goalY = y + (unit.y - y) * share;
     return;
@@ -147,7 +147,7 @@ function landAttack(world: World, shot: Projectile, target: Unit): void {
 function strike(world: World, unit: Unit, target: Unit, crit: boolean, visual: string): void {
   const dx = target.x - unit.x;
   const dy = target.y - unit.y;
-  const length = Math.hypot(dx, dy) || 1;
+  const length = hypot(dx, dy) || 1;
   for (const effect of unit.effects.slice()) effect.def.onAttackHit?.(world, unit, target, effect);
   dealDamage(world, {
     source: unit,

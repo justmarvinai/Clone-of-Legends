@@ -1,4 +1,5 @@
 import type { Match } from '../core/match.ts';
+import { hypot } from '../core/math.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { monsterLevel, placeMonster } from './camps.ts';
@@ -46,7 +47,7 @@ function laneToRam(world: World, match: Match, team: 0 | 1, from: Unit): number 
     let gap = standing ? 0 : 100;
     let closest = Infinity;
     for (let i = 0; i < points.length; i += 2) {
-      closest = Math.min(closest, Math.hypot(points[i] - from.x, points[i + 1] - from.y));
+      closest = Math.min(closest, hypot(points[i] - from.x, points[i + 1] - from.y));
     }
     gap += closest;
     if (gap < bestGap) {

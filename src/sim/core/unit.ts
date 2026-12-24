@@ -100,6 +100,10 @@ export interface Unit {
   /** Side on which the unit last walked around somebody: -1, 0 or 1. */
   avoidSide: number;
   avoidUntil: number;
+  /** Seconds without a single step although it wants to walk. New orders do not start this over. */
+  blockedTime: number;
+  /** Until then others are no obstacle. */
+  squeezeUntil: number;
   stillTime: number;
 
   attackReadyAt: number;
@@ -186,6 +190,8 @@ export function createUnit(id: number, def: UnitDef, defIndex: number, spawn: Ma
     stuckTime: 0,
     avoidSide: 0,
     avoidUntil: 0,
+    blockedTime: 0,
+    squeezeUntil: 0,
     stillTime: 0,
     attackReadyAt: 0,
     attackHitsAt: 0,
