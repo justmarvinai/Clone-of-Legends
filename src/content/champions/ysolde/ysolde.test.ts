@@ -10,7 +10,7 @@ describe('Ysolde', () => {
     const { world, hero, units } = duel('ysolde', [['juno', 1, 1.8, 0]]);
     const [juno] = units;
     strike(world, juno, hero, 300, 'ability');
-    expect(debtShare(hero, juno)).toBeCloseTo((300 * 0.45) / (80 + 26 * 5));
+    expect(debtShare(hero, juno)).toBeCloseTo((300 * 0.4) / (80 + 26 * 5));
     expect(readMark(juno.marks, 'debt')).toBeGreaterThan(0);
     const before = debtShare(hero, juno);
     strike(world, hero, juno, 1);

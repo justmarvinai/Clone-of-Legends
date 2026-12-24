@@ -11,7 +11,7 @@ export const brannoch: UnitDef = {
   height: 2.8,
   base: {
     ...emptyStats(),
-    health: 680,
+    health: 690,
     healthRegen: 1.7,
     mana: 310,
     manaRegen: 1.6,
@@ -28,7 +28,7 @@ export const brannoch: UnitDef = {
     mana: 42,
     manaRegen: 0.1,
     attack: 3.4,
-    armor: 4.3,
+    armor: 4.6,
     resist: 1.9,
     attackSpeed: 0.022,
   },

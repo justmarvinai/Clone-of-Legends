@@ -197,7 +197,7 @@ export const interest: AbilityDef = {
   values: {
     duration: [4],
     attackSpeed: [0.6, 0.75, 0.9, 1.05],
-    damage: [15, 30, 45, 60],
+    damage: [14, 27, 40, 53],
     slow: [0.25],
     debtSlow: [0.35],
     slowTime: [1.5],
@@ -254,7 +254,7 @@ export const foreclosure: AbilityDef = {
   values: {
     range: [8],
     duration: [10],
-    damage: [80, 145, 210],
+    damage: [70, 130, 190],
     attackShare: [0.6],
     debt: [0.4],
     speed: [0.15, 0.2, 0.25],
