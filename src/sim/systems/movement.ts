@@ -93,7 +93,7 @@ function followPath(world: World, unit: Unit): number {
     const stepY = dirX * sin + dirY * cos;
     const nextX = unit.x + stepX * budget;
     const nextY = unit.y + stepY * budget;
-    faceToward(unit, nextX, nextY);
+    if (!unit.strafing || unit.attackHitsAt === 0) faceToward(unit, nextX, nextY);
     if (!world.grid.walkable(nextX, nextY, unit.def.radius)) {
       if (slideAlongWall(world, unit, stepX, stepY, budget)) return walked + budget;
       recoverFromWall(world, unit, budget);

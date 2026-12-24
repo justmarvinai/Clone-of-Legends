@@ -1,4 +1,5 @@
 import type { DamageInfo } from '../systems/damage.ts';
+import type { Projectile } from '../systems/projectiles.ts';
 import type { StatusKind } from '../systems/status.ts';
 import type { StatMod, StatName } from './defs.ts';
 import { type AbilityState, setMod, type Unit } from './unit.ts';
@@ -32,6 +33,10 @@ export interface EffectDef {
   /** `dealt` is what got through to health and shields. */
   afterDamageDealt?: (world: World, unit: Unit, info: DamageInfo, dealt: number, effect: Effect) => void;
   afterDamageTaken?: (world: World, unit: Unit, info: DamageInfo, dealt: number, effect: Effect) => void;
+  /** An own attack leaves the weapon. Returns true when the effect sends it on its way itself. */
+  onAttackLaunch?: (world: World, unit: Unit, target: Unit, crit: boolean, effect: Effect) => boolean;
+  /** A shot is about to strike the unit. Returns true when something catches it. */
+  onShot?: (world: World, unit: Unit, shot: Projectile, effect: Effect) => boolean;
   /** An own attack arrives, before its damage. */
   onAttackHit?: (world: World, unit: Unit, target: Unit, effect: Effect) => void;
   /** An own ability, Talisman or item takes effect. */
@@ -40,6 +45,8 @@ export interface EffectDef {
   onKill?: (world: World, unit: Unit, victim: Unit, effect: Effect) => void;
   /** An ally close by got the last hit on a minion. */
   onAllyKill?: (world: World, unit: Unit, ally: Unit, victim: Unit, effect: Effect) => void;
+  /** The unit cleared a camp that lives at this place. */
+  onCamp?: (world: World, unit: Unit, x: number, y: number, effect: Effect) => void;
   /** Kill or assist on a champion. */
   onTakedown?: (world: World, unit: Unit, victim: Unit, effect: Effect) => void;
   onControl?: (world: World, unit: Unit, target: Unit, control: Control, effect: Effect) => void;

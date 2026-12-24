@@ -1,6 +1,7 @@
 import { DT, HALF_TURN_TIME, MAX_ATTACK_SPEED } from '../core/constants.ts';
 import { hypot, turnToward } from '../core/math.ts';
-import type { Unit } from '../core/unit.ts';
+import { LARGEST } from '../core/neighbours.ts';
+import { canStrike, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { CRIT_MULTIPLIER, dealDamage, rollCrit } from './damage.ts';
 import { cancelAttack, pickTarget } from './orders.ts';
@@ -12,6 +13,7 @@ import { canSee, reveal } from './vision.ts';
 const WINDUP_LEEWAY = 3;
 /** Seconds an attacker stays visible to the side it attacks. */
 const STRIKE_SHOWS = 0.9;
+const around: Unit[] = [];
 const TURN_STEP = (Math.PI / HALF_TURN_TIME) * DT;
 
 export function attackInterval(unit: Unit): number {
@@ -37,7 +39,7 @@ export function updateCombat(world: World, unit: Unit): void {
   }
   if (unit.attackHitsAt > 0) {
     continueAttack(world, unit);
-    if (unit.attackHitsAt > 0) return;
+    if (unit.attackHitsAt > 0 && !unit.strafing) return;
   }
   switch (unit.order) {
     case 'idle':
@@ -45,6 +47,7 @@ export function updateCombat(world: World, unit: Unit): void {
       return;
     case 'move':
       walkTo(unit, unit.orderX, unit.orderY);
+      if (unit.strafing) fireInPassing(world, unit);
       return;
     case 'attack': {
       const target = validTarget(world, unit);
@@ -93,6 +96,32 @@ function walkTo(unit: Unit, x: number, y: number): void {
   unit.walking = true;
 }
 
+/** Shoots at whoever is in reach without stopping, champions first. */
+function fireInPassing(world: World, unit: Unit): void {
+  if (!unit.def.attack || !canAttack(unit) || unit.attackHitsAt > 0 || unit.attackReadyAt > world.time)
+    return;
+  let best: Unit | null = null;
+  let bestScore = Infinity;
+  for (const other of world.neighbours.near(unit.x, unit.y, unit.stats.range + LARGEST * 2, around)) {
+    if (!canStrike(unit, other) || !inAttackRange(unit, other) || !canSee(world, unit.team, other)) continue;
+    if (other.def.kind === 'monster' && other.team === 2 && !other.memory.awake) continue;
+    const score = hypot(other.x - unit.x, other.y - unit.y) - (other.def.kind === 'champion' ? 100 : 0);
+    if (score >= bestScore) continue;
+    best = other;
+    bestScore = score;
+  }
+  if (!best) return;
+  unit.target = best.id;
+  beginAttack(world, unit, best);
+}
+
+function beginAttack(world: World, unit: Unit, target: Unit): void {
+  const windup = unit.def.attack!.windup * attackInterval(unit);
+  unit.attackStartedAt = world.time;
+  unit.attackHitsAt = world.time + windup;
+  world.emit({ type: 'attackStart', unit: unit.id, target: target.id, windup });
+}
+
 function engage(world: World, unit: Unit, target: Unit, chase: boolean): void {
   if (!inAttackRange(unit, target)) {
     unit.walking = chase;
@@ -108,10 +137,7 @@ function engage(world: World, unit: Unit, target: Unit, chase: boolean): void {
   unit.path.length = 0;
   faceToward(unit, target.x, target.y);
   if (!unit.def.attack || !canAttack(unit) || unit.attackReadyAt > world.time) return;
-  const windup = unit.def.attack.windup * attackInterval(unit);
-  unit.attackStartedAt = world.time;
-  unit.attackHitsAt = world.time + windup;
-  world.emit({ type: 'attackStart', unit: unit.id, target: target.id, windup });
+  if (unit.attackHitsAt === 0) beginAttack(world, unit, target);
 }
 
 function continueAttack(world: World, unit: Unit): void {
@@ -120,7 +146,7 @@ function continueAttack(world: World, unit: Unit): void {
     cancelAttack(world, unit);
     return;
   }
-  unit.walking = false;
+  if (!unit.strafing) unit.walking = false;
   faceToward(unit, target.x, target.y);
   if (world.time + 1e-9 < unit.attackHitsAt) return;
   unit.attackHitsAt = 0;
@@ -131,6 +157,9 @@ function continueAttack(world: World, unit: Unit): void {
   // Whoever strikes out of the brush gives itself away.
   if (target.team !== 2 && unit.team !== 2) reveal(world, unit, target.team, STRIKE_SHOWS);
   const crit = rollCrit(world, unit);
+  for (const effect of unit.effects) {
+    if (effect.def.onAttackLaunch?.(world, unit, target, crit, effect)) return;
+  }
   const attack = unit.def.attack!;
   if (attack.projectileSpeed > 0) {
     const shot = launchHoming(world, unit, target, attack.projectileSpeed, attack.visual, landAttack);
@@ -144,15 +173,24 @@ function landAttack(world: World, shot: Projectile, target: Unit): void {
   strike(world, shot.source, target, shot.crit, shot.visual);
 }
 
-function strike(world: World, unit: Unit, target: Unit, crit: boolean, visual: string): void {
+/** An attack arrives. `share` is for those behind the real target, who only feel a part of the blow. */
+export function strike(
+  world: World,
+  unit: Unit,
+  target: Unit,
+  crit: boolean,
+  visual: string,
+  share = 1,
+): void {
   const dx = target.x - unit.x;
   const dy = target.y - unit.y;
   const length = hypot(dx, dy) || 1;
-  for (const effect of unit.effects.slice()) effect.def.onAttackHit?.(world, unit, target, effect);
+  if (share === 1)
+    for (const effect of unit.effects.slice()) effect.def.onAttackHit?.(world, unit, target, effect);
   dealDamage(world, {
     source: unit,
     target,
-    amount: unit.stats.attack * (crit ? CRIT_MULTIPLIER : 1),
+    amount: unit.stats.attack * (crit ? CRIT_MULTIPLIER : 1) * share,
     type: 'physical',
     crit,
     cause: 'attack',

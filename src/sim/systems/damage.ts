@@ -88,7 +88,7 @@ function hurt(world: World, info: DamageInfo, dealt: number): void {
   noteFight(world, source, target);
   if (source.hero) {
     const { damage } = source.hero;
-    if (target.def.kind === 'champion') damage.champions += dealt;
+    if (target.def.kind === 'champion') damage.champions += target.def.decoy ? 0 : dealt;
     else if (target.def.kind === 'structure') damage.structures += dealt;
     else if (target.def.kind === 'monster') damage.monsters += dealt;
   }

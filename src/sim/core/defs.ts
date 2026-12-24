@@ -88,6 +88,8 @@ export interface UnitDef {
   hidden?: boolean;
   /** Reveals hidden things and stealth this far around itself. */
   detects?: number;
+  /** Looks like the champion it belongs to, for everybody on the other side. */
+  decoy?: boolean;
   /** Never moved by other units or effects. */
   anchored?: boolean;
   /** Health cannot fall below 1. */

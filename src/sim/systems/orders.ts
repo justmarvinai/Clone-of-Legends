@@ -22,6 +22,7 @@ export function clearActions(unit: Unit): void {
   unit.buffered = null;
   unit.queuedCast = null;
   unit.facingLocked = false;
+  unit.strafing = false;
   unit.stance = 0;
 }
 
@@ -47,9 +48,11 @@ export function applyCommand(world: World, unit: Unit, command: Command): void {
   }
   switch (command.type) {
     case 'move':
-      cancelAttack(world, unit);
+      if (!unit.strafing) {
+        cancelAttack(world, unit);
+        unit.target = 0;
+      }
       unit.order = 'move';
-      unit.target = 0;
       setGoal(unit, command.x, command.y);
       break;
     case 'attack': {

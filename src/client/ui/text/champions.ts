@@ -34,6 +34,26 @@ export const champions: Record<string, { name: string; role: string; line: strin
     role: 'Enchanter',
     line: 'Puts up lamps that heal, guide and carry her sparks.',
   },
+  dunmarrow: {
+    name: 'Dunmarrow',
+    role: 'Warden',
+    line: 'Buries what falls around him and calls the dead out of their barrows.',
+  },
+  nim: {
+    name: 'Nim',
+    role: 'Trickster',
+    line: 'Flips a coin after every trick. Heads and tails do different things.',
+  },
+  okko: {
+    name: 'Okko',
+    role: 'Marksman',
+    line: 'Fires faster and faster, as long as nobody makes him stop.',
+  },
+  bastian: {
+    name: 'Bastian',
+    role: 'Guardian',
+    line: 'Leads a flock of stone sheep that catch shots and charge.',
+  },
 };
 
 export const passives: Record<string, Entry> = {
@@ -56,6 +76,22 @@ export const passives: Record<string, Entry> = {
   'oona.warm_glow': {
     name: 'Warm Glow',
     body: 'Friends near your lamps recover {heal} + {perLevel} per level + {power%} of your Power every second.',
+  },
+  'dunmarrow.barrows': {
+    name: 'Barrows',
+    body: 'Camps you clear and champions who fall to you leave a barrow, up to {most}. Each one gives back {heal%} of your health and feeds your abilities. Enemies who stand on a barrow for {seconds} s trample it down.',
+  },
+  'nim.both_sides': {
+    name: 'Both Sides',
+    body: 'Your coin flips after every ability, and everybody can see its face. The next attack pays out {damage} + {perLevel} per level + {power%} of your Power: as damage on heads, {heals%} of it as health on tails.',
+  },
+  'okko.full_steam': {
+    name: 'Full Steam',
+    body: 'Every attack makes you attack {speed%} faster, up to {most} times. {pause} s without an attack let off all steam.',
+  },
+  'bastian.flock': {
+    name: 'Flock',
+    body: '{most} stone sheep follow you. Each one catches a shot of an enemy champion and breaks. Every {returns} s one of them is whole again, sooner at higher levels.',
   },
   'brannoch.toll': {
     name: 'Toll',
@@ -159,5 +195,69 @@ export const abilities: Record<string, Entry> = {
   'oona.festival_night': {
     name: 'Festival Night',
     body: 'You and all lamps flare up. Friends nearby recover {heal} + {healPower%} of your Power. Enemies take {damage} + {power%} of your Power, and those who look into the light are blinded for {blind} s.',
+  },
+  'dunmarrow.rake': {
+    name: 'Grave Rake',
+    body: 'Drag a claw through the ground for {damage} + {healthShare%} of your health and pull everybody on its way toward you.',
+  },
+  'dunmarrow.muster': {
+    name: 'Muster the Dead',
+    body: 'A column of bones marches from your feet to the place you choose, and one more from up to {most} barrows within {reach} units of it, through every wall. Each deals {damage} + {attackShare%} of your Attack and slows by {slow%}. Whoever meets another one takes {later%}.',
+  },
+  'dunmarrow.grave_goods': {
+    name: 'Grave Goods',
+    body: 'A shield of {shield} + {healthShare%} of your health + {perBarrow} for every barrow, for {duration} s. You also run {speed%} faster for {speedTime} s.',
+  },
+  'dunmarrow.funeral': {
+    name: 'State Funeral',
+    body: 'A ring of tombs stands for {duration} s. Enemies who touch it take {damage} + {healthShare%} of your health, are slowed by {slow%} and thrown back to the side they came from. Only leaps and blinks get past it.',
+  },
+  'nim.toss': {
+    name: 'Toss',
+    body: 'Throw the coin for {damage} + {power%} of your Power. Heads: it bounces to a second enemy for {bounceShare%}. Tails: it flies through everybody and comes back for {returnShare%}.',
+  },
+  'nim.call_it': {
+    name: 'Call It',
+    body: 'The coin goes up and lands after {delay} s for {damage} + {power%} of your Power. Heads: it stuns for {stun} s. Tails: it pulls everybody to its middle and slows by {slow%}.',
+  },
+  'nim.sleight': {
+    name: 'Sleight',
+    body: 'Slip aside. Heads: a double of you stays for {lasts} s and bursts for {damage} + {power%} of your Power. Tails: you cannot be seen for {stealth} s and run {faster%} faster.',
+  },
+  'nim.double_or_nothing': {
+    name: 'Double or Nothing',
+    body: 'Your other abilities are ready at once. For {duration} s they play both sides of the coin and recover {faster%} faster, but you take {risk%} more damage.',
+  },
+  'okko.hot_rivets': {
+    name: 'Hot Rivets',
+    body: 'Your next {count} attacks deal {damage} + {attackShare%} of your Attack more. Each one softens the Armor of its target by {softer%} for {lasts} s.',
+  },
+  'okko.bulkhead': {
+    name: 'Bulkhead',
+    body: 'Raise a steel plate for {duration} s. Enemy shots from its front stop there.',
+  },
+  'okko.vent': {
+    name: 'Vent',
+    body: 'Let off steam for {damage} + {attackShare%} of your Attack. It pushes enemies back and slows them by {slow%}. Every step of steam adds {steamDamage%} damage and more push, and is used up.',
+  },
+  'okko.launch_day': {
+    name: 'Launch Day',
+    body: 'For {duration} s you are at full steam, attack {attackSpeed%} faster and fire while you walk, {slower%} slower. Your rivets fly through everybody. Those behind the first take {behind%}.',
+  },
+  'bastian.send_them': {
+    name: 'Send Them',
+    body: 'All sheep around you charge and throw enemies into the air. {damage} + {healthShare%} of your health, {perSheep%} more and a longer flight for each sheep. They are back after {away} s.',
+  },
+  'bastian.gather_round': {
+    name: 'Gather Round',
+    body: 'Shield yourself or a friend from {shield} + {healthShare%} of your health + {perSheep} for each sheep, for {duration} s. The sheep stand around your friend and catch shots there.',
+  },
+  'bastian.crook': {
+    name: 'Crook',
+    body: 'Hook the closest enemy next to you for {damage} + {healthShare%} of your health and swing them to where you point. They are slowed by {slow%}. With no enemy in reach it swings a friend.',
+  },
+  'bastian.stampede': {
+    name: 'Stampede',
+    body: 'A wide herd thunders across the land. It deals {damage} + {healthShare%} of your health, carries enemies along and slows them by {slow%}.',
   },
 };

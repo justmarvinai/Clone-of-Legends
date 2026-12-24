@@ -17,10 +17,23 @@ export interface Motion {
   startedAt: number;
   duration: number;
   height: number;
+  /** Moves on an arc around this place instead of straight ahead. */
+  arc?: Arc;
   /** Constant speed instead of a fast start and a soft landing. */
   steady?: boolean;
   onStep?: MotionHook;
   onEnd?: MotionHook;
+}
+
+interface Arc {
+  x: number;
+  y: number;
+  /** Angle at the start, and how far it turns. */
+  angle: number;
+  turn: number;
+  /** Distance to the middle at the start and at the end. */
+  near: number;
+  far: number;
 }
 
 export type MotionHook = (world: World, unit: Unit) => void;
@@ -180,6 +193,40 @@ export function push(
   return reach < length - 1e-6;
 }
 
+/**
+ * Swings a unit around a place in the shorter direction, over everything that stands in between.
+ * It lands as close to the goal as the ground allows.
+ */
+export function swing(
+  world: World,
+  unit: Unit,
+  x: number,
+  y: number,
+  toX: number,
+  toY: number,
+  duration: number,
+  height: number,
+  onEnd?: MotionHook,
+): void {
+  if (!unit.alive || unit.def.anchored) return;
+  push(world, unit, 1, 0, 0, duration, height, onEnd);
+  const { motion } = unit;
+  if (!motion) return;
+  world.grid.nearestWalkable(toX, toY, unit.def.radius, spot);
+  motion.toX = spot.x;
+  motion.toY = spot.y;
+  const angle = Math.atan2(motion.fromY - y, motion.fromX - x);
+  const turn = Math.atan2(spot.y - y, spot.x - x) - angle;
+  motion.arc = {
+    x,
+    y,
+    angle,
+    turn: Math.atan2(Math.sin(turn), Math.cos(turn)),
+    near: hypot(motion.fromX - x, motion.fromY - y),
+    far: hypot(spot.x - x, spot.y - y),
+  };
+}
+
 export function updateMotion(world: World, unit: Unit): void {
   const motion = unit.motion;
   if (!motion) return;
@@ -188,6 +235,12 @@ export function updateMotion(world: World, unit: Unit): void {
   const eased = motion.steady ? t : 1 - (1 - t) * (1 - t);
   unit.x = motion.fromX + (motion.toX - motion.fromX) * eased;
   unit.y = motion.fromY + (motion.toY - motion.fromY) * eased;
+  if (motion.arc && t < 1) {
+    const { x, y, angle, turn, near, far } = motion.arc;
+    const reach = near + (far - near) * eased;
+    unit.x = x + Math.cos(angle + turn * eased) * reach;
+    unit.y = y + Math.sin(angle + turn * eased) * reach;
+  }
   unit.lift = 4 * motion.height * t * (1 - t);
   motion.onStep?.(world, unit);
   if (t < 1 || unit.motion !== motion) return;

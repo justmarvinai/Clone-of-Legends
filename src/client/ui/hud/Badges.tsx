@@ -4,7 +4,7 @@ import { useHud } from '../../game/hud.ts';
 import { useMatch } from '../../game/match.ts';
 import { describeEffect } from '../describe.ts';
 import { Glyph, type GlyphName } from '../glyphs.tsx';
-import { itemPicture, oathPictures } from '../pictures.ts';
+import { icons, itemPicture, oathPictures } from '../pictures.ts';
 import { Tip, useHover } from '../Tip.tsx';
 import { text } from '../text.ts';
 import css from './Badges.module.css';
@@ -23,6 +23,22 @@ const PICTURES: Record<string, string | undefined> = {
   'debuff.page': itemPicture('butchers_almanac'),
   'debuff.stripped': itemPicture('butchers_almanac'),
   'debuff.watched': oathPictures.patient_eye,
+};
+/** What a champion leaves behind shows the ability it comes from, when the names differ. */
+const FROM: Record<string, string> = {
+  'ysolde.instalments': 'ysolde.escrow',
+  'ysolde.pursuit': 'ysolde.foreclosure',
+  'kessrith.ambush': 'kessrith.snuff',
+  'kessrith.night_teeth': 'kessrith.lights_out',
+  'kessrith.lost': 'kessrith.lights_out',
+  'vespera.ink': 'vespera.annotated',
+  'oona.guided': 'oona.light_the_way',
+  'oona.dazzled': 'oona.festival_night',
+  'nim.double': 'nim.double_or_nothing',
+  'okko.loaded': 'okko.hot_rivets',
+  'okko.softened': 'okko.hot_rivets',
+  'okko.launching': 'okko.launch_day',
+  'bastian.fold': 'bastian.gather_round',
 };
 const GLYPHS: Record<string, GlyphName> = {
   'buff.wildfire': 'flame',
@@ -74,7 +90,7 @@ interface BadgeProps {
 
 function Badge({ id, stacks, kind, left, length }: BadgeProps) {
   const [hovered, hover] = useHover();
-  const picture = PICTURES[id];
+  const picture = PICTURES[id] ?? icons[FROM[id] ?? id];
   const glyph = GLYPHS[id] ?? (id.startsWith('sigil.') ? (id.slice(6) as GlyphName) : 'mark');
   return (
     <div className={css.badge} data-kind={kind} style={percent(length ? left / length : 1)} {...hover}>

@@ -68,6 +68,8 @@ export interface Unit {
   effects: Effect[];
   /** Champions only. */
   hero: Hero | null;
+  /** Index of the unit that the other side takes it for, -1 when it hides nothing. */
+  guise: number;
   /** The champion who put this unit into the world, 0 for none. */
   owner: number;
   bornAt: number;
@@ -124,6 +126,8 @@ export interface Unit {
   lastFoughtAt: number;
   /** Last time it dashed or blinked by itself. */
   lastDashAt: number;
+  /** Attacks do not make it stop: it fires at whoever is in reach while it walks. */
+  strafing: boolean;
   /** The unit keeps looking in one direction while it walks. */
   facingLocked: boolean;
   /** What a champion is doing besides walking and casting. The meaning belongs to the champion, 0 is nothing. */
@@ -170,6 +174,7 @@ export function createUnit(id: number, def: UnitDef, defIndex: number, spawn: Ma
     statsDirty: true,
     effects: [],
     hero: null,
+    guise: -1,
     owner: 0,
     bornAt: 0,
     expiresAt: Infinity,
@@ -206,6 +211,7 @@ export function createUnit(id: number, def: UnitDef, defIndex: number, spawn: Ma
     lastDamagedBy: 0,
     lastFoughtAt: -1e9,
     lastDashAt: -1e9,
+    strafing: false,
     facingLocked: false,
     stance: 0,
     marks: 0,

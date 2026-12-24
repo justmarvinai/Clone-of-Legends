@@ -86,6 +86,8 @@ export function monsterFell(world: World, match: Match, unit: Unit, killer: Unit
   camp.known[hero.team] = false;
   hero.hero.camps++;
   world.emit({ type: 'camp', unit: hero.id, camp: camp.spot.camp });
+  for (const effect of hero.effects.slice())
+    effect.def.onCamp?.(world, hero, camp.spot.x, camp.spot.y, effect);
   if (def.buff) {
     addEffect(world, hero, world.effect(def.buff.effect), { duration: def.buff.duration, source: unit });
   }

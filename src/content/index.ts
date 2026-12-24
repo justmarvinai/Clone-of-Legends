@@ -1,9 +1,13 @@
 import type { Content } from '../sim/core/defs.ts';
 import { minions } from './armies/minions.ts';
 import { towers } from './armies/towers.ts';
+import { bastian } from './champions/bastian/index.ts';
 import { brannoch } from './champions/brannoch/index.ts';
+import { barrow, dunmarrow } from './champions/dunmarrow/index.ts';
 import { juno } from './champions/juno/index.ts';
 import { kessrith } from './champions/kessrith/index.ts';
+import { decoy, nim } from './champions/nim/index.ts';
+import { okko } from './champions/okko/index.ts';
 import { lamp, oona } from './champions/oona/index.ts';
 import { vespera } from './champions/vespera/index.ts';
 import { ysolde } from './champions/ysolde/index.ts';
@@ -30,7 +34,13 @@ export const content: Content = {
     kessrith,
     vespera,
     oona,
+    dunmarrow,
+    nim,
+    okko,
+    bastian,
     lamp,
+    barrow,
+    decoy,
     ...rivals,
     ...minions,
     ...towers,
@@ -48,7 +58,7 @@ export const content: Content = {
 };
 
 /** Champions the player can pick, in the order of the menu. */
-export const champions = [juno, brannoch, ysolde, kessrith, vespera, oona];
+export const champions = [juno, brannoch, ysolde, kessrith, vespera, oona, dunmarrow, nim, okko, bastian];
 
 /** Who stands on the other side in the lane section: always the other champion. */
 export function rivalOf(champion: string): string {

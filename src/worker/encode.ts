@@ -52,6 +52,8 @@ export class SnapshotEncoder {
     for (const unit of world.units) {
       if (!canSee(world, player.team, unit)) continue;
       writeUnit(world, unit, out, at);
+      // Nobody tells the other side what is behind the mask.
+      if (unit.guise >= 0 && unit.team !== team) out[at + 1] = unit.guise;
       at += UNIT_STRIDE;
       this.units++;
     }

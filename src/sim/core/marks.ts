@@ -16,6 +16,12 @@ const PLACES = {
   first: [5, 2],
   second: [7, 2],
   third: [9, 2],
+  /** Nim: the face of the coin. 1 heads, 2 tails, 3 both at once. */
+  coin: [11, 2],
+  /** Bastian, or the friend they stand around: number of stone sheep. */
+  flock: [13, 3],
+  /** Okko: glowing rivets in the armor of an enemy. */
+  rivets: [16, 3],
 } as const;
 
 export type MarkName = keyof typeof PLACES;

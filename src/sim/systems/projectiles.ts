@@ -4,6 +4,12 @@ import { canStrike, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { stopsShot } from './barriers.ts';
 
+/** Something on the target may catch the shot, for example a stone sheep. */
+function isCaught(world: World, shot: Projectile, target: Unit): boolean {
+  for (const effect of target.effects) if (effect.def.onShot?.(world, target, shot, effect)) return true;
+  return false;
+}
+
 export type HitHandler = (world: World, shot: Projectile, target: Unit) => void;
 /** Returns true when the shot flies on through the target. */
 export type PierceHandler = (world: World, shot: Projectile, target: Unit) => boolean;
@@ -138,7 +144,7 @@ function updateHoming(world: World, shot: Projectile, target: Unit): void {
     shot.active = false;
     shot.x = target.x;
     shot.y = target.y;
-    shot.onHit?.(world, shot, target);
+    if (!isCaught(world, shot, target)) shot.onHit?.(world, shot, target);
     return;
   }
   shot.dirX = dx / gap;
@@ -176,7 +182,7 @@ function updateLine(world: World, shot: Projectile): void {
     shot.hits.push(next.id);
     shot.x = fromX + shot.dirX * Math.min(step, Math.max(0, nextAlong));
     shot.y = fromY + shot.dirY * Math.min(step, Math.max(0, nextAlong));
-    if (!shot.onPierce?.(world, shot, next)) {
+    if (isCaught(world, shot, next) || !shot.onPierce?.(world, shot, next)) {
       shot.active = false;
       return;
     }

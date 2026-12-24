@@ -178,7 +178,113 @@ const oona: Preset = {
   }),
 };
 
-const presets: readonly Preset[] = [juno, brannoch, ysolde, kessrith, vespera, oona];
+const dunmarrow: Preset = {
+  champion: 'dunmarrow',
+  roles: ['wild', 'high'],
+  loadout: (role) => ({
+    talismans: ['blink', role === 'wild' ? 'brand' : role === 'support' ? 'shared_breath' : 'waygate'],
+    oaths: ['last_wall', role === 'wild' ? 'second_helping' : 'hearthbread', 'unbowed'],
+  }),
+  build: (role) => ({
+    start: [STARTER[role] ?? 'dented_shield', 'glowroot'],
+    items: [
+      'worn_boots',
+      'kilnwork_plate',
+      'drillmaster_boots',
+      'bramblecoat',
+      'quietus_mantle',
+      'iron_choir',
+      'oxblood_heart',
+    ],
+  }),
+};
+
+const nim: Preset = {
+  champion: 'nim',
+  roles: ['mid', 'support'],
+  loadout: (role) => ({
+    talismans: ['blink', role === 'support' ? 'shared_breath' : 'cinder_trail'],
+    oaths: ['struck_match', 'deep_well', 'last_word'],
+  }),
+  build: (role) => ({
+    start: [STARTER[role] ?? 'cracked_prism', 'glowroot'],
+    items: [
+      'worn_boots',
+      'struck_tuning_fork',
+      'scribes_slippers',
+      'rimeglass',
+      'cleanlight_lens',
+      'crown_of_noon',
+      'folding_screen',
+    ],
+  }),
+};
+
+const okko: Preset = {
+  champion: 'okko',
+  roles: ['low', 'mid'],
+  loadout: (role) => ({
+    talismans: ['blink', role === 'wild' ? 'brand' : role === 'mid' ? 'cinder_trail' : 'stoneskin'],
+    oaths: ['long_blade', 'coin_purse', 'last_word'],
+  }),
+  build: (role) => ({
+    start: [STARTER[role] ?? 'apprentice_blade', 'glowroot'],
+    items: [
+      'worn_boots',
+      'tallymark_bow',
+      'fletchers_boots',
+      'weathervane',
+      'sunsplitter',
+      'wallbreaker_bolt',
+      'last_lamp',
+    ],
+  }),
+};
+
+const bastian: Preset = {
+  champion: 'bastian',
+  roles: ['support', 'high'],
+  loadout: (role) => ({
+    talismans: ['blink', role === 'support' ? 'shared_breath' : role === 'wild' ? 'brand' : 'waygate'],
+    oaths: ['last_wall', role === 'support' ? 'night_watch' : 'hearthbread', 'unbowed'],
+  }),
+  build: (role) => ({
+    start: [STARTER[role] ?? 'dented_shield', 'glowroot'],
+    items:
+      role === 'support'
+        ? [
+            'worn_boots',
+            'marchers_drum',
+            'pilgrim_boots',
+            'shared_umbrella',
+            'tether_knot',
+            'iron_choir',
+            'quietus_mantle',
+          ]
+        : [
+            'worn_boots',
+            'thistle_collar',
+            'pilgrim_boots',
+            'kilnwork_plate',
+            'iron_choir',
+            'quietus_mantle',
+            'oxblood_heart',
+          ],
+  }),
+};
+
+const presets: readonly Preset[] = [
+  juno,
+  brannoch,
+  ysolde,
+  kessrith,
+  vespera,
+  oona,
+  dunmarrow,
+  nim,
+  okko,
+  bastian,
+];
 
 export function presetOf(champion: string): Preset {
   const preset = presets.find((candidate) => candidate.champion === champion);
