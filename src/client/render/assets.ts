@@ -77,8 +77,20 @@ export class Assets {
   }
 }
 
+/** Built models are packed, see `packModels` in vite.config.ts. The browser unpacks them itself. */
+async function fetchModel(url: string): Promise<ArrayBuffer> {
+  const answer = await fetch(url);
+  if (!answer.ok) throw new Error(`Could not load ${url}: ${answer.status}`);
+  const bytes = await answer.arrayBuffer();
+  const start = new Uint8Array(bytes, 0, 2);
+  // While developing, and wherever a server has unpacked them already, they arrive as they are.
+  if (start[0] !== 0x1f || start[1] !== 0x8b) return bytes;
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
 async function loadModel(name: string): Promise<ModelAsset> {
-  const { scene, animations } = await new GLTFLoader().loadAsync(models[`/assets/${name}.glb`]);
+  const file = await fetchModel(models[`/assets/${name}.glb`]);
+  const { scene, animations } = await new GLTFLoader().parseAsync(file, '');
   let mesh: Mesh | null = null;
   scene.traverse((node) => {
     if ((node as Mesh).isMesh) mesh = node as Mesh;

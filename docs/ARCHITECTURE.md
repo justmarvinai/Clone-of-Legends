@@ -110,6 +110,7 @@ re-paths nearby only. Path requests have a per-tick budget.
   models from `effects/pieces.ts`, one draw call per kind.
 - **Who is loaded**: `content/lineup.ts` tells from the seed alone who will sit on the free seats, so the picture knows all ten champions
   before the match begins. `render/files.ts` then fetches only their models, pictures and pieces.
+- **Models travel packed**: the build zips every `.glb` (`packModels` in `vite.config.ts`), the browser unpacks them with its own tools.
 - **Picture chain** (`render/post.ts`): world in half-float with multisampling → bloom in 5 steps → own tone curve, grading, vignette, grain → bars and numbers in full resolution on top.
   Colours above 1 glow. Materials of the world must not convert colours themselves.
 - **Quality**: Low, Medium and High differ in resolution, samples, shadow size, bloom and plants, never in what can be seen of a fight.

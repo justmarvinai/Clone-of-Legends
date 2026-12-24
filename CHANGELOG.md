@@ -18,7 +18,7 @@ Ten champions, so that in every match ten different ones meet.
 ### Changed
 
 - Nobody appears twice in a match any more. Bots take the seats they are good at.
-- A match loads only the champions that take part.
+- A match loads only the champions that take part, and all models arrive packed: 16 MB instead of 21 MB until the first step.
 
 ### Fixed
 
