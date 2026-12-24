@@ -28,6 +28,7 @@ const GLYPHS: Record<string, GlyphName> = {
   'buff.wildfire': 'flame',
   'buff.wellspring': 'drop',
   'buff.moss': 'leaf',
+  'buff.hearthwind': 'gale',
   'buff.eclipse': 'eclipse',
   'debuff.burning': 'flame',
 };

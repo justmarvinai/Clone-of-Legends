@@ -11,6 +11,26 @@ const figures: Record<string, FigureLook> = {
     casts: { Q: 'castQ', E: 'castE', R: 'castR', B: 'recall' },
     stances: { 1: 'castW', 2: 'castE' },
   },
+  ysolde: {
+    attacks: ['attack1', 'attack2'],
+    casts: { Q: 'castQ', E: 'castE', R: 'castR', B: 'recall' },
+    stances: { 1: 'castW' },
+  },
+  kessrith: {
+    attacks: ['attack1', 'attack2'],
+    casts: { Q: 'castQ', E: 'castE', R: 'castR', B: 'recall' },
+    stances: { 1: 'snuffed', 2: 'worry' },
+    flame: [1],
+  },
+  vespera: {
+    attacks: ['attack1', 'attack2'],
+    casts: { Q: 'castQ', W: 'castW', E: 'castE', R: 'castR', B: 'recall' },
+  },
+  oona: {
+    attacks: ['attack1', 'attack2'],
+    casts: { Q: 'castQ', W: 'castW', E: 'castE', R: 'castR', B: 'recall' },
+    flame: [],
+  },
 };
 
 /** Minions and monsters. Those with a resting clip lie down while nobody bothers them. */

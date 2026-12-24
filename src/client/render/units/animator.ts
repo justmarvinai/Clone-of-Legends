@@ -7,10 +7,15 @@ import { BONE_STRIDE, blendPose, type Clip, type ClipSet, samplePose } from './p
 export interface FigureLook {
   attacks: readonly string[];
   casts?: Partial<Record<Slot, string>>;
-  /** Clips that replace standing and walking while `UnitView.stance` has this number. */
+  /**
+   * Clips that replace standing and walking while `UnitView.stance` has this number. A clip of the same name with
+   * `Run` at its end is used for walking.
+   */
   stances?: Readonly<Record<number, string>>;
   /** Replaces standing while there is nobody to fight. */
   rest?: string;
+  /** Carries a fire that dies with it. It is also out during these stances. */
+  flame?: readonly number[];
 }
 
 /** Bones that keep walking while the rest of the body attacks. */
@@ -135,7 +140,7 @@ export class Animator {
     const stance = this.look.stances?.[view.stance];
     if (!alive) base = 'death';
     else if (view.flags & (FLAG.stunned | FLAG.airborne) && this.clips.has('stun')) base = 'stun';
-    else if (stance) base = stance;
+    else if (stance) base = walking && this.clips.has(`${stance}Run`) ? `${stance}Run` : stance;
     else if (this.calm > CALM_TIME && this.look.rest && this.clips.has(this.look.rest)) base = this.look.rest;
     this.standAndWalk(base, view, speed, dt, time);
     const { action } = this;

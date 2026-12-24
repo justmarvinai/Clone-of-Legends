@@ -1,8 +1,10 @@
 import type { ZoneView } from '../../game/snapshots.ts';
 import { viewer } from '../viewer.ts';
 import { fillWithSmoke } from './champions/juno.ts';
+import { spreadDark } from './champions/kessrith.ts';
+import { fallingDot } from './champions/vespera.ts';
 import { type EffectKit, rand } from './kit.ts';
-import { EMBER, GOLD } from './looks.ts';
+import { EMBER, GOLD, INKLIGHT } from './looks.ts';
 import type { Rgba } from './particles.ts';
 import { flame, motes } from './shapes.ts';
 
@@ -31,6 +33,8 @@ const areas: Record<string, AreaLook> = {
     rim: [1.3, 1.1, 0.8, 0.85],
     open: (kit, { x, y, radius, remaining }) => fillWithSmoke(kit, x, y, radius, remaining),
   },
+  'kessrith.dark': { rim: [1.5, 0.9, 0.35, 0.7], frame: spreadDark },
+  'vespera.stop': { rim: INKLIGHT, frame: fallingDot },
   'item.umbrella': {
     rim: [1.9, 1.5, 0.8, 0.9],
     frame: (kit, { x, y, radius }, dt) => motes(kit, x, y, radius * 0.95, 26, dt, GOLD, 0.7),
@@ -91,7 +95,7 @@ export class Areas {
       const rim = zone.team === viewer.team ? (look?.rim ?? GOLD) : FOE;
       const alpha = rim[3] * Math.min(1, remaining * 1.8);
       kit.decals.ring(x, y, radius, [rim[0], rim[1], rim[2], alpha], 0.06, 0.1);
-      if (dt > 0 && remaining > 0.3) look?.frame?.(kit, zone, dt);
+      if (dt > 0 && (remaining > 0.3 || visual === 'vespera.stop')) look?.frame?.(kit, zone, dt);
     }
     for (const id of this.open) if (!this.shown.has(id)) this.open.delete(id);
   }

@@ -1,5 +1,6 @@
 import { boost } from '../../sim/abilities/blocks.ts';
 import type { AbilityDef } from '../../sim/core/defs.ts';
+import { hypot } from '../../sim/core/math.ts';
 import type { Unit } from '../../sim/core/unit.ts';
 import { giveShield, heal } from '../../sim/systems/damage.ts';
 import { cleanse } from '../../sim/systems/status.ts';
@@ -19,7 +20,7 @@ export const sharedBreath: AbilityDef = {
     for (const unit of world.units) {
       if (unit === caster || !unit.alive || unit.team !== caster.team || unit.def.kind !== 'champion')
         continue;
-      if (Math.hypot(unit.x - caster.x, unit.y - caster.y) > value('range')) continue;
+      if (hypot(unit.x - caster.x, unit.y - caster.y) > value('range')) continue;
       const share = unit.health / unit.stats.health;
       if (share >= least) continue;
       least = share;

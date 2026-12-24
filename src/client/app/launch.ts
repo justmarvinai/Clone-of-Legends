@@ -2,18 +2,22 @@ import { presetOf } from '../../content/champions/presets.ts';
 import { champions, content } from '../../content/index.ts';
 import { ROLES, type Role } from '../../sim/core/hero.ts';
 import type { Loadout } from '../../sim/core/items.ts';
-import type { Seat } from '../../worker/protocol.ts';
+import { type Level, levelOf, type Seat } from '../../worker/protocol.ts';
 
 /** What to start. The seed is only given for repeatable tests. */
 export interface Choice {
   map: string;
   champion: string;
   seat?: Seat;
+  /** How well the bots play. */
+  difficulty?: Level;
   seed?: number;
   /** Bots play up to this minute, then the player takes over. */
   minute?: number;
   /** Where the champion stands at the start, instead of the Hearth. */
   at?: readonly [x: number, y: number];
+  /** Shows what the bots think. */
+  minds?: boolean;
   benchmark?: boolean;
 }
 
@@ -43,7 +47,7 @@ export function loadoutFor(champion: string, role: Role, own: Readonly<Record<st
 
 /**
  * Starts without the lobby, for tests and quick looks:
- * `?match&champion=juno&role=low&side=dusk&talismans=blink,stoneskin&oaths=long_blade,coin_purse,last_word&seed=1&minute=12&at=-40,60`,
+ * `?match&champion=juno&role=low&side=dusk&talismans=blink,stoneskin&oaths=long_blade,coin_purse,last_word&difficulty=master&seed=1&minute=12&at=-40,60&minds`,
  * `?yard&champion=brannoch` or `?test`. Everything but the first word can be left out.
  */
 export function readLaunch(search: string): Choice | null {
@@ -69,5 +73,7 @@ export function readLaunch(search: string): Choice | null {
   const minute = query.has('minute') ? { minute: Number(query.get('minute')) } : {};
   const [x, y] = (query.get('at') ?? '').split(',').map(Number);
   const at = Number.isFinite(x) && Number.isFinite(y) ? { at: [x, y] as const } : {};
-  return { map: MATCH_MAP, champion, seat, ...seed, ...minute, ...at };
+  const difficulty = levelOf(query.get('difficulty'));
+  const minds = query.has('minds') ? { minds: true } : {};
+  return { map: MATCH_MAP, champion, seat, difficulty, ...seed, ...minute, ...at, ...minds };
 }

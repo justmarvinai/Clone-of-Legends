@@ -19,9 +19,11 @@ const ready = (page: Page) => expect(page.getByTestId('hud')).toBeVisible({ time
 
 test('the lobby starts a match and remembers the choice', async ({ page }) => {
   const problems = await open(page, '/');
-  await page.getByRole('button', { name: 'Brannoch' }).click();
+  await page.getByRole('button', { name: 'Vespera' }).click();
   await page.getByRole('button', { name: 'High Road' }).click();
   await page.getByRole('button', { name: 'Dusk' }).click();
+  await expect(page.getByRole('button', { name: 'Adept' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Veteran' }).click();
   await page.getByRole('button', { name: 'Start the match' }).click();
   await ready(page);
   await expect(page.getByTestId('topbar')).toBeVisible();
@@ -33,7 +35,7 @@ test('the lobby starts a match and remembers the choice', async ({ page }) => {
     .getByRole('button', { name: /^Leave/ })
     .click();
   await expect(page.getByRole('heading', { name: 'Sunderlight' })).toBeVisible();
-  for (const name of ['Brannoch', 'High Road', 'Dusk']) {
+  for (const name of ['Vespera', 'High Road', 'Dusk', 'Veteran']) {
     await expect(page.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
   }
   expect(problems).toEqual([]);

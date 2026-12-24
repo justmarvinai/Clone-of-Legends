@@ -1,7 +1,7 @@
 /** Buffs from the wild: camps, the Eclipse. */
 import { alliesInCircle, effectDamage } from '../../sim/abilities/blocks.ts';
 import { DT } from '../../sim/core/constants.ts';
-import { addEffect, type EffectDef } from '../../sim/core/effects.ts';
+import { addEffect, type EffectDef, removeEffect } from '../../sim/core/effects.ts';
 import { heal } from '../../sim/systems/damage.ts';
 import { applyStatus } from '../../sim/systems/status.ts';
 
@@ -86,4 +86,28 @@ const eclipse: EffectDef = {
   },
 };
 
-export const buffs: readonly EffectDef[] = [burning, wildfire, wellspring, moss, eclipse, eclipseMinion];
+/** A warm wind from the Hearth carries everybody back to the lanes. It ends with the first blow, given or taken. */
+const hearthwind: EffectDef = {
+  id: 'buff.hearthwind',
+  badge: 'good',
+  values: { speed: 0.5 },
+  mod: { percent: { moveSpeed: 0.5 } },
+  onTick(world, unit, { key, since }) {
+    if (unit.lastFoughtAt > since) removeEffect(world, unit, key);
+    else if ((world.tick + unit.id) % 8 === 0 && unit.order === 'move') {
+      const { x, y, facing } = unit;
+      const [dirX, dirY] = [Math.cos(facing), Math.sin(facing)];
+      world.emit({ type: 'burst', unit: unit.id, visual: 'buff.hearthwind', x, y, dirX, dirY, radius: 0.5 });
+    }
+  },
+};
+
+export const buffs: readonly EffectDef[] = [
+  hearthwind,
+  burning,
+  wildfire,
+  wellspring,
+  moss,
+  eclipse,
+  eclipseMinion,
+];

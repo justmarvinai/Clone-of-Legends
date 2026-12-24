@@ -1,147 +1,119 @@
-/** Life in a lane: stand behind the own wave, take last hits, poke, push. */
+/** Life in a lane: stand behind the own wave, take last hits, trade blows, push, stay close to the partner. */
+import { hypot } from '../sim/core/math.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import type { World } from '../sim/core/world.ts';
-import { attackInterval } from '../sim/systems/combat.ts';
 import type { Bot } from './bot.ts';
-import { closestTo, isEscorted, judge, towerOver } from './fight.ts';
-import { attackDamage } from './strength.ts';
+import { GROUP_FROM } from './captain.ts';
+import { attackDamage } from './estimate.ts';
+import { closestTo, type Fight, helpFriends } from './fight.ts';
+import { type Front, frontOf } from './front.ts';
+import type { LaneLine } from './lanes.ts';
+import { pickMinion, WORK_RANGE, type Work } from './minions.ts';
+import { canStandAt, nextBuilding, towerOver } from './siege.ts';
 
-/** Minions this far beside the lane still belong to it. */
-const LANE_WIDTH = 12;
-/** Distance to an enemy minion at which it is somebody's business. */
-const WORK_RANGE = 11;
-/** Minions hit in turns: only this share of the expected harm is certain. A blow too early is a blow lost. */
-const SURE = 0.5;
-
-export interface Front {
-  /** Furthest own minion and closest enemy minion along the lane. */
-  own: number;
-  enemy: number;
-  /** Own foremost tower and the next enemy one. */
-  home: number;
-  gate: number;
-  ownCount: number;
-  enemyCount: number;
+/** How far ahead it is wise to walk, while nobody knows where the enemies are. */
+function limitOf(world: World, bot: Bot, line: LaneLine): number {
+  const { team, skill } = bot;
+  const careful = team.requests.some(({ kind }) => kind === 'careful');
+  if (skill.macro === 0 || (bot.isCareless(world) && !careful)) return line.length;
+  const missing = team.senses.missing(world, careful ? 3 : 9).length;
+  const dead = team.senses.rivals.filter(({ alive }) => !alive).length;
+  const patience = careful ? 1 : [9, 4, 3, 3][skill.macro];
+  // Together with others there is nothing to fear.
+  const friends = team.senses.alliesNear(bot.unit.x, bot.unit.y, 14).length - 1;
+  return missing >= patience + friends + dead * 0.5 ? line.length * 0.5 : line.length;
 }
 
-export function frontOf(world: World, bot: Bot, lane: number): Front {
-  const line = bot.team.lanes[lane];
-  const front: Front = {
-    own: -1,
-    enemy: Number.POSITIVE_INFINITY,
-    home: 6,
-    gate: line.length,
-    ownCount: 0,
-    enemyCount: 0,
-  };
-  for (const { spawn, team, alive, def } of world.match!.structures) {
-    if (!alive || (spawn.lane !== lane && spawn.lane !== -1)) continue;
-    const { s } = line.project(spawn.x, spawn.y);
-    if (team === bot.unit.team) {
-      if (def.attack) front.home = Math.max(front.home, s);
-    } else front.gate = Math.min(front.gate, s);
-  }
-  const { senses } = bot.team;
-  for (const unit of senses.allies) {
-    if ((unit.def.kind !== 'minion' && unit.def.kind !== 'monster') || unit.memory.lane !== lane) continue;
-    front.own = Math.max(front.own, line.project(unit.x, unit.y).s);
-    front.ownCount++;
-  }
-  let second = Number.POSITIVE_INFINITY;
-  for (const unit of senses.enemies) {
-    if (unit.def.kind !== 'minion') continue;
-    const { s, gap } = line.project(unit.x, unit.y);
-    if (gap > LANE_WIDTH) continue;
-    if (s < front.enemy) {
-      second = front.enemy;
-      front.enemy = s;
-    } else second = Math.min(second, s);
-    front.enemyCount++;
-  }
-  // One that ran ahead does not make a front.
-  if (front.enemyCount > 2) front.enemy = second;
-  return front;
+/** Extra distance of somebody who is hurt, weaker than the other one or alone against a whole wave. */
+function respect(bot: Bot, front: Front, push: boolean, fight: Fight): number {
+  if (bot.skill.macro === 0) return bot.health < 0.35 ? 2 : 0;
+  let extra = 0;
+  if (fight.foes.length > 0 && fight.chances + bot.mood < 0.44) extra += 2.5;
+  if (bot.health < 0.45) extra += 2.5;
+  if (!push && front.enemyCount > front.ownCount + 2) extra += 2;
+  return extra;
 }
 
-/** Damage per second that own minions and towers are doing to each enemy minion. */
-function pressure(bot: Bot): Map<number, number> {
-  const out = new Map<number, number>();
-  for (const ally of bot.team.senses.allies) {
-    if (!ally.target || (ally.def.kind !== 'minion' && ally.def.kind !== 'structure')) continue;
-    const { attack, attackSpeed } = ally.stats;
-    // A tower shot takes a share of the health instead, see `towerShare`. That is roughly this much.
-    const harm = ally.def.kind === 'structure' ? attack * 1.2 : attack * attackSpeed;
-    out.set(ally.target, (out.get(ally.target) ?? 0) + harm);
-  }
-  return out;
-}
+/** Enemy minions that are hitting this bot. */
+const angry = (bot: Bot) =>
+  bot.team.senses.enemies.filter(({ def, target }) => def.kind === 'minion' && target === bot.unit.id);
 
-interface Work {
-  target: Unit;
-  /** Strike now, or stand ready because it will be time soon. */
-  now: boolean;
-}
-
-/** The minion that falls to one more attack, or the one that soon will. */
-function pickMinion(world: World, bot: Bot, foes: readonly Unit[], push: boolean): Work | null {
-  const { unit } = bot;
-  const { projectileSpeed: flight, windup } = unit.def.attack!;
-  // From the decision to the blow, with half a look of the bot in between.
-  const swing = windup * attackInterval(unit) + 0.07;
-  const incoming = pressure(bot);
-  const ready = Math.max(0, unit.attackReadyAt - world.time);
-  let best: Work | null = null;
-  let bestScore = Infinity;
-  const offer = (target: Unit, now: boolean, score: number) => {
-    if (score >= bestScore) return;
-    bestScore = score;
-    best = { target, now };
-  };
-  for (const foe of foes) {
-    if (foe.def.kind !== 'minion') continue;
-    const gap = Math.hypot(foe.x - unit.x, foe.y - unit.y);
-    if (gap > WORK_RANGE) continue;
-    const harm = attackDamage(unit, foe);
-    const walk =
-      Math.max(0, gap - unit.stats.range - unit.def.radius - foe.def.radius) / unit.stats.moveSpeed;
-    const delay = swing + Math.max(walk, ready) + (flight > 0 ? gap / flight : 0);
-    const loss = incoming.get(foe.id) ?? 0;
-    const left = foe.health - loss * delay * SURE;
-    // Nobody gets all of them. Which ones are missed is decided per minion, not per look.
-    const wanted = ((foe.id * 7919) % 100) / 100 <= bot.skill.lastHits;
-    const worth = foe.def.worth?.gold ?? 0;
-    if (wanted && left <= harm && left > -harm * 0.4) offer(foe, true, foe.health - worth * 4 - 1000);
-    else if (push) offer(foe, true, gap * 8 + foe.health * 0.05);
-    else if (wanted && loss > 0 && (left - harm) / loss < 2.5) offer(foe, false, 200 + left - worth);
-    else if (bot.profile.spacing < 3 && foe.health > harm * 2.6) offer(foe, true, 500 + gap * 8);
-  }
-  return best;
-}
-
-/** One step in a lane. `push` hits everything instead of waiting for last hits. */
-export function lane(world: World, bot: Bot, index: number, push: boolean): void {
-  const { unit, team, profile } = bot;
-  const line = team.lanes[index];
-  const front = frontOf(world, bot, index);
-  const place = line.project(unit.x, unit.y);
-  const support = bot.hero.role === 'support' && !push;
-  bot.doing = push ? 'push' : 'lane';
-
+/** Where to stand along the lane. */
+function standOf(world: World, bot: Bot, line: LaneLine, front: Front, push: boolean, fight: Fight): number {
+  const { unit, profile, team } = bot;
   // Never stand in front of the own wave, and wait at the tower while there is none.
-  const stay = profile.spacing > 3 ? unit.stats.range + 0.6 : 2.4;
+  const stay = (profile.spacing > 3 ? unit.stats.range + 0.6 : 2.4) + respect(bot, front, push, fight);
   let goal = front.home + 1.5;
   if (front.ownCount > 0 && front.own > front.home - 12) {
     goal = front.enemyCount > 0 ? Math.min(front.own, front.enemy - stay) : front.own - 3;
   }
   if (front.enemy < goal + stay) goal = Math.max(front.home - 3, front.enemy - stay);
+  goal = Math.min(goal, limitOf(world, bot, line));
+  if (push && team.party.has(bot)) goal = Math.min(goal, withOthers(bot, line, goal));
   const spot = line.point(goal);
   const tower = towerOver(world, bot, spot.x, spot.y);
-  if (tower && !isEscorted(world, bot, tower)) {
-    goal = line.project(tower.x, tower.y).s - 12;
+  if (tower && !canStandAt(world, bot, tower)) goal = line.project(tower.x, tower.y).s - 12;
+  return goal;
+}
+
+/** Nobody of a group walks ahead alone: the first ones wait for the others. */
+function withOthers(bot: Bot, line: LaneLine, goal: number): number {
+  const mates = [...bot.team.party].filter((mate) => mate !== bot && !mate.retreating && mate.unit.alive);
+  if (mates.length < 2 || goal < line.length * 0.45) return goal;
+  const at = mates.map(({ unit }) => line.project(unit.x, unit.y).s).sort((a, b) => b - a);
+  return Math.max(line.length * 0.42, at[1] + 7);
+}
+
+/** Damage one minion does to somebody who has hit its champion, before it calms down. */
+const MINION_ANGER = 32;
+
+const crowdAround = ({ unit, team }: Bot) =>
+  team.senses.enemies.filter(({ def, x, y }) => def.kind === 'minion' && hypot(x - unit.x, y - unit.y) < 7)
+    .length;
+
+/** Cheap hits against the other champion between two minions. Returns true when it did something. */
+function trade(world: World, bot: Bot, foe: Unit, fight: Fight): boolean {
+  const { unit, profile, skill, team } = bot;
+  const gap = bot.distanceTo(foe);
+  const edge = fight.chances + bot.mood;
+  // Good players strike while the other one is busy with a minion, and leave when it hits back.
+  const busy = foe.attackHitsAt > 0 || foe.cast !== null;
+  const { time } = world;
+  if (time > bot.tradeUntil && time < bot.tradeAt && edge < 0.62) return false;
+  // The first blow opens a short window, in which everything else may follow.
+  const open = () => {
+    if (time <= bot.tradeUntil) return true;
+    bot.tradeUntil = time + 0.9;
+    bot.tradeAt = bot.tradeUntil + skill.tradePause * bot.rng.range(0.7, 1.3);
+    return true;
+  };
+  // Minions answer for their champion. Against a full wave a trade is lost before it begins.
+  const price = crowdAround(bot) * MINION_ANGER;
+  const gain = attackDamage(unit, foe) * 2 + team.fighter(world, unit).burst * 0.5;
+  if (skill.macro > 0 && (price > gain || bot.health < 0.45) && edge < 0.66) return false;
+  const patient = skill.combos === 2 && !busy && edge < 0.6 && gap > 4 && bot.rng.next() < 0.75;
+  if (!patient && edge > 0.4 && !team.leavesTo(world, bot, foe)) {
+    if (profile.poke(bot.moment(world, foe, fight))) return open();
   }
+  if (edge < 0.47 || towerOver(world, bot, foe.x, foe.y, -1)) return false;
+  if (gap > unit.stats.range + 1.6 || unit.attackReadyAt > world.time) return false;
+  bot.attack(world, foe);
+  return open();
+}
+
+/** One step in a lane. `push` hits everything instead of waiting for last hits. */
+export function lane(world: World, bot: Bot, index: number, push: boolean, fight: Fight): void {
+  const { unit, team, profile } = bot;
+  const line = team.lanes[index];
+  const front = frontOf(world, team, index);
+  const place = line.project(unit.x, unit.y);
+  const support = bot.hero.role === 'support' && !push;
+  bot.doing = push ? 'push' : 'lane';
+  let goal = standOf(world, bot, line, front, push, fight);
+  if (support) goal = besidePartner(bot, line, goal);
 
   const danger = towerOver(world, bot, unit.x, unit.y);
-  if (danger && !isEscorted(world, bot, danger)) {
+  if (danger && !canStandAt(world, bot, danger)) {
     const back = line.point(Math.min(goal, place.s - 6));
     bot.walk(world, back.x, back.y);
     return;
@@ -152,64 +124,92 @@ export function lane(world: World, bot: Bot, index: number, push: boolean): void
     return;
   }
 
-  const fight = judge(world, bot, unit.x, unit.y);
-  const foe = closestTo(unit, fight.foes);
-  if (foe && !danger && fight.chances > 0.4) {
-    const moment = bot.moment(world, foe, fight.friends, fight.foes, fight.chances);
-    if (profile.poke(moment)) return;
+  // Out of the reach of those who are angry. They forget quickly. Whoever pushes alone has to bear some of it.
+  const bearable = push ? (bot.skill.macro >= 2 && world.time < GROUP_FROM ? 2 : 99) : 1;
+  if (bot.skill.macro > 0 && bot.health < 0.9 && angry(bot).length > bearable) {
+    const back = line.point(Math.max(0, place.s - 5));
+    bot.walk(world, back.x, back.y);
+    return;
   }
 
+  if (helpFriends(world, bot, fight)) return;
+  const foe = closestTo(unit, fight.foes);
   const near = team.senses.enemies.filter(
-    ({ x, y, guarded }) => !guarded && Math.hypot(x - unit.x, y - unit.y) <= WORK_RANGE + 2,
+    ({ x, y, guarded }) => !guarded && hypot(x - unit.x, y - unit.y) <= WORK_RANGE + 2,
   );
-  if (!support) {
-    const work = pickMinion(world, bot, near, push);
-    const minion = work?.target;
-    if (minion && (!towerOver(world, bot, minion.x, minion.y, -2) || danger || push)) {
-      if (!work.now) {
-        // Close enough to strike in time, not closer.
-        const gap = Math.hypot(minion.x - unit.x, minion.y - unit.y) || 1;
-        const reach = unit.stats.range + unit.def.radius + minion.def.radius - 0.4;
-        if (gap > reach) {
-          const step = gap - reach;
-          bot.walk(
-            world,
-            unit.x + ((minion.x - unit.x) / gap) * step,
-            unit.y + ((minion.y - unit.y) / gap) * step,
-            0.3,
-          );
-        } else if (unit.order === 'move') bot.order(world, { type: 'stop' });
-        return;
-      }
-      const crowd = near.filter(({ def }) => def.kind === 'minion').length;
-      const moment = bot.moment(world, minion, fight.friends, fight.foes, fight.chances);
-      if (push && crowd >= 3 && profile.clear(moment)) return;
-      bot.attack(world, minion);
-      return;
-    }
-  }
+  // A minion that is about to fall comes first, then the other champion.
+  // The wave may go forward up to the middle, further on it only helps the other side.
+  const fill = !danger && front.enemy < line.length * 0.6;
+  const work = support ? null : pickMinion(world, bot, near, push, fill);
+  if (foe && !danger && !(work?.now && !push) && trade(world, bot, foe, fight)) return;
+  if (work && workOn(world, bot, work, near, push, fight, danger !== null)) return;
+
   // Nothing to last-hit: a building in reach is worth more than waiting.
-  const building = near.find(
-    ({ def, x, y }) =>
-      def.kind === 'structure' && Math.hypot(x - unit.x, y - unit.y) < unit.stats.range + def.radius + 5,
-  );
-  if (building && (!building.def.attack || isEscorted(world, bot, building)) && fight.chances > 0.45) {
+  const building = nextBuilding(world, bot, index, place.s);
+  const cover = building && towerOver(world, bot, building.x, building.y);
+  if (building && fight.chances > 0.45 && (!cover || canStandAt(world, bot, cover))) {
     bot.doing = 'siege';
     bot.attack(world, building);
     return;
   }
-  // A free moment in reach of the other champion.
-  if (foe && fight.chances + bot.mood > 0.47 && !towerOver(world, bot, foe.x, foe.y, -1)) {
-    const gap = Math.hypot(foe.x - unit.x, foe.y - unit.y);
-    if (gap < unit.stats.range + 1.6 && unit.attackReadyAt <= world.time) {
-      bot.attack(world, foe);
-      return;
-    }
-  }
   const { x, y } = line.point(goal);
+  if (fight.foes.length === 0 && profile.prepare?.(bot.tools(world), x, y)) return;
   // Two in the same lane do not stand on the same spot.
   const side = support ? 2.4 : -1.2;
   const ahead = line.point(goal + 1);
-  const wide = Math.hypot(ahead.x - x, ahead.y - y) || 1;
-  bot.walk(world, x - ((ahead.y - y) / wide) * side, y + ((ahead.x - x) / wide) * side, 1.2);
+  const wide = hypot(ahead.x - x, ahead.y - y) || 1;
+  bot.linger(world, x - ((ahead.y - y) / wide) * side, y + ((ahead.x - x) / wide) * side);
+}
+
+/** Those who help stay close to whom they help. */
+function besidePartner(bot: Bot, line: LaneLine, goal: number): number {
+  const partner = bot.team.senses.champions.find(({ hero }) => hero?.role === 'low');
+  if (!partner) return goal;
+  const { s, gap } = line.project(partner.x, partner.y);
+  if (gap > 12) return goal;
+  const ahead = bot.profile.kind === 'tank' ? 2.5 : -1;
+  return Math.min(goal + 2, s + ahead);
+}
+
+/** Last hits and pushing. Returns false when the minion is better left alone. */
+function workOn(
+  world: World,
+  bot: Bot,
+  { target, now, harm }: Work,
+  near: readonly Unit[],
+  push: boolean,
+  fight: Fight,
+  under: boolean,
+): boolean {
+  const { unit, profile } = bot;
+  if (towerOver(world, bot, target.x, target.y, -2) && !under && !push) return false;
+  if (now) {
+    const crowd = near.filter(({ def }) => def.kind === 'minion').length;
+    // A blow that brings gold is not wasted on something louder.
+    const falls = target.health <= harm * 1.15;
+    if (push && crowd >= 3 && !falls && profile.clear(bot.moment(world, target, fight))) return true;
+    bot.attack(world, target);
+    return true;
+  }
+  // Close enough to strike in time, not closer. The hands watch for the moment.
+  bot.strike = { target: target.id, harm };
+  const gap = bot.distanceTo(target) || 1;
+  const reach = unit.stats.range + unit.def.radius + target.def.radius - 0.4;
+  if (gap > reach) {
+    const step = (gap - reach) / gap;
+    bot.walk(world, unit.x + (target.x - unit.x) * step, unit.y + (target.y - unit.y) * step, 0.3);
+  } else bot.rest(world);
+  return true;
+}
+
+/** Whether a lane is pushed on purpose or played for last hits. */
+export function wantsPush(world: World, bot: Bot, index: number): boolean {
+  if (world.time > GROUP_FROM - 120) return true;
+  if (bot.skill.macro < 2) return false;
+  // Nobody there to stop it: break the wave on the tower and take what falls down.
+  const line = bot.team.lanes[index];
+  const spot = line.point(line.length * 0.6);
+  return !bot.team.senses.rivals.some(
+    (rival) => rival.alive && bot.team.senses.presence(world, rival, spot.x, spot.y, 26) > 0.25,
+  );
 }

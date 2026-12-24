@@ -22,6 +22,7 @@ import { worldLight } from '../../../src/client/render/light/world.ts';
 import { unitMaterial } from '../../../src/client/render/units/material.ts';
 import { Brush } from './brush.ts';
 import { itemShots, oathShots } from './itemShots.ts';
+import { rosterShots } from './rosterShots.ts';
 import { type Shot, shots } from './shots.ts';
 import { talismanShots } from './talismanShots.ts';
 
@@ -179,7 +180,13 @@ async function photograph(shot: Shot, size: number, oversize: number): Promise<H
 /** Name and WebP data of every picture. The script waits for this. */
 const results: Record<string, string> = {};
 const wanted = new URLSearchParams(location.search).get('only')?.split(',');
-for (const [name, shot] of Object.entries({ ...shots, ...talismanShots, ...itemShots, ...oathShots })) {
+for (const [name, shot] of Object.entries({
+  ...shots,
+  ...rosterShots,
+  ...talismanShots,
+  ...itemShots,
+  ...oathShots,
+})) {
   if (wanted && !wanted.some((part) => name.includes(part))) continue;
   const picture = await photograph(shot, ...SIZES[name.split('_')[0]]);
   // Small pictures show every flaw of the compression.

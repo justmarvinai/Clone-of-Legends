@@ -2,6 +2,7 @@ import { Group, type Mesh, type Object3D, type Vector3 } from 'three';
 import type { UnitView } from '../../../worker/protocol.ts';
 import type { ModelAsset } from '../assets.ts';
 import { Spring } from '../motion.ts';
+import { castShadow } from '../shadows.ts';
 import { type UnitMaterial, unitMaterial } from './material.ts';
 import type { UnitModel } from './model.ts';
 
@@ -24,7 +25,7 @@ export class PropModel implements UnitModel {
       this.spots.set(node.name, node);
       if (!(node as Mesh).isMesh) return;
       (node as Mesh).material = this.lights;
-      node.castShadow = node.receiveShadow = true;
+      castShadow(node);
     });
     this.body.add(copy);
     this.root.add(this.body);

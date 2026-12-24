@@ -117,7 +117,7 @@ export function bell(pitch: number, seconds: number, partials: readonly number[]
     });
 }
 
-export function layer(...parts: readonly [Recipe, number, number][]): Recipe {
+export function layer(...parts: readonly (readonly [Recipe, number, number])[]): Recipe {
   return (rate) => {
     const rendered = parts.map(([recipe, gain, delay]) => ({
       data: recipe(rate),
@@ -205,3 +205,31 @@ export function rise(from: number, to: number, seconds: number, seed: number): R
 
 /** Partials of a church bell. */
 export const CHURCH = [1, 2.02, 2.41, 3.01, 4.2];
+
+/** A drop that falls into something wet. The larger, the deeper. */
+export function drip(size: number): Recipe {
+  return (rate) => {
+    let phase = 0;
+    const seconds = 0.12 + 0.1 * size;
+    return render(rate, seconds, 0.6, (t) => {
+      phase += ((420 / size) * (1 + 2.4 * Math.min(1, t / (0.05 * size + 0.02)) ** 2)) / rate;
+      return Math.sin(2 * Math.PI * phase) * decay(t, 0.032 + 0.022 * size) * attack(t, 0.002);
+    });
+  };
+}
+
+/** A pen that scratches over paper, `strokes` times. */
+export function scratch(seconds: number, strokes: number, seed: number): Recipe {
+  return (rate) => {
+    const noise = noiseSource(seed);
+    const high = lowPass();
+    const low = lowPass();
+    return render(rate, seconds, 0.45, (t) => {
+      const n = noise();
+      const stroke = Math.max(0, Math.sin((Math.PI * 2 * strokes * t) / seconds)) ** 0.6;
+      const grain = 0.6 + 0.4 * Math.sin(t * 460 + 3 * Math.sin(t * 90));
+      const end = Math.min(1, (seconds - t) / 0.03);
+      return (high(n, 5200, rate, 0.8) - low(n, 1500, rate, 0.5)) * stroke * grain * end;
+    });
+  };
+}

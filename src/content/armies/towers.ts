@@ -1,5 +1,6 @@
 import { emptyStats, type Stats, type UnitDef } from '../../sim/core/defs.ts';
 import type { EffectDef } from '../../sim/core/effects.ts';
+import { hypot } from '../../sim/core/math.ts';
 import { setMod, type Unit } from '../../sim/core/unit.ts';
 import type { World } from '../../sim/core/world.ts';
 import { inAttackRange } from '../../sim/systems/combat.ts';
@@ -23,7 +24,7 @@ function guard(world: World, unit: Unit): void {
   let bestScore = Infinity;
   for (const other of world.units) {
     if (!isTarget(world, unit, other)) continue;
-    const gap = Math.hypot(other.x - unit.x, other.y - unit.y);
+    const gap = hypot(other.x - unit.x, other.y - unit.y);
     // Minions first, champions only when nobody else is there.
     const score = gap + (other.def.kind === 'champion' ? 100 : 0);
     if (score < bestScore) {
@@ -57,6 +58,10 @@ function findOffender(world: World, unit: Unit): Unit | null {
   return null;
 }
 
+/** How much more damage walls take the longer the match lasts. */
+export const wearOf = (time: number): number =>
+  1 + Math.max(0, time / 60 - masonry.values.crumbleFrom) * masonry.values.crumblePerMinute;
+
 /** How buildings take and deal damage. */
 const masonry: EffectDef = {
   id: 'structure.masonry',
@@ -72,8 +77,8 @@ const masonry: EffectDef = {
     attackPerMinute: 9,
     attackMinutes: 24,
     /** From this minute on the walls crumble: more damage gets through with every minute, so no match lasts forever. */
-    crumbleFrom: 26,
-    crumblePerMinute: 0.1,
+    crumbleFrom: 18,
+    crumblePerMinute: 0.2,
   },
   onTick(world, unit, { def: { values }, state }) {
     const minute = Math.min(values.attackMinutes, Math.floor(world.time / 60));
@@ -99,7 +104,7 @@ const masonry: EffectDef = {
       info.amount = 0;
       return;
     }
-    info.amount *= 1 + Math.max(0, world.time / 60 - values.crumbleFrom) * values.crumblePerMinute;
+    info.amount *= wearOf(world.time);
     const { source } = info;
     if (!world.match || source.def.kind === 'minion' || source.def.kind === 'monster') return;
     const escorted = world.units.some(
@@ -107,7 +112,7 @@ const masonry: EffectDef = {
         other.team === source.team &&
         other.alive &&
         (other.def.kind === 'minion' || other.def.kind === 'monster') &&
-        Math.hypot(other.x - unit.x, other.y - unit.y) <= values.escortRange + unit.def.radius,
+        hypot(other.x - unit.x, other.y - unit.y) <= values.escortRange + unit.def.radius,
     );
     if (!escorted) info.amount *= values.unescorted;
   },
@@ -172,7 +177,7 @@ const PLANS: readonly Building[] = [
   {
     id: 'daywell',
     look: 'daywell',
-    stats: { health: 5000, healthRegen: 8, armor: 20, resist: 20 },
+    stats: { health: 8000, healthRegen: 12, armor: 20, resist: 20 },
     radius: 3.2,
     height: 8,
     attack: false,

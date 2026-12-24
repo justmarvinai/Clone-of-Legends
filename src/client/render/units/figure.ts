@@ -1,9 +1,10 @@
 import { type Bone, Group, type Object3D, type SkinnedMesh, type Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { Slot } from '../../../sim/core/constants.ts';
-import type { UnitView } from '../../../worker/protocol.ts';
+import { FLAG, type UnitView } from '../../../worker/protocol.ts';
 import type { ModelAsset } from '../assets.ts';
-import { Spring } from '../motion.ts';
+import { ease, Spring } from '../motion.ts';
+import { castShadow } from '../shadows.ts';
 import { Animator, type FigureLook } from './animator.ts';
 import { type UnitMaterial, unitMaterial } from './material.ts';
 import type { UnitModel } from './model.ts';
@@ -39,7 +40,7 @@ export class FigureModel implements UnitModel {
     });
     const skinned = mesh! as SkinnedMesh;
     skinned.material = this.lights;
-    skinned.castShadow = skinned.receiveShadow = true;
+    castShadow(skinned);
     // The clips move far beyond the resting pose, so the stored bounds do not fit.
     skinned.frustumCulled = false;
     this.bones = skinned.skeleton.bones;
@@ -79,6 +80,11 @@ export class FigureModel implements UnitModel {
   update(view: UnitView, speed: number, dt: number, time: number): void {
     this.animator.update(view, speed, dt, time);
     applyPose(this.animator.pose, this.bones);
+    const { flame } = this.look;
+    if (flame) {
+      const lit = (view.flags & FLAG.alive) !== 0 && !flame.includes(view.stance);
+      this.lights.power.value = ease(this.lights.power.value, lit ? 1 : 0, lit ? 9 : 16, dt);
+    }
     // Weight shifts when somebody starts, stops or gets hit.
     if (dt > 0) this.pitch.kick((speed - this.lastSpeed) * 0.32);
     this.lastSpeed = speed;

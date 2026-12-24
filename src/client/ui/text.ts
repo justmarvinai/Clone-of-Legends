@@ -12,7 +12,13 @@ export const text = {
   choose: 'Choose your champion',
   benchmark: 'Performance test',
   milestone:
-    'Milestone 3: Match. The whole map and all its rules, with two champions for all ten seats. The bots play simply, clever ones come next.',
+    'Milestone 4: Opponents. Six champions and bots that think, dodge, roam and plan. Until the roster is complete, a champion can appear on both sides.',
+  minds: {
+    title: 'What the bots think',
+    chances: 'odds',
+    fallen: 'fallen',
+    retreating: 'back',
+  },
   desktopOnly: 'Sunderlight needs a mouse and a keyboard. Please open it on a computer.',
   noWebgl:
     'Your browser could not start 3D graphics (WebGL 2). Please turn on hardware acceleration or try another browser.',

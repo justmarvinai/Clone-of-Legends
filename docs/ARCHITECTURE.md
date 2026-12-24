@@ -61,7 +61,7 @@ src/
     app/        startup, screen flow, saves
 tools/
   forge/      Python: models, animation, textures. Browser page: icons, portraits
-  headless/   match runner, endurance run. Tournaments and balance reports follow with M4
+  headless/   match runner, league and fights between bot levels, endurance runs
   look/       pictures of any place on the map at any minute of a real match
   film.ts     frame by frame pictures of the running game
 assets/       generated files that ship. Vite lists them at build time. Never edited by hand
@@ -117,8 +117,10 @@ re-paths nearby only. Path requests have a per-tick budget.
 ## Test links
 
 `?yard&champion=brannoch` opens the practice lane. `?match` opens a match without the lobby, with any of `champion`, `role`
-(`high`, `wild`, `mid`, `low`, `support`), `side` (`dawn`, `dusk`), `talismans`, `oaths`, `seed`, `minute` and `at`.
+(`high`, `wild`, `mid`, `low`, `support`), `side` (`dawn`, `dusk`), `talismans`, `oaths`,
+`difficulty` (`novice`, `adept`, `veteran`, `master`), `seed`, `minute` and `at`.
 With `minute=12` bots play all ten seats up to that minute, then the player takes over. `at=-40,60` puts the champion there.
+`minds` shows what the bots think, see `docs/BOT_AI.md`.
 
 ## Performance budgets
 
@@ -153,7 +155,7 @@ Champion assets load only for the ten in the match. Dynamic resolution keeps the
 | Champion | each ability does what its description says, in a scripted scene |
 | Determinism | same seed and commands give the same state hash |
 | Headless matches | full bot games end, no stuck units, no NaN, tick budget holds |
-| Balance | hundreds of bot games: win rates, game length, gold curves |
+| Balance | `pnpm league`: whole matches between two levels, with win rates, length, gold curves, champions and idle time. `pnpm brawl`: hundreds of team fights in a minute, to measure what a single skill is worth |
 | Browser | lobby, start, shop, scoreboard, practice lane, without console errors. Never against a server that is already running |
 | Visual | screenshots of fixed scenes, looked at by the agent and compared |
 | Performance | scripted teamfight. Real FPS needs a real GPU, so the player confirms it (dev overlay copies a report) |

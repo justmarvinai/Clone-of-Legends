@@ -15,6 +15,11 @@ export function distance(ax: number, ay: number, bx: number, by: number): number
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+/** Length of a vector. Several times faster than `Math.hypot`, and the same in every browser. */
+export function hypot(x: number, y: number): number {
+  return Math.sqrt(x * x + y * y);
+}
+
 /** Signed difference between two angles in (-PI, PI]. */
 export function angleDelta(from: number, to: number): number {
   let delta = (to - from) % TAU;

@@ -24,6 +24,8 @@ function loop(): void {
       send(snapshot, [snapshot.buffer]);
       const view = host.report();
       if (view) send({ type: 'match', view }, [view.sight.bits.buffer]);
+      const minds = host.minds();
+      if (minds) send({ type: 'minds', view: minds });
       nextTickAt += TICK_MS;
     }
   }

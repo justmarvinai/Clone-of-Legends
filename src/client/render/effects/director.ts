@@ -13,6 +13,10 @@ import { Bubbles } from './bubbles.ts';
 import { depart, dust, impact, sparkle } from './bursts.ts';
 import { brannochEffects } from './champions/brannoch.ts';
 import { junoEffects } from './champions/juno.ts';
+import { kessrithEffects } from './champions/kessrith.ts';
+import { lampEffects, oonaEffects } from './champions/oona.ts';
+import { vesperaEffects } from './champions/vespera.ts';
+import { ysoldeEffects } from './champions/ysolde.ts';
 import { Decals } from './decals.ts';
 import { gearEffects, gearFrame } from './gear.ts';
 import { type DamageEvent, EffectKit, type EffectScript, rand } from './kit.ts';
@@ -20,6 +24,7 @@ import { DAYLIGHT, GOLD, NIGHTLIGHT } from './looks.ts';
 import { showMoment } from './moments.ts';
 import { Particles } from './particles.ts';
 import { Pings } from './pings.ts';
+import { drawSigns } from './signs.ts';
 import { Stands } from './stands.ts';
 import { Streaks } from './streaks.ts';
 import { ShotTraces } from './traces.ts';
@@ -27,7 +32,15 @@ import { Trails } from './trails.ts';
 import { Warnings } from './warnings.ts';
 import { wildBursts } from './wild.ts';
 
-const scripts: Record<string, EffectScript> = { juno: junoEffects, brannoch: brannochEffects };
+const scripts: Record<string, EffectScript> = {
+  juno: junoEffects,
+  brannoch: brannochEffects,
+  ysolde: ysoldeEffects,
+  kessrith: kessrithEffects,
+  vespera: vesperaEffects,
+  oona: oonaEffects,
+  'oona.lamp': lampEffects,
+};
 const commonBursts = { ...gearEffects.bursts, ...wildBursts };
 const scriptOf = ({ def }: UnitActor): EffectScript | undefined => scripts[def.look ?? def.id];
 
@@ -240,8 +253,9 @@ export class EffectDirector {
     this.bubbles.begin(time);
     this.shots.update(state, kit, streaks, dt);
     this.stands.update(state, kit, dt);
-    this.markUnits(dt, time);
+    // Areas first: the dark of the hound must not cover the rings under champions.
     this.areas.update(kit, state.zones, state.zoneCount, dt);
+    this.markUnits(dt, time);
     this.shelter(state);
     this.pings.update(kit, width, height);
     kit.drawMarks(dt);
@@ -280,6 +294,7 @@ export class EffectDirector {
         this.warnings.draw(this.kit, actor);
         if (dt > 0) gearFrame(this.kit, actor, dt);
       }
+      if (dt > 0) drawSigns(this.kit, actor, dt);
       if (view.shield > 1) this.shell(actor);
       if (view.flags & FLAG.stunned) this.dizzy(actor, time);
       if (view.flags & FLAG.rooted)

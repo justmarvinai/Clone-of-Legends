@@ -119,8 +119,11 @@ export type Targeting =
   /** One unit. The closest fitting one to the cursor is taken when the cursor is not exactly on it. */
   | { shape: 'unit'; range: string; side: TargetSide };
 
-/** Whom a targeted ability accepts. `prey` are monsters and enemy minions. */
-export type TargetSide = 'enemy' | 'ally' | 'prey';
+/**
+ * Whom a targeted ability accepts. `rival` are enemy champions, `prey` are monsters and enemy minions,
+ * `friend` are allied champions and, when nobody else is meant, the caster.
+ */
+export type TargetSide = 'enemy' | 'rival' | 'ally' | 'friend' | 'prey';
 
 export interface AbilityDef {
   id: string;

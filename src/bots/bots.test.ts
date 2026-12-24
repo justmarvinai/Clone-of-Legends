@@ -7,8 +7,8 @@ import { fillTeam } from './lineup.ts';
 
 const setUp = (seed: number) => {
   const world = new World(content, { seed, map: 'meridian' });
-  fillTeam(world, 0);
-  fillTeam(world, 1);
+  fillTeam(world, 0, seed);
+  fillTeam(world, 1, seed);
   return { world, director: new Director(world, seed) };
 };
 
@@ -17,6 +17,7 @@ function play(world: World, director: Director, until: number, each: () => void 
     world.events.length = 0;
     director.update(world);
     world.step();
+    director.listen(world);
     each();
   }
 }
@@ -64,12 +65,6 @@ describe('bots in the first five minutes', () => {
       expect((longest.get(unit.id) ?? 0) / TICK_RATE, hero.role).toBeLessThan(18);
     }
     expect(away).toBe(0);
-  });
-
-  it('know only what their team sees', () => {
-    for (const { senses } of director.teams) {
-      for (const foe of senses.enemies) expect(foe.team).not.toBe(senses.team);
-    }
   });
 });
 

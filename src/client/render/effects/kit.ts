@@ -86,6 +86,30 @@ export class EffectKit {
     this.mark({ shape: 3, x, y, radius, life, color });
   }
 
+  /** Rectangle on the ground that starts at (x, y) and fades: the exact area of a thrust or a cut. */
+  strip(
+    x: number,
+    y: number,
+    dirX: number,
+    dirY: number,
+    length: number,
+    width: number,
+    life: number,
+    color: Rgba,
+  ): void {
+    this.run(life, (age) => {
+      const left = (1 - age) ** 2;
+      const half = length / 2;
+      const { decals } = this;
+      decals.box(x + dirX * half, y + dirY * half, dirX, dirY, length, width, [
+        color[0],
+        color[1],
+        color[2],
+        color[3] * left,
+      ]);
+    });
+  }
+
   /** Dark burnt or damp spot that fades slowly. */
   stain(x: number, y: number, radius: number, life = 3, color: Rgba = [0.05, 0.035, 0.03, 0.55]): void {
     this.mark({ shape: 8, x, y, radius, life, color });
@@ -130,6 +154,21 @@ export class EffectKit {
       else this.decals.add(shape, x, y, radius, radius, angle, color, slow, seed);
     }
   }
+}
+
+/** The champion closest to a place, for effects that hang on whoever was struck there. */
+export function championAt(kit: EffectKit, x: number, y: number, team: number, reach = 3): UnitActor | null {
+  let best: UnitActor | null = null;
+  let bestGap = reach;
+  for (const actor of kit.actors.actors.values()) {
+    if (actor.def.kind !== 'champion' && actor.def.kind !== 'training') continue;
+    if (!actor.seen || actor.view.team === team) continue;
+    const gap = Math.hypot(actor.view.x - x, actor.view.y - y);
+    if (gap >= bestGap) continue;
+    best = actor;
+    bestGap = gap;
+  }
+  return best;
 }
 
 export type CastEvent = Extract<SimEvent, { type: 'castRelease' }>;

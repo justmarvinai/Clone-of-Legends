@@ -106,6 +106,23 @@ export class ShotTraces {
       [color[0], color[1], color[2], fade],
     );
     if (!trace.seen) return;
+    if (look.drops) {
+      const size = Math.max(0.12, look.width * 0.3);
+      kit.emit({
+        x: trace.x + rand(-size, size),
+        y: height + rand(-size, size),
+        z: -trace.y + rand(-size, size),
+        vx: (dx / length) * 4,
+        vz: (-dy / length) * 4,
+        life: rand(0.2, 0.42),
+        from: size * rand(0.9, 1.7),
+        to: 0.04,
+        color: look.drops,
+        gravity: 9,
+        drag: 2,
+        shape: 5,
+      });
+    }
     if (look.arc) {
       const stone = { x: trace.x, y: height, z: -trace.y, life: 0.05, from: 0.62, to: 0.62 };
       kit.emit({ ...stone, color: [0.52, 0.48, 0.44, 1], shape: 5 });

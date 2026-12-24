@@ -1,7 +1,9 @@
 import type { Command } from '../core/commands.ts';
 import { DT, TICK_RATE } from '../core/constants.ts';
+import { addEffect } from '../core/effects.ts';
 import type { Hero } from '../core/hero.ts';
 import { TIER } from '../core/mapdef.ts';
+import { hypot } from '../core/math.ts';
 import { abilityIn, setMod, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { chooseSigil } from './colossus.ts';
@@ -61,14 +63,16 @@ export function updateHeroes(world: World): void {
     const home = match.hearths[unit.team];
     const away = match.hearths[unit.team === 0 ? 1 : 0];
     const { hearth } = rules;
-    const gap = Math.hypot(unit.x - home.x, unit.y - home.y);
+    const gap = hypot(unit.x - home.x, unit.y - home.y);
     if (gap <= hearth.radius) {
       unit.health = Math.min(unit.stats.health, unit.health + unit.stats.health * hearth.healShare * DT);
       unit.mana = Math.min(unit.stats.mana, unit.mana + unit.stats.mana * hearth.manaShare * DT);
+      const { effect, duration } = hearth.wind;
+      if (world.tick % 6 === 0 && world.time - unit.lastFoughtAt >= rules.daylight.calm)
+        addEffect(world, unit, world.effect(effect), { duration });
     }
     if (gap > hearth.shopRadius && hero.undo.length > 0) hero.undo.length = 0;
-    if (Math.hypot(unit.x - away.x, unit.y - away.y) <= hearth.radius)
-      scorch(world, unit, hearth.enemyDamage);
+    if (hypot(unit.x - away.x, unit.y - away.y) <= hearth.radius) scorch(world, unit, hearth.enemyDamage);
     const { calm, speed, regenShare } = rules.daylight;
     const basking = world.time - unit.lastFoughtAt >= calm && isOwnLight(world, unit);
     const was = unit.mods.has('daylight');

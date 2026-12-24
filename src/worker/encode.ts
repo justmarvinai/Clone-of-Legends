@@ -178,4 +178,5 @@ function writeUnit(world: World, unit: Unit, out: Float32Array, at: number): voi
   out[at + 22] = unit.walking ? unit.goalX : unit.x;
   out[at + 23] = unit.walking ? unit.goalY : unit.y;
   out[at + 24] = unit.stance;
+  out[at + 25] = unit.marks;
 }

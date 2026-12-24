@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { NewsKind, SimEvent } from '../../sim/core/events.ts';
-import type { MatchView } from '../../worker/protocol.ts';
+import type { MatchView, MindsView } from '../../worker/protocol.ts';
 
 /** Something that just happened, for the list at the edge of the screen and the lines in the middle. */
 export type News =
@@ -39,6 +39,8 @@ export interface MatchState {
   team: 0 | 1;
   /** Latest report, null outside of a full match. */
   view: MatchView | null;
+  /** What the bots think, only when the match was started with it. */
+  minds: MindsView | null;
   /** Newest last. */
   feed: FeedEntry[];
   pings: PingMark[];
@@ -50,6 +52,7 @@ const EMPTY: MatchState = {
   player: 0,
   team: 0,
   view: null,
+  minds: null,
   feed: [],
   pings: [],
   shopOpen: false,

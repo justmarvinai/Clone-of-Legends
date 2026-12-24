@@ -118,6 +118,17 @@ export const lobby = {
   fits: 'Feels at home here',
   side: 'Side',
   sides: ['Dawn', 'Dusk'],
+  difficulty: 'The others play as',
+  fair: 'The same for both sides. Nobody ever gets more gold or health.',
+  levels: {
+    novice: {
+      name: 'Novice',
+      line: 'Learning the game: slow to react, one ability at a time, stays in the lane.',
+    },
+    adept: { name: 'Adept', line: 'Knows the champion, punishes big mistakes and helps in fights.' },
+    veteran: { name: 'Veteran', line: 'Dodges, combines everything, roams and prepares for the giants.' },
+    master: { name: 'Master', line: 'Quick and exact, counts your cooldowns and uses every opening.' },
+  },
   talismans: 'Talismans',
   major: 'Great Oath',
   minor: 'Small Oaths',

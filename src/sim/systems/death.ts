@@ -43,10 +43,16 @@ function settle(world: World, unit: Unit, killer: Unit): void {
       monsterFell(world, match, unit, killer);
       return;
     case 'structure':
+      if (world.time > rules.structures.relightUntil) unit.respawnAt = Infinity;
       fall(world, match, unit, killer);
       return;
     case 'ward':
       if (!killer.hero || unit.def.detects) return;
+      if (unit.def.worth) {
+        // Something that belongs to a champion, not a Lantern.
+        giveGold(world, killer, unit.def.worth.gold, unit);
+        return;
+      }
       killer.hero.lanternsBroken++;
       giveGold(world, killer, rules.lantern.gold, unit);
       return;

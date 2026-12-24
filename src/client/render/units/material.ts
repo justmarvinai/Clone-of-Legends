@@ -3,7 +3,6 @@ import { useWorldLight } from '../light/world.ts';
 import type { UnitLights } from './model.ts';
 
 export interface UnitMaterial extends MeshLambertMaterial, UnitLights {
-  /** Strength of everything that glows by itself. 0 is a lamp that has gone out. */
   power: { value: number };
 }
 

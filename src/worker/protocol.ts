@@ -1,10 +1,13 @@
 /** Messages between the main thread and the simulation worker, and the layout of snapshots. */
+import type { Level } from '../bots/skill.ts';
 import type { Command, TrainingCommand } from '../sim/core/commands.ts';
 import type { Slot } from '../sim/core/constants.ts';
 import type { Stats } from '../sim/core/defs.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Role } from '../sim/core/hero.ts';
 import type { Loadout } from '../sim/core/items.ts';
+
+export { LEVELS, type Level, levelOf } from '../bots/skill.ts';
 
 /** Switches of the lane section that belong to the host, not to the rules. */
 export type HostCommand = TrainingCommand | { type: 'opponent'; on: boolean };
@@ -22,6 +25,10 @@ export interface StartOptions {
   /** Start level, only without a seat. */
   level: number;
   seat?: Seat;
+  /** How well the bots of both sides play. */
+  difficulty?: Level;
+  /** Tells what the bots think, for the debug view. It shows both sides, so it is not meant for players. */
+  minds?: boolean;
   /** Minutes of the match that bots play before the player takes over, for tests and quick looks. */
   minute?: number;
   /** Puts the champion of the player here instead of on the Hearth, for the same purpose. */
@@ -40,6 +47,7 @@ export type FromWorker =
   | { type: 'ready'; player: number; team: 0 | 1 }
   /** Everything about the match that changes slowly, a few times per second. */
   | { type: 'match'; view: MatchView }
+  | { type: 'minds'; view: MindsView }
   | {
       type: 'snapshot';
       tick: number;
@@ -57,7 +65,7 @@ export type FromWorker =
       cost: number;
     };
 
-export const UNIT_STRIDE = 25;
+export const UNIT_STRIDE = 26;
 export const PROJECTILE_STRIDE = 7;
 export const ZONE_STRIDE = 7;
 export const BARRIER_STRIDE = 9;
@@ -129,6 +137,8 @@ export interface UnitView {
   goalY: number;
   /** What a champion is doing besides walking and casting, see `Unit.stance`. */
   stance: number;
+  /** Signs that abilities have left on it, see `readMark`. */
+  marks: number;
 }
 
 /** Field order inside the typed array. */
@@ -158,6 +168,7 @@ export const UNIT_FIELDS: readonly (keyof UnitView)[] = [
   'goalX',
   'goalY',
   'stance',
+  'marks',
 ];
 
 export interface AbilityView {
@@ -311,4 +322,38 @@ export interface MatchView {
   surrenderFrom: number;
   /** What the team sees: one bit per cell, rows from south to north. */
   sight: { cols: number; rows: number; bits: Uint8Array<ArrayBuffer> };
+}
+
+export interface MindView {
+  id: number;
+  champion: string;
+  role: Role;
+  team: 0 | 1;
+  alive: boolean;
+  x: number;
+  y: number;
+  /** Where it is walking. */
+  toX: number;
+  toY: number;
+  doing: string;
+  retreating: boolean;
+  job: string;
+  /** The best jobs and how much it liked them, best first. */
+  scores: { name: string; score: number }[];
+  /** Estimated chance to win the fight around it, null without enemies. */
+  chances: number | null;
+}
+
+export interface PlanView {
+  objective: string;
+  options: { name: string; score: number }[];
+  /** Danger as this side sees it, 0 to 1, rows from south to north. */
+  cols: number;
+  rows: number;
+  danger: number[];
+}
+
+export interface MindsView {
+  bots: MindView[];
+  plans: [PlanView, PlanView];
 }

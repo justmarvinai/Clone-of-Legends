@@ -131,6 +131,20 @@ describe('Broken Meridian', () => {
     }
   });
 
+  it('lets nobody get stuck next to a tower', () => {
+    for (const side of [1, -1]) {
+      const world = new World(content, { seed: 1, map: 'meridian' });
+      const hero = world.join('juno', side === 1 ? 0 : 1, 'mid', { talismans: [], oaths: [] });
+      // Between the Gate tower and the wall. The tower is alive, so it used to count as somebody to walk around.
+      Object.assign(hero, { x: 84.06 * side, y: -7.59 * side });
+      const from = { x: hero.x, y: hero.y };
+      world.issue(hero.id, { type: 'move', x: -19 * side, y: -62.5 * side });
+      hero.health = 1e6;
+      for (let tick = 0; tick < 120; tick++) world.step();
+      expect(Math.hypot(hero.x - from.x, hero.y - from.y)).toBeGreaterThan(7);
+    }
+  });
+
   it('has brush on open land only', () => {
     const patches = new Set(grid.brush);
     expect(patches.size - 1).toBe(meridian.brush!.length);

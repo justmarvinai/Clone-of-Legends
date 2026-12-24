@@ -1,6 +1,6 @@
 {
   "name": "sunderlight",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",
@@ -18,6 +18,8 @@
     "check": "node tools/check.ts",
     "test:e2e": "playwright test",
     "match": "node tools/headless/match.ts",
+    "league": "node tools/headless/league.ts",
+    "brawl": "node tools/headless/brawl.ts",
     "soak": "node tools/headless/soak.ts",
     "chaos": "node tools/headless/chaos.ts",
     "forge": "node tools/forge/cli.ts",

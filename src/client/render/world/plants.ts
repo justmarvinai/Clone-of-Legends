@@ -11,7 +11,7 @@ import { flowerTuft, grassTuft, heatherTuft, reedTuft, wheatTuft } from './tufts
 import { windTime } from './wind.ts';
 
 /** Side of the squares that are drawn or skipped as a whole. */
-const CHUNK = 22;
+const CHUNK = 16;
 /** Plants per square unit of brush. The same on every quality level, because it matters for the game. */
 const BRUSH = 3.4;
 
@@ -70,14 +70,14 @@ function meadowKinds(flat: boolean): Kind[] {
     },
     {
       geometry: wheatTuft(),
-      density: 3.2,
-      size: [0.85, 1.2],
+      density: 2.5,
+      size: [0.95, 1.35],
       wish: (x, y, depth) => day(x, y) * field(x, y, depth),
     },
     {
       geometry: heatherTuft(),
-      density: 2.4,
-      size: [0.85, 1.5],
+      density: 1.9,
+      size: [0.95, 1.65],
       wish: (x, y, depth) => (1 - day(x, y)) * field(x, y, depth),
     },
     {

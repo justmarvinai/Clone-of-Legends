@@ -32,10 +32,21 @@ function crowdsOf({ waves, match }: MapDef): Set<string> {
   return new Set(ids.map((id) => assetOf(defOf(id))));
 }
 
+/** Things a champion puts on the field, such as the lamps of Oona. */
+const helpersOf = (champion: string) =>
+  content.units
+    .filter(({ id, kind }) => kind === 'ward' && id.startsWith(`${champion}.`))
+    .map(({ id }) => id);
+
 function filesOf(map: MapDef, champion: string): Set<string> {
   const single = map.match
     ? content.units.filter(({ kind }) => kind !== 'training').map(({ id }) => id)
-    : [champion, ...map.spawns.map(({ def }) => def), ...(map.rival ? [rivalOf(champion)] : [])];
+    : [
+        champion,
+        ...helpersOf(champion),
+        ...map.spawns.map(({ def }) => def),
+        ...(map.rival ? [rivalOf(champion)] : []),
+      ];
   return new Set([
     ...worldFiles(map),
     ...STAND_ASSETS,

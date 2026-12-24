@@ -1,6 +1,7 @@
 import {
   bell,
   CHURCH,
+  drip,
   fire,
   growl,
   horn,
@@ -8,10 +9,14 @@ import {
   type Recipe,
   rise,
   rumble,
+  scratch,
   shot,
   thud,
   whoosh,
 } from './synth.ts';
+
+const STEEL = [1, 1.31, 1.93, 2.71];
+const COIN = [1, 2.76];
 
 /** One entry per sound name. */
 export const recipes = {
@@ -160,6 +165,149 @@ export const recipes = {
   nightfall: layer([bell(131, 1.4, [1, 1.41, 2.24, 2.8]), 0.8, 0], [whoosh(0.6, 700, 317), 0.8, 0]),
   growl: growl(62, 0.9, 331),
   roar: layer([growl(48, 1.7, 337), 1, 0], [rumble(1.4, 260, 347), 0.5, 0.05]),
+  // Ysolde: steel, paper and coins.
+  rapier: layer(
+    [whoosh(0.11, 5200, 401), 0.6, 0],
+    [bell(2093, 0.22, STEEL), 0.4, 0.02],
+    [thud(0.6, 403), 0.35, 0.03],
+  ),
+  thrust: layer(
+    [whoosh(0.16, 4200, 407), 0.9, 0],
+    [bell(1661, 0.35, STEEL), 0.45, 0.03],
+    [thud(0.9, 409), 0.4, 0.04],
+  ),
+  collect: layer([bell(1245, 0.2, COIN), 0.6, 0], [bell(1661, 0.22, COIN), 0.5, 0.045]),
+  book: layer(
+    [thud(0.8, 419), 0.6, 0],
+    [whoosh(0.16, 3600, 421), 0.6, 0.05],
+    [whoosh(0.14, 4200, 431), 0.5, 0.15],
+    [whoosh(0.13, 4600, 433), 0.4, 0.24],
+    [bell(523, 0.7, [1, 1.5, 2]), 0.3, 0.02],
+  ),
+  tally: layer(
+    [scratch(0.2, 2, 439), 0.8, 0],
+    [bell(1397, 0.4, COIN), 0.4, 0.14],
+    [bell(1865, 0.4, COIN), 0.35, 0.2],
+  ),
+  seal: layer(
+    [thud(2.2, 443), 1, 0],
+    [bell(147, 1.4, CHURCH), 0.6, 0.01],
+    [bell(1245, 0.5, COIN), 0.25, 0.08],
+    [scratch(0.24, 1, 449), 0.4, 0],
+  ),
+  /** Ysolde bows, points her blade and counts what is missing. */
+  counting: layer(
+    [bell(1865, 0.6, STEEL), 0.5, 0.82],
+    [whoosh(0.2, 3800, 457), 0.6, 0.72],
+    ...[1.24, 1.48, 1.72, 1.96, 2.2].map((at, i) => [bell(1245 + i * 104, 0.24, COIN), 0.5, at] as const),
+  ),
+  // Kessrith: jaws, embers and a rattling handle.
+  jaws: layer(
+    [growl(96, 0.24, 461), 0.5, 0],
+    [thud(0.9, 463), 0.8, 0.05],
+    [bell(740, 0.12, [1, 1.7, 2.9]), 0.12, 0.05],
+  ),
+  leap: layer([growl(88, 0.42, 467), 0.8, 0], [whoosh(0.32, 1900, 479), 0.7, 0.04]),
+  snuff: layer(
+    [whoosh(0.5, 2300, 487), 0.7, 0],
+    [bell(262, 0.8, [1, 1.19, 2.4]), 0.35, 0.04],
+    [thud(0.8, 491), 0.4, 0],
+  ),
+  worry: layer(
+    [growl(80, 0.8, 499), 1, 0],
+    [thud(0.9, 503), 0.5, 0.06],
+    [thud(0.9, 509), 0.5, 0.31],
+    [thud(1, 521), 0.5, 0.56],
+    [bell(880, 0.16, [1, 1.62, 2.7]), 0.16, 0.2],
+    [bell(932, 0.16, [1, 1.62, 2.7]), 0.16, 0.45],
+  ),
+  ambush: layer(
+    [growl(70, 0.35, 523), 0.7, 0],
+    [thud(1.9, 541), 1, 0.02],
+    [bell(220, 0.6, [1, 1.41, 2.24]), 0.4, 0.02],
+  ),
+  lightsOut: layer(
+    [bell(110, 1.8, [1, 1.41, 2.24, 2.8]), 0.8, 0],
+    [whoosh(0.9, 800, 547), 0.9, 0],
+    [growl(52, 1.2, 557), 0.6, 0.1],
+  ),
+  /** Kessrith shakes itself until its handle rattles, then clacks its teeth. */
+  shake: layer(
+    ...[0.3, 0.42, 0.54, 0.66, 0.78, 0.9, 1.02].map(
+      (at, i) => [bell(i % 2 ? 1047 : 932, 0.2, [1, 1.62, 2.7]), 0.4, at] as const,
+    ),
+    [whoosh(0.9, 1500, 563), 0.7, 0.24],
+    [thud(0.7, 569), 1, 1.76],
+    [thud(0.7, 571), 1, 1.99],
+    [growl(90, 0.35, 577), 0.4, 1.95],
+  ),
+  // Vespera: ink and a pen.
+  inkFlick: layer([whoosh(0.12, 4400, 587), 0.6, 0], [drip(0.7), 0.6, 0.03]),
+  ink: layer([scratch(0.16, 1, 593), 0.5, 0], [whoosh(0.3, 3000, 599), 0.8, 0], [drip(1.1), 0.7, 0.04]),
+  inkRise: layer([drip(0.6), 0.6, 0], [drip(0.9), 0.6, 0.07], [whoosh(0.5, 1500, 601), 0.7, 0.05]),
+  blot: layer([thud(2, 607), 0.9, 0], [drip(2), 0.8, 0], [drip(0.8), 0.4, 0.09], [drip(0.6), 0.3, 0.15]),
+  period: layer([thud(1.1, 613), 0.7, 0], [bell(1568, 0.45, [1, 1.5, 2.24]), 0.5, 0], [drip(0.8), 0.5, 0.03]),
+  strike: layer(
+    [scratch(0.26, 1, 617), 1, 0],
+    [whoosh(0.3, 4200, 619), 0.7, 0],
+    [bell(1175, 0.5, STEEL), 0.2, 0.05],
+  ),
+  writing: layer([scratch(0.45, 4, 631), 1, 0], [bell(659, 0.6, [1, 1.5]), 0.25, 0]),
+  draft: layer(
+    [thud(1.8, 641), 0.7, 0],
+    [bell(330, 1.6, CHURCH), 0.6, 0],
+    [bell(494, 1.6, CHURCH), 0.45, 0.04],
+    [whoosh(0.6, 2800, 643), 0.7, 0],
+    [drip(1.6), 0.5, 0.03],
+  ),
+  /** Vespera strikes somebody out with one stroke. */
+  crossOut: layer(
+    [whoosh(0.3, 2800, 647), 0.4, 0.4],
+    [scratch(0.36, 1, 653), 1, 0.72],
+    [drip(0.8), 0.7, 1.1],
+    [drip(1), 0.6, 1.9],
+  ),
+  // Oona: small flames and glass.
+  spit: layer([fire(0.22, 659), 0.6, 0], [bell(1319, 0.2, [1, 2.4]), 0.25, 0]),
+  flicker: layer(
+    [rise(660, 1320, 0.2, 661), 0.5, 0],
+    [fire(0.35, 673), 0.7, 0.02],
+    [whoosh(0.25, 3000, 677), 0.5, 0],
+  ),
+  relay: layer([bell(1568, 0.4, [1, 2.4, 3.1]), 0.6, 0], [fire(0.25, 683), 0.5, 0]),
+  lampUp: layer(
+    [thud(1, 691), 0.7, 0],
+    [bell(880, 0.7, [1, 2.4]), 0.45, 0.04],
+    [bell(1319, 0.8, [1, 2.4]), 0.4, 0.12],
+  ),
+  cup: layer(
+    [bell(784, 0.7, [1, 2, 3]), 0.5, 0],
+    [bell(988, 0.7, [1, 2, 3]), 0.45, 0.06],
+    [fire(0.3, 701), 0.3, 0],
+  ),
+  cupBright: layer(
+    [bell(784, 0.9, [1, 2, 3]), 0.5, 0],
+    [bell(988, 0.9, [1, 2, 3]), 0.45, 0.06],
+    [bell(1319, 1, [1, 2, 3]), 0.45, 0.12],
+    [fire(0.4, 709), 0.35, 0],
+  ),
+  fuse: layer([fire(0.5, 719), 0.8, 0], [rise(392, 1175, 0.5, 727), 0.7, 0]),
+  festival: layer(
+    [shot(1.5, 733), 0.7, 0],
+    [shot(0.6, 739), 0.35, 0.16],
+    [shot(0.5, 743), 0.3, 0.27],
+    [shot(0.5, 751), 0.28, 0.41],
+    [bell(523, 1.6, CHURCH), 0.5, 0],
+    [bell(784, 1.6, CHURCH), 0.45, 0.06],
+    [bell(1047, 1.6, CHURCH), 0.4, 0.12],
+    [fire(0.9, 757), 0.4, 0.1],
+  ),
+  /** Oona wags her finger, then blows somebody's light out. */
+  blowOut: layer(
+    ...[0.42, 0.7, 0.98, 1.26].map((at, i) => [bell(i % 2 ? 1319 : 1175, 0.2, [1, 2.4]), 0.3, at] as const),
+    [whoosh(0.55, 2000, 761), 1, 1.68],
+    [bell(392, 0.7, [1, 1.19, 2.4]), 0.25, 2.12],
+  ),
   stoneThrow: layer([whoosh(0.3, 900, 349), 0.7, 0], [thud(1.1, 353), 0.5, 0]),
 } satisfies Record<string, Recipe>;
 

@@ -42,7 +42,7 @@ Broad old bridge warden with a studded door for a shield and a brass bell on a c
 ### 2. Ysolde Karr, the Unpaid
 Lean debt collector in a long grey coat, rapier and a ledger chained to her belt.
 - **Passive, Ledger**: damage a champion deals to her becomes debt. Her hits on them collect it as bonus damage. *Apex*: collecting heals her.
-- **Q, Itemize**: short thrust, up to three times, each in a new direction.
+- **Q, Itemize**: short thrust, up to three times. A thrust into a new direction deals 35% more.
 - **W, Escrow**: for 1.5 s, half of incoming damage is postponed and paid over 4 s. Taking down the debtor cancels the rest.
 - **E, Interest**: her next two attacks are faster. The second slows, more so on whoever owes most.
 - **R, Foreclosure**: marks one champion for 8 s. Their debt stops expiring, counts double, and she cannot be slowed while chasing them.
@@ -72,9 +72,10 @@ Wiry courier with canvas wings and a hooked climbing pole.
 Lean black hound the size of a pony, with a lamp burning inside its ribs.
 - **Passive, Guttering**: wounded enemies glow for it, even through fog at close range. It runs faster toward them. *Apex*: larger radius.
 - **Q, Lunge**: leaps on a target. Refunds half the cooldown if the target glows.
-- **W, Snuff**: puts its lamp out: stealth in the dark, and its next bite silences.
+- **W, Snuff**: puts its lamp out: stealth, twice as long when no enemy saw it, and its next bite silences.
 - **E, Worry**: grabs hold and shakes for 0.75 s, dragging the target a short way.
-- **R, Lights Out**: a wide area goes dark for 4 s. Enemies inside see only close around them.
+- **R, Lights Out**: a wide area goes dark for 4 s. Enemies inside see only close around them, all of them glow for Kessrith,
+  and its attacks there bite harder.
 - *Weak to*: healthy groups, control right after Lunge.
 
 ### 6. Dunmarrow, the Buried King
@@ -182,7 +183,7 @@ Tiny old woman with a very long lamp pole and a back full of candles.
 - **Passive, Warm Glow**: allies near her lamps regenerate. *Apex*: lamps grant vision over walls.
 - **Q, Flicker**: a spark that jumps from lamp to lamp. **W, Light the Way**: places a lamp, up to 4. Lamps in range link up, and allies on a line move faster.
 - **E, Cup the Flame**: shields an ally, stronger near a lamp.
-- **R, Festival Night**: every lamp flares, healing allies and blinding enemies looking toward it.
+- **R, Festival Night**: Oona and every lamp flare, healing allies, burning enemies, and blinding those who look into the light.
 - *Weak to*: enemies who break lamps, sudden engages far from her setup.
 
 ### 18. Bastian Crook, Shepherd of Stones

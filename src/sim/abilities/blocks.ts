@@ -1,6 +1,7 @@
 /** Building blocks shared by ability scripts. New mechanics become blocks here, not special cases elsewhere. */
 import type { StatMod } from '../core/defs.ts';
 import { addEffect, type EffectDef } from '../core/effects.ts';
+import { hypot, segmentDistance } from '../core/math.ts';
 import { canStrike, setMod, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { type DamageType, dealDamage } from '../systems/damage.ts';
@@ -32,7 +33,7 @@ export function abilityDamage(world: World, source: Unit, target: Unit, hit: Abi
 
 /** Extra damage from an item, Oath, buff or passive. It never sets off further extras. */
 export function effectDamage(world: World, source: Unit, target: Unit, hit: AbilityHit): number {
-  const gap = Math.hypot(target.x - source.x, target.y - source.y) || 1;
+  const gap = hypot(target.x - source.x, target.y - source.y) || 1;
   return dealDamage(world, {
     source,
     target,
@@ -55,7 +56,7 @@ export function alliesInCircle(world: World, source: Unit, x: number, y: number,
       unit.team === source.team &&
       unit.def.kind !== 'structure' &&
       unit.def.kind !== 'ward' &&
-      Math.hypot(unit.x - x, unit.y - y) <= radius + unit.def.radius,
+      hypot(unit.x - x, unit.y - y) <= radius + unit.def.radius,
   );
 }
 
@@ -78,7 +79,7 @@ export function closestInCone(
     if (unit === exclude || !canStrike(source, unit)) continue;
     const dx = unit.x - x;
     const dy = unit.y - y;
-    const gap = Math.hypot(dx, dy);
+    const gap = hypot(dx, dy);
     if (gap - unit.def.radius > range || gap >= bestGap) continue;
     if (gap > 1e-4 && (dx * dirX + dy * dirY) / gap < limit) continue;
     best = unit;
@@ -90,7 +91,7 @@ export function closestInCone(
 /** Living enemies that touch a circle. */
 export function enemiesInCircle(world: World, source: Unit, x: number, y: number, radius: number): Unit[] {
   return world.units.filter(
-    (unit) => canStrike(source, unit) && Math.hypot(unit.x - x, unit.y - y) <= radius + unit.def.radius,
+    (unit) => canStrike(source, unit) && hypot(unit.x - x, unit.y - y) <= radius + unit.def.radius,
   );
 }
 
@@ -106,12 +107,35 @@ export function enemiesInCone(
   return enemiesInCircle(world, source, source.x, source.y, range).filter((unit) => {
     const dx = unit.x - source.x;
     const dy = unit.y - source.y;
-    const gap = Math.hypot(dx, dy);
+    const gap = hypot(dx, dy);
     if (gap < unit.def.radius + source.def.radius) return true;
     // Whoever is touched by the edge of the cone is hit, so the body counts as an angle too.
     const width = Math.asin(Math.min(1, unit.def.radius / gap));
     return Math.acos(Math.max(-1, Math.min(1, (dx * dirX + dy * dirY) / gap))) <= spread / 2 + width;
   });
+}
+
+/** Living enemies that touch a straight strip, the closest one first. */
+export function enemiesOnLine(
+  world: World,
+  source: Unit,
+  x: number,
+  y: number,
+  dirX: number,
+  dirY: number,
+  length: number,
+  width: number,
+): Unit[] {
+  const along = (unit: Unit) => (unit.x - x) * dirX + (unit.y - y) * dirY;
+  const reach = width / 2;
+  return world.units
+    .filter(
+      (unit) =>
+        canStrike(source, unit) &&
+        segmentDistance(unit.x, unit.y, x, y, x + dirX * length, y + dirY * length) <=
+          reach + unit.def.radius,
+    )
+    .sort((a, b) => along(a) - along(b));
 }
 
 /** Tells the client about an effect that happens at once. */

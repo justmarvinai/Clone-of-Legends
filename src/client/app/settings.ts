@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Role } from '../../sim/core/hero.ts';
 import type { Loadout } from '../../sim/core/items.ts';
+import type { Level } from '../../worker/protocol.ts';
 import type { OwnKeys } from '../input/bindings.ts';
 import type { QualityLevel } from '../render/quality.ts';
 
@@ -25,6 +26,8 @@ export interface Settings {
   champion: string;
   role: Role;
   side: 0 | 1;
+  /** How well the bots play. */
+  difficulty: Level;
   /** Talismans and Oaths the player has chosen, by champion and role, for example `juno.low`. */
   loadouts: Record<string, Loadout>;
   set: (change: Partial<Omit<Settings, 'set'>>) => void;
@@ -46,6 +49,7 @@ export const useSettings = create<Settings>()(
       champion: 'juno',
       role: 'low',
       side: 0,
+      difficulty: 'adept',
       loadouts: {},
       set: (change) => set(change),
     }),

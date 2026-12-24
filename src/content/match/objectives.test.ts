@@ -101,6 +101,66 @@ describe('structures', () => {
   });
 });
 
+describe('the Hearth', () => {
+  it('sends everybody off with a wind that ends with the first blow or after a while', () => {
+    const { world, heroes } = startMatch([
+      ['juno', 0, 'mid'],
+      ['juno', 1, 'mid'],
+    ]);
+    const [juno, foe] = heroes;
+    const home = world.map.match!.hearths[0];
+    const calm = juno.stats.moveSpeed;
+    place(world, juno, home.x, home.y);
+    run(world, 0.2);
+    const { duration } = rules.hearth.wind;
+    expect(juno.stats.moveSpeed).toBeGreaterThan(calm * 1.45);
+    place(world, juno, home.x + 60, 0);
+    run(world, duration - 0.5);
+    expect(juno.stats.moveSpeed).toBeGreaterThan(calm * 1.4);
+    run(world, 1);
+    expect(juno.stats.moveSpeed).toBeLessThan(calm * 1.2);
+
+    place(world, juno, home.x, home.y);
+    run(world, 0.2);
+    place(world, juno, home.x + 60, 0);
+    strike(world, foe, juno, 10);
+    run(world, 0.1);
+    expect(juno.stats.moveSpeed).toBeLessThan(calm * 1.2);
+  });
+});
+
+describe('an old match', () => {
+  it('leaves Beacons dark and the core open', () => {
+    const { world, heroes } = startMatch([['juno', 0, 'mid']]);
+    const [juno] = heroes;
+    skipTo(world, rules.structures.relightUntil + 1);
+    for (const tier of [TIER.outer, TIER.inner, TIER.gate, TIER.beacon])
+      raze(world, juno, tower(world, 1, tier));
+    expect(tower(world, 1, TIER.beacon).respawnAt).toBe(Infinity);
+    run(world, 1);
+    expect(tower(world, 1, TIER.core).guarded).toBe(false);
+  });
+
+  it('makes walls crumble, a little more every minute', () => {
+    const { world, heroes } = startMatch([['juno', 0, 'mid']]);
+    const [juno] = heroes;
+    const outer = tower(world, 1, TIER.outer);
+    world.spawn({ def: 'shieldhand.dawn', team: 0, x: outer.x - 4, y: outer.y });
+    const lost = () => {
+      outer.health = outer.stats.health;
+      strike(world, juno, outer, 300);
+      return outer.stats.health - outer.health;
+    };
+    world.time = 10 * 60;
+    expect(lost()).toBeCloseTo(300);
+    world.time = 23 * 60;
+    const later = lost();
+    expect(later).toBeGreaterThan(450);
+    world.time = 30 * 60;
+    expect(lost()).toBeGreaterThan(later);
+  });
+});
+
 describe('towers', () => {
   it('shoot minions first, but answer when a champion of their side is hurt', () => {
     const { world, heroes } = startMatch([

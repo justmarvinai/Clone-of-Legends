@@ -35,9 +35,12 @@ def extract(arrays, index, layer, extent=2.2):
     vertices, faces, _, _ = marching_cubes(volume, 0.0, spacing=(step, step_y if layer.window else step, step))
     vertices = vertices.astype(np.float32) + np.array([a[0] for a in axes], dtype=np.float32)
     faces = faces[:, ::-1]
-    if len(faces) > layer.tris:
+    # Careful first. Thin sheets with many sharp edges need more force to get down to their budget.
+    for force in (4, 6, 8, 10):
+        if len(faces) <= layer.tris * 1.04:
+            break
         share = 1 - layer.tris / len(faces)
-        vertices, faces = fast_simplification.simplify(vertices, faces.astype(np.int32), share, agg=4)
+        vertices, faces = fast_simplification.simplify(vertices, faces.astype(np.int32), share, agg=force)
     vertices = np.asarray(vertices, np.float32)
     normals = gradient(arrays, index, vertices)
     for _ in range(3):

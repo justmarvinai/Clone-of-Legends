@@ -4,6 +4,7 @@ import { useHud } from '../game/hud.ts';
 import { useMatch } from '../game/match.ts';
 import type { Session } from '../game/session.ts';
 import { Hud } from '../ui/hud/Hud.tsx';
+import { MindsPanel } from '../ui/MindsPanel.tsx';
 import { MatchView } from '../ui/match/MatchView.tsx';
 import { PauseMenu } from '../ui/menu/PauseMenu.tsx';
 import { landOf } from '../ui/minimap/land.ts';
@@ -62,6 +63,7 @@ function Overlay({
   const inMatch = useMatch((state) => state.view !== null);
   const paused = useHud((state) => state.paused);
   const overlay = useSettings((state) => state.overlay);
+  const hasMinds = useMatch((state) => state.minds !== null);
   return (
     // Buttons never take the keyboard away from the champion.
     // biome-ignore lint/a11y/noStaticElementInteractions: the element only holds the real buttons
@@ -70,6 +72,7 @@ function Overlay({
       {inMatch && <MatchView session={session} onLeave={onLeave} onAgain={onAgain} />}
       <div className={css.corner}>
         {!inMatch && <TrainingPanel session={session} startLevel={START_LEVEL} />}
+        {hasMinds && <MindsPanel />}
         {overlay && <PerfPanel session={session} side={inMatch ? 'left' : 'right'} />}
       </div>
       {paused && <PauseMenu session={session} onLeave={onLeave} />}

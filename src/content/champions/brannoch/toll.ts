@@ -1,5 +1,6 @@
 import { abilityDamage, burst, enemiesInCircle } from '../../../sim/abilities/blocks.ts';
 import type { EffectDef } from '../../../sim/core/effects.ts';
+import { hypot } from '../../../sim/core/math.ts';
 import { setMod, type Unit } from '../../../sim/core/unit.ts';
 import type { World } from '../../../sim/core/world.ts';
 import { MAX_LEVEL } from '../../../sim/systems/levels.ts';
@@ -31,7 +32,7 @@ export const toll: EffectDef = {
     if (unit.stance !== STANCE.brace) return;
     const dx = info.source.x - unit.x;
     const dy = info.source.y - unit.y;
-    const gap = Math.hypot(dx, dy) || 1;
+    const gap = hypot(dx, dy) || 1;
     // The door covers everything in front of his shoulders.
     if ((dx * Math.cos(unit.facing) + dy * Math.sin(unit.facing)) / gap < 0.2) return;
     const kept = info.amount * unit.memory.braceShare;
@@ -58,7 +59,7 @@ export function countToll(world: World, unit: Unit): void {
   burst(world, unit, 'brannoch.toll', values.radius);
   const amount = values.damage + values.perLevel * (unit.level - 1) + values.healthShare * unit.stats.health;
   for (const target of enemiesInCircle(world, unit, unit.x, unit.y, values.radius)) {
-    const gap = Math.hypot(target.x - unit.x, target.y - unit.y) || 1;
+    const gap = hypot(target.x - unit.x, target.y - unit.y) || 1;
     abilityDamage(world, unit, target, {
       amount,
       type: 'magic',

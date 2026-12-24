@@ -2,6 +2,7 @@ import { Group, Mesh, type Scene } from 'three';
 import type { BarrierView, SnapshotBuffer } from '../../game/snapshots.ts';
 import type { Assets } from '../assets.ts';
 import { ease } from '../motion.ts';
+import { castShadow } from '../shadows.ts';
 import { type UnitMaterial, unitMaterial } from '../units/material.ts';
 import { viewer } from '../viewer.ts';
 import { dust } from './bursts.ts';
@@ -76,7 +77,7 @@ export class Stands {
     copy.traverse((node) => {
       if (!(node instanceof Mesh)) return;
       node.material = material;
-      node.castShadow = node.receiveShadow = true;
+      castShadow(node);
     });
     const root = new Group();
     root.add(copy);

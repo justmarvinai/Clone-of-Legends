@@ -13,6 +13,13 @@ const WAYPOINT_REACHED = 2.5;
 /** Minions help a champion of their side who was hit by a champion this short a time ago. */
 const OUTRAGE = 1.2;
 const HELP_FOR = 2.5;
+/**
+ * A wave spreads out: every friend who is already busy with a minion makes it look this much further away.
+ * If all of them struck the same one, it would go from healthy to dead at once, and no champion could take the last hit.
+ */
+const TAKEN = 2.2;
+/** Seconds over which the first blows of a wave are spread, for the same reason. */
+const UNEVEN = 0.8;
 
 function isTarget(world: World, unit: Unit, other: Unit): boolean {
   const { kind } = other.def;
@@ -27,6 +34,16 @@ function isTarget(world: World, unit: Unit, other: Unit): boolean {
   );
 }
 
+function friendsOn(world: World, unit: Unit, target: Unit): number {
+  let count = 0;
+  for (const friend of world.units) {
+    // What it has chosen counts, because the order only takes effect with the next step.
+    if (friend.team === unit.team && friend !== unit && friend.alive && friend.memory.prey === target.id)
+      count++;
+  }
+  return count;
+}
+
 function closestEnemy(world: World, unit: Unit, range: number, onlyBuildings: boolean): Unit | null {
   let best: Unit | null = null;
   let bestScore = Infinity;
@@ -34,8 +51,10 @@ function closestEnemy(world: World, unit: Unit, range: number, onlyBuildings: bo
     if (other.team === unit.team || (onlyBuildings && other.def.kind !== 'structure')) continue;
     const gap = distance(unit.x, unit.y, other.x, other.y) - other.def.radius;
     // Champions are the last choice, so that a lane does not turn into a chase.
-    const score = gap + (other.def.kind === 'champion' ? 3 : 0);
+    let score = gap + (other.def.kind === 'champion' ? 3 : 0);
     if (gap >= range || score >= bestScore || !isTarget(world, unit, other)) continue;
+    if (other.def.kind === 'minion') score += friendsOn(world, unit, other) * TAKEN;
+    if (score >= bestScore) continue;
     best = other;
     bestScore = score;
   }
@@ -55,7 +74,13 @@ function offender(world: World, unit: Unit): Unit | null {
 }
 
 function attack(world: World, unit: Unit, target: Unit): void {
+  unit.memory.prey = target.id;
   if (unit.target !== target.id || unit.order !== 'attack') {
+    // Everybody has a rhythm of their own, so blows do not fall in the same moment.
+    if (unit.order !== 'attack') {
+      const start = world.time + ((unit.id * 0.618) % 1) * UNEVEN;
+      unit.attackReadyAt = Math.max(unit.attackReadyAt, start);
+    }
     world.issue(unit.id, { type: 'attack', target: target.id });
   }
 }
@@ -70,6 +95,7 @@ function walkOn(world: World, unit: Unit): boolean {
   const changed = step !== unit.memory.waypoint;
   unit.memory.waypoint = step;
   if (changed || unit.order !== 'move') {
+    unit.memory.prey = 0;
     world.issue(unit.id, { type: 'move', x: lane[at()], y: lane[at() + 1] });
   }
   return step === count - 1 && distance(unit.x, unit.y, lane[at()], lane[at() + 1]) < 12;

@@ -2,6 +2,7 @@ import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, Obj
 import type { Scenery } from '../../../sim/core/mapdef.ts';
 import type { Assets } from '../assets.ts';
 import type { CameraRig } from '../camera.ts';
+import { castShadow } from '../shadows.ts';
 import { unitMaterial } from '../units/material.ts';
 
 /** The camera has to move this far before the pieces are chosen again. */
@@ -33,7 +34,7 @@ export class Scatter {
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(items.length * 3), 3);
       mesh.instanceColor.setUsage(DynamicDrawUsage);
-      mesh.castShadow = mesh.receiveShadow = true;
+      castShadow(mesh);
       mesh.frustumCulled = false;
       mesh.name = piece;
       return {

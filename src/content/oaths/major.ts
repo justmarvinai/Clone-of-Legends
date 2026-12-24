@@ -1,7 +1,9 @@
 /** Major Oaths: one per match, each for a way to play. */
+
 import { boost, burst, effectDamage, enemiesInCircle } from '../../sim/abilities/blocks.ts';
 import { addEffect, type EffectDef, removeEffect } from '../../sim/core/effects.ts';
 import type { OathDef } from '../../sim/core/items.ts';
+import { hypot } from '../../sim/core/math.ts';
 import { reveal } from '../../sim/systems/vision.ts';
 
 /** Damage of an Oath: fixed, per level, and from whichever of the two damage stats is higher. */
@@ -154,7 +156,7 @@ export const majorOaths: readonly OathDef[] = [
       values: { far: 5.5, duration: 4, pause: 6 },
       afterDamageDealt(world, unit, { cause, target }, _dealt, { state, def: { values } }) {
         if (cause === 'effect' || target.def.kind !== 'champion' || !target.alive || unit.team === 2) return;
-        if (Math.hypot(target.x - unit.x, target.y - unit.y) < values.far) return;
+        if (hypot(target.x - unit.x, target.y - unit.y) < values.far) return;
         if (world.time - (state.at ?? -1e9) < values.pause) return;
         state.at = world.time;
         reveal(world, target, unit.team, 1);

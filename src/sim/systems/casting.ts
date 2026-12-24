@@ -2,6 +2,7 @@ import { makeContext } from '../abilities/context.ts';
 import type { RejectReason } from '../core/commands.ts';
 import { COOLDOWN_BUFFER, type Slot } from '../core/constants.ts';
 import { atRank, type TargetSide } from '../core/defs.ts';
+import { hypot } from '../core/math.ts';
 import { type AbilityState, abilityIn, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { spendItem } from './items.ts';
@@ -49,8 +50,10 @@ export function requestCast(world: World, unit: Unit, slot: Slot, x: number, y: 
 
 function fits(unit: Unit, other: Unit, side: TargetSide): boolean {
   const { kind } = other.def;
+  if (side === 'friend') return other.team === unit.team && kind === 'champion';
   if (side === 'ally') return other.team === unit.team && other !== unit && kind === 'champion';
   if (other.team === unit.team || other.guarded) return false;
+  if (side === 'rival') return kind === 'champion';
   if (side === 'prey') return kind === 'monster' || kind === 'minion';
   return kind !== 'structure' && kind !== 'ward';
 }
@@ -70,12 +73,12 @@ export function aimedUnit(
   let bestGap = AIM_HELP;
   for (const other of world.units) {
     if (!other.alive || !fits(unit, other, side)) continue;
-    const gap = Math.hypot(other.x - x, other.y - y) - other.def.radius;
+    const gap = hypot(other.x - x, other.y - y) - other.def.radius;
     if (gap >= bestGap || !canSee(world, unit.team, other)) continue;
     best = other;
     bestGap = gap;
   }
-  return best;
+  return best ?? (side === 'friend' ? unit : null);
 }
 
 function beginCast(
@@ -91,7 +94,7 @@ function beginCast(
   if (targeting.shape === 'unit') {
     target = aimedUnit(world, unit, targeting.side, x, y, wanted);
     const range = atRank(ability.def.values[targeting.range], ability.rank);
-    const gap = target ? Math.hypot(target.x - unit.x, target.y - unit.y) - target.def.radius : Infinity;
+    const gap = target ? hypot(target.x - unit.x, target.y - unit.y) - target.def.radius : Infinity;
     if (!target || gap > range + unit.def.radius) {
       const reason = target ? 'range' : 'target';
       world.emit({ type: 'castRejected', unit: unit.id, slot: ability.slot, reason });
@@ -105,7 +108,7 @@ function beginCast(
   unit.queuedCast = null;
   const dx = x - unit.x;
   const dy = y - unit.y;
-  const length = Math.hypot(dx, dy);
+  const length = hypot(dx, dy);
   const dirX = length > 1e-4 ? dx / length : Math.cos(unit.facing);
   const dirY = length > 1e-4 ? dy / length : Math.sin(unit.facing);
   const { windup } = ability.def;
@@ -137,7 +140,7 @@ function releaseCast(world: World, unit: Unit): void {
     const range = atRank(ability.def.values[targeting.range], ability.rank);
     const dx = cast.x - unit.x;
     const dy = cast.y - unit.y;
-    const length = Math.hypot(dx, dy);
+    const length = hypot(dx, dy);
     if (length > range) {
       cast.x = unit.x + (dx / length) * range;
       cast.y = unit.y + (dy / length) * range;

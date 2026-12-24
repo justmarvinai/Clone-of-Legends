@@ -1,6 +1,8 @@
 /** Straw figures for the training ground. Each one trains a different skill. */
+
 import { abilityDamage } from '../../sim/abilities/blocks.ts';
 import { type AbilityDef, emptyStats, type Stats, type UnitDef } from '../../sim/core/defs.ts';
+import { hypot } from '../../sim/core/math.ts';
 import type { Unit } from '../../sim/core/unit.ts';
 import type { World } from '../../sim/core/world.ts';
 import { push } from '../../sim/systems/motion.ts';
@@ -17,7 +19,7 @@ function closestChampion(world: World, unit: Unit, range: number): Unit | null {
   let bestGap = range;
   for (const other of world.units) {
     if (!other.alive || other.team === unit.team || other.def.kind !== 'champion') continue;
-    const gap = Math.hypot(other.x - unit.x, other.y - unit.y);
+    const gap = hypot(other.x - unit.x, other.y - unit.y);
     if (gap < bestGap && canSee(world, unit.team, other)) {
       best = other;
       bestGap = gap;
@@ -70,7 +72,7 @@ const runner: UnitDef = {
   think(world, unit) {
     const { patrol } = unit.spawn;
     if (!patrol || unit.order === 'move') return;
-    const away = Math.hypot(unit.x - patrol[0], unit.y - patrol[1]) > 1;
+    const away = hypot(unit.x - patrol[0], unit.y - patrol[1]) > 1;
     const [x, y] = away ? patrol : [unit.spawn.x, unit.spawn.y];
     world.issue(unit.id, { type: 'move', x, y });
   },
@@ -102,7 +104,7 @@ const brute: UnitDef = {
     values: BRUTE,
     onAttackHit(world, unit, target) {
       if (unit.attackCount % BRUTE.shoveEvery !== 0) return;
-      const gap = Math.hypot(target.x - unit.x, target.y - unit.y) || 1;
+      const gap = hypot(target.x - unit.x, target.y - unit.y) || 1;
       push(
         world,
         target,
@@ -115,7 +117,7 @@ const brute: UnitDef = {
     },
   },
   think(world, unit) {
-    const fromHome = Math.hypot(unit.x - unit.spawn.x, unit.y - unit.spawn.y);
+    const fromHome = hypot(unit.x - unit.spawn.x, unit.y - unit.spawn.y);
     if (unit.memory.returning) {
       unit.health = Math.min(unit.stats.health, unit.health + unit.stats.health * 0.04);
       if (fromHome < 1.5) unit.memory.returning = 0;

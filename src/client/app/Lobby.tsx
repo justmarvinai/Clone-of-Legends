@@ -3,6 +3,7 @@ import { presetOf } from '../../content/champions/presets.ts';
 import { champions } from '../../content/index.ts';
 import { ROLES } from '../../sim/core/hero.ts';
 import type { Loadout } from '../../sim/core/items.ts';
+import { LEVELS } from '../../worker/protocol.ts';
 import { type Description, describeAbility } from '../ui/describe.ts';
 import { fillText } from '../ui/fillText.ts';
 import { Glyph } from '../ui/glyphs.tsx';
@@ -64,7 +65,7 @@ function Sky() {
 }
 
 function Setup({ onStart }: { onStart: (choice: Choice) => void }) {
-  const { champion, role, side, loadouts, set } = useSettings();
+  const { champion, role, side, difficulty, loadouts, set } = useSettings();
   const preset = presetOf(champion);
   const loadout = loadoutFor(champion, role, loadouts);
   const change = (next: Loadout | null) => {
@@ -124,19 +125,42 @@ function Setup({ onStart }: { onStart: (choice: Choice) => void }) {
             ))}
           </div>
         </Card>
-        <LoadoutPicker
-          key={`${champion}.${role}`}
-          role={role}
-          loadout={loadout}
-          own={`${champion}.${role}` in loadouts}
-          onChange={change}
-        />
+        <div className={css.right}>
+          <LoadoutPicker
+            key={`${champion}.${role}`}
+            role={role}
+            loadout={loadout}
+            own={`${champion}.${role}` in loadouts}
+            onChange={change}
+          />
+          <section className={css.card}>
+            <h2>{t.difficulty}</h2>
+            <div className={css.levels}>
+              {LEVELS.map((id, i) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={difficulty === id}
+                  onClick={() => set({ difficulty: id })}
+                >
+                  <RisingSun height={i} />
+                  <b>{t.levels[id].name}</b>
+                </button>
+              ))}
+            </div>
+            <p className={css.line}>
+              {t.levels[difficulty].line} <i>{t.fair}</i>
+            </p>
+          </section>
+        </div>
       </div>
       <footer className={css.foot}>
         <button
           type="button"
           className={css.start}
-          onClick={() => onStart({ map: MATCH_MAP, champion, seat: { team: side, role, ...loadout } })}
+          onClick={() =>
+            onStart({ map: MATCH_MAP, champion, difficulty, seat: { team: side, role, ...loadout } })
+          }
         >
           {t.start}
           <small>{t.matchLine}</small>
@@ -156,6 +180,32 @@ function Setup({ onStart }: { onStart: (choice: Choice) => void }) {
         <p>{text.milestone}</p>
       </footer>
     </>
+  );
+}
+
+/** The better the others play, the higher their sun stands. */
+function RisingSun({ height }: { height: number }) {
+  const y = 27 - height * 5.5;
+  const rays = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2);
+  return (
+    <svg viewBox="0 0 40 32" width="40" height="32" aria-hidden="true">
+      <clipPath id={`sky${height}`}>
+        <rect width="40" height="27" />
+      </clipPath>
+      <g clipPath={`url(#sky${height})`} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+        <circle cx="20" cy={y} r="5.4" fill="currentColor" stroke="none" />
+        {rays.map((a) => (
+          <line
+            key={a}
+            x1={20 + Math.cos(a) * 8}
+            y1={y + Math.sin(a) * 8}
+            x2={20 + Math.cos(a) * (8.4 + height)}
+            y2={y + Math.sin(a) * (8.4 + height)}
+          />
+        ))}
+      </g>
+      <path d="M5 28.5h30" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
   );
 }
 

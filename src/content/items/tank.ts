@@ -1,6 +1,8 @@
 /** Finished items for tanks. */
+
 import { burst, effectDamage, enemiesInCircle } from '../../sim/abilities/blocks.ts';
 import type { ItemDef } from '../../sim/core/items.ts';
+import { hypot } from '../../sim/core/math.ts';
 import { setMod, type Unit } from '../../sim/core/unit.ts';
 import type { World } from '../../sim/core/world.ts';
 import { heal } from '../../sim/systems/damage.ts';
@@ -14,7 +16,7 @@ function championsNear(world: World, unit: Unit, range: number, side: 'enemy' | 
       other.alive &&
       other.def.kind === 'champion' &&
       (other.team === unit.team) === (side === 'ally') &&
-      Math.hypot(other.x - unit.x, other.y - unit.y) <= range,
+      hypot(other.x - unit.x, other.y - unit.y) <= range,
   );
 }
 
@@ -119,7 +121,7 @@ export const tankItems: readonly ItemDef[] = [
           if (other.team === unit.team || !other.alive || world.time - other.lastDashAt > values.after)
             continue;
           if (other.motion || state[`seen${other.id}`] === other.lastDashAt) continue;
-          if (Math.hypot(other.x - unit.x, other.y - unit.y) > values.range) continue;
+          if (hypot(other.x - unit.x, other.y - unit.y) > values.range) continue;
           state[`seen${other.id}`] = other.lastDashAt;
           applyStatus(world, other, 'slow', values.slowTime, unit, values.slow);
         }
@@ -143,7 +145,7 @@ export const tankItems: readonly ItemDef[] = [
         let friend: Unit | null = null;
         let closest = Infinity;
         for (const other of championsNear(world, unit, values.range, 'ally')) {
-          const gap = Math.hypot(other.x - unit.x, other.y - unit.y);
+          const gap = hypot(other.x - unit.x, other.y - unit.y);
           if (gap >= closest || other.health >= other.stats.health) continue;
           closest = gap;
           friend = other;

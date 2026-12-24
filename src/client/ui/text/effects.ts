@@ -14,6 +14,10 @@ export const effects: Record<string, Entry> = {
     body: 'More Haste, and mana flows back. Takedowns give back {restore%} of your mana at once.',
   },
   'buff.moss': { name: 'Moss', body: 'Heals {share%} of your health over {duration} s.' },
+  'buff.hearthwind': {
+    name: 'Hearthwind',
+    body: 'You run {speed%} faster on your way from home. The first blow ends it, given or taken.',
+  },
   'buff.eclipse': {
     name: 'Eclipse',
     body: 'The whole map stands in your light. Minions near you hit harder and last longer, and the way home is short.',

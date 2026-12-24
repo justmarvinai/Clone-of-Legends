@@ -1,6 +1,6 @@
 import { boost, effectDamage } from '../../sim/abilities/blocks.ts';
 import type { AbilityDef } from '../../sim/core/defs.ts';
-import { segmentDistance } from '../../sim/core/math.ts';
+import { hypot, segmentDistance } from '../../sim/core/math.ts';
 import { canStrike, type Unit } from '../../sim/core/unit.ts';
 import type { World } from '../../sim/core/world.ts';
 import { createZone, insideZone } from '../../sim/systems/zones.ts';
@@ -34,7 +34,7 @@ export const cinderTrail: AbilityDef = {
     boost(world, caster, 'cinder.speed', { percent: { moveSpeed: value('speed') } }, value('duration'));
     const drop = () => {
       if (!caster.alive || world.time > until) return;
-      if (Math.hypot(caster.x - lastX, caster.y - lastY) >= value('step')) {
+      if (hypot(caster.x - lastX, caster.y - lastY) >= value('step')) {
         lastX = caster.x;
         lastY = caster.y;
         createZone(world, caster, {
