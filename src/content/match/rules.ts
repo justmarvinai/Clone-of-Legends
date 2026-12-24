@@ -33,6 +33,7 @@ export const rules: MatchRules = {
     localRange: 16,
     towerGold: { local: 250, team: 100 },
     beaconGold: 50,
+    relightUntil: 26 * 60,
     towerXp: 200,
   },
   campsFrom: 60,

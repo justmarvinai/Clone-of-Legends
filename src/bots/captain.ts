@@ -34,7 +34,7 @@ export function command(world: World, team: Team): void {
     if (option && option.score > 0 && option.party.length > 0) options.push(option);
   };
   for (const defence of defences(world, team, alive, macro)) add(defence);
-  if (macro >= 2) add(alarm(world, team, alive));
+  if (macro >= 3) add(alarm(world, team, alive));
   for (const giant of giants(world, team, alive, macro)) add(giant);
   add(gather(world, team, alive, macro));
   add(push(world, team, alive, macro));
@@ -128,7 +128,7 @@ function gather(world: World, team: Team, alive: Bot[], macro: number): Option |
   const { match, map } = world;
   if (!match || macro < 2) return null;
   const { eclipse, colossus, rules } = match;
-  const spare = macro === 3 ? 9 : 5;
+  const spare = macro === 3 ? 6 : 5;
   let next: { at: number; hollow: number; value: number } | null = null;
   if (eclipse.announced && !eclipse.unit) next = { at: eclipse.nextAt, hollow: eclipse.hollow, value: 52 };
   else if (!colossus.unit && world.time > rules.colossus.first && world.time > GROUP_FROM) {
@@ -156,7 +156,7 @@ function gather(world: World, team: Team, alive: Bot[], macro: number): Option |
 function push(world: World, team: Team, alive: Bot[], macro: number): Option | null {
   const down = fallen(team);
   // Nobody is left to answer: then even the hurt ones can finish the job.
-  const enough = macro >= 2 ? [0.5, 0.5, 0.4, 0.3, 0.2, 0.15][down] : 0.5;
+  const enough = macro >= 2 ? [0.5, 0.5, 0.4, 0.25, 0.12, 0.08][down] : 0.5;
   const ready = alive.filter((bot) => (down >= 3 || !bot.retreating) && bot.health > enough);
   const together = GROUP_FROM + (macro === 0 ? 180 : 0);
   const wish = team.requests.find(({ kind }) => kind === 'push');
@@ -173,8 +173,8 @@ function push(world: World, team: Team, alive: Bot[], macro: number): Option | n
   const party = ready.filter((bot) => bot !== team.sideBot);
   const { eclipseUntil } = world.match!.teams[team.senses.team];
   const strong = eclipseUntil > world.time ? 10 : 0;
-  // Everybody else is seen far away: whatever they do there, this side of the map pays for it.
-  const away = macro >= 3 ? awayFrom(world, team, lane) * 3 : 0;
+  // Most of them are seen far away: whatever they do there, this side of the map pays for it. Giants still come first.
+  const away = macro >= 3 ? Math.max(0, awayFrom(world, team, lane) - 2) * 3 : 0;
   const score = 40 + down * 5 + strong + away + (open === lane ? 6 : 0) + (wish ? 14 : 0);
   return { name: `push ${lane}`, objective: { kind: 'push', lane }, score, party, hold: 12 };
 }

@@ -9,8 +9,8 @@ import { TOWER_REACH } from './siege.ts';
 import { snuff } from './wards.ts';
 
 const MOVE_SPEED = 5.5;
-/** Distance to the middle of the lane when hiding beside it. */
-const LURKING = 11;
+/** Distances to the middle of the lane when hiding beside it. The first one with open ground around it is taken. */
+const LURKING = [11, 8, 5, 0];
 /** Damage of the Brand at a level. */
 const brandOf = (level: number) => 450 + 40 * (level - 1);
 
@@ -38,7 +38,7 @@ export function campCost(world: World, bot: Bot): { index: number; cost: number 
     // Hunting on foreign ground is for those who know that its owner is elsewhere.
     if (
       foreign &&
-      (bot.skill.macro < 3 || team.influence.risk(spot.x, spot.y, unit) > 0.35 || unit.level < 6)
+      (bot.skill.macro < 3 || unit.level < 6 || bot.health < 0.6 || !isDeserted(world, bot, spot.x, spot.y))
     )
       return;
     // The player hunts here: every camp is theirs.
@@ -55,6 +55,20 @@ export function campCost(world: World, bot: Bot): { index: number; cost: number 
   return best;
 }
 
+/** Most of the others have just been seen, and nobody of them is close to this place. */
+function isDeserted(world: World, { team, unit }: Bot, x: number, y: number): boolean {
+  let known = 0;
+  for (const { id, alive } of team.senses.rivals) {
+    const memory = team.senses.memory.get(id);
+    if (!alive) known++;
+    else if (memory && world.time - memory.at < 6) {
+      if (hypot(memory.x - x, memory.y - y) < 45) return false;
+      known++;
+    }
+  }
+  return known >= 4 && team.influence.risk(x, y, unit) < 0.3;
+}
+
 /** A lane in which an enemy stands far from home while a friend is close. */
 export function findGank(world: World, bot: Bot): { foe: Unit; score: number } | null {
   const { unit, team, skill, hero } = bot;
@@ -66,7 +80,7 @@ export function findGank(world: World, bot: Bot): { foe: Unit; score: number } |
     const front = frontOf(world, team, bot.lane);
     if (front.enemyCount > 0 && front.enemy < front.home + 22) return null;
   }
-  const reach = [34, 44, 54, 60][skill.macro];
+  const reach = [34, 44, 54, 54][skill.macro];
   const { hearths } = world.map.match!;
   const own = hearths[team.senses.team];
   const theirs = hearths[team.senses.team === 0 ? 1 : 0];
@@ -147,8 +161,9 @@ function lurk(world: World, bot: Bot): boolean {
     const { x, y } = line.point(Math.max(home + 4, Math.min(meets, line.length * 0.6) - 9));
     // The outer lanes are left towards the middle of the map, the middle one towards the side the bot comes from.
     const aside = Math.sign(Math.abs(y) > 30 ? -y : unit.y) || 1;
-    const gap = bot.distanceTo({ x, y: y + aside * LURKING });
-    if (gap < best.gap) best = { x, y: y + aside * LURKING, gap };
+    const off = LURKING.find((far) => world.grid.walkable(x, y + aside * far, 2.5)) ?? 0;
+    const gap = bot.distanceTo({ x, y: y + aside * off });
+    if (gap < best.gap) best = { x, y: y + aside * off, gap };
   });
   if (best.gap === 60 || team.influence.risk(best.x, best.y, unit) > 0.5) return false;
   bot.doing = 'lurk';

@@ -134,7 +134,8 @@ function homeward(world: World, bot: Bot, foes: number): number {
   let score = 0;
   if (health < 0.5) score += (0.5 - health) * 150;
   if (unit.stats.mana > 0 && mana < 0.22 && health < 0.75) score += (0.22 - mana) * 110;
-  if (foes > 0) return score;
+  // Nobody goes shopping while the way to the Daywell is open.
+  if (foes > 0 || (skill.macro >= 1 && team.isEnding())) return score;
   const { gold } = hero;
   if (gold >= bot.purse + FRESH_GOLD) {
     const goal = goldGoal(world, bot);
@@ -160,7 +161,7 @@ function findAssist(world: World, bot: Bot): { foe: Unit; score: number } | null
   const { team, skill, unit } = bot;
   if (skill.macro === 0 && bot.hero.role !== 'support') return null;
   if (bot.health < 0.45) return null;
-  const reach = [16, 32, 42, 50][skill.macro] * bot.temper.wander;
+  const reach = [16, 32, 42, 42][skill.macro] * bot.temper.wander;
   let best: { foe: Unit; score: number } | null = null;
   for (const foe of team.senses.enemyChampions) {
     const gap = bot.distanceTo(foe);

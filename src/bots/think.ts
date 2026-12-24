@@ -9,7 +9,7 @@ import { canFinish, engage, type Fight, judge, retreat, use } from './fight.ts';
 import { planJob } from './jobs.ts';
 import { lane, wantsPush } from './lane.ts';
 import { goShopping } from './shopping.ts';
-import { canStandAt, isEscorted, towerOver } from './siege.ts';
+import { canStandAt, isEscorted, lastBlow, openPrize, towerOver } from './siege.ts';
 import { breakWards, putWard } from './wards.ts';
 import { approach, camp, joinHunt, wait } from './wild.ts';
 
@@ -48,13 +48,20 @@ export function think(world: World, bot: Bot): void {
     return;
   }
   if (world.time >= bot.planAt) planJob(world, bot, fight);
+  const well = lastBlow(world, bot);
+  if (well) {
+    bot.doing = 'last blow';
+    bot.retreating = false;
+    bot.attack(world, well);
+    return;
+  }
   if (wantsOut(world, bot, fight)) {
     leave(world, bot, fight, fromHome);
     return;
   }
   if (bot.health < 0.62) snack(world, bot);
   if (takesFight(world, bot, fight)) return;
-  if (fight.foes.length === 0 && breakWards(world, bot)) return;
+  if (fight.foes.length === 0 && !team.isEnding() && breakWards(world, bot)) return;
   work(world, bot, fight, fromHome);
 }
 
@@ -83,7 +90,7 @@ function wantsOut(world: World, bot: Bot, fight: Fight): boolean {
   const hunted = safe && fight.foes.some((foe) => bot.distanceTo(foe) < foe.stats.range + 2);
   const stay = (bot.isCareless(world) ? 0.08 : 0) + (safe && !hunted ? 0.1 : 0);
   const limit = Math.max(0.12, base + temper.care - stay);
-  const ending = skill.macro >= 2 && team.isEnding() && team.party.has(bot) && fight.foes.length === 0;
+  const ending = skill.macro >= 2 && team.isEnding() && fight.foes.length === 0 && isOnTheWay(world, bot);
   if (ending) bot.retreating = false;
   else if (bot.health < limit) bot.retreating = true;
   else if (bot.health > 0.72) bot.retreating = false;
@@ -91,6 +98,12 @@ function wantsOut(world: World, bot: Bot, fight: Fight): boolean {
     ({ kind, x, y }) => kind === 'danger' && hypot(x - unit.x, y - unit.y) < 16,
   );
   return bot.retreating || (warned && fight.foes.length > 0 && fight.chances < 0.7);
+}
+
+/** Belongs to those who end it, or stands so close that it would be a shame to leave. */
+function isOnTheWay(world: World, bot: Bot): boolean {
+  const { team } = bot;
+  return team.party.has(bot) || bot.distanceTo(world.map.match!.hearths[team.senses.team === 0 ? 1 : 0]) < 45;
 }
 
 function leave(world: World, bot: Bot, fight: Fight, fromHome: number): void {
@@ -121,6 +134,9 @@ function takesFight(world: World, bot: Bot, fight: Fight): boolean {
   const committed = world.time < bot.committedUntil;
   const own = team.fighter(world, unit);
   const inside = towerOver(world, bot, unit.x, unit.y);
+  const prize = fight.chances > 0.7 ? openPrize(world, bot) : undefined;
+  const theirs = world.map.match!.hearths[team.senses.team === 0 ? 1 : 0];
+  const shelter = world.match!.rules.hearth.radius + 1;
   const goals: Unit[] = [];
   let finish = false;
   for (const foe of fight.foes) {
@@ -131,7 +147,9 @@ function takesFight(world: World, bot: Bot, fight: Fight): boolean {
     if (skill.macro >= 2 && !down && !together && team.influence.danger(foe.x, foe.y) > 0.72) continue;
     const reach = Math.max(unit.stats.range + 1.8, together || fight.chances > 0.6 ? profile.reach : 0);
     const chase = down || committed || (together && fight.chances > 0.55) ? 4 : 0;
-    if (bot.distanceTo(foe) > reach + chase) continue;
+    if (bot.distanceTo(foe) > (prize && !down ? unit.stats.range + 2 : reach + chase)) continue;
+    // At their Hearth they heal faster than anybody can strike.
+    if (skill.macro > 0 && hypot(foe.x - theirs.x, foe.y - theirs.y) < shelter) continue;
     goals.push(foe);
     finish ||= down;
   }

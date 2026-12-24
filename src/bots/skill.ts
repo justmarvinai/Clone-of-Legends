@@ -20,12 +20,14 @@ export interface Skill {
   lastHits: number;
   /** How exactly it knows the moment for a last hit, 0 to 1. */
   timing: number;
-  /** Fights it takes: estimated chance from 0 to 1. */
+  /** Fights it takes: estimated chance from 0 to 1. Good players pick their fights, beginners are reckless. */
   nerve: number;
   /** How far its estimate of a fight can be off. */
   error: number;
   /** Share of the pauses between two attacks that it uses to step around. */
   kite: number;
+  /** Seconds between two trades in the lane. Without a pause both would only hit each other and nobody would farm. */
+  tradePause: number;
   /** 0 single abilities, 1 simple combos, 2 full combos with patience. */
   combos: 0 | 1 | 2;
   /** Remembers which abilities the enemy has used. */
@@ -41,16 +43,17 @@ export interface Skill {
 export const SKILLS: Readonly<Record<Level, Skill>> = {
   novice: {
     level: 'novice',
-    reaction: 0.55,
-    aimError: 0.5,
-    lead: 0.1,
-    pause: 1.8,
-    dodge: 0.1,
-    lastHits: 0.65,
-    timing: 0.4,
-    nerve: 0.5,
+    reaction: 0.6,
+    aimError: 0.6,
+    lead: 0,
+    pause: 2.2,
+    dodge: 0.08,
+    lastHits: 0.6,
+    timing: 0.35,
+    nerve: 0.42,
     error: 0.2,
     kite: 0.1,
+    tradePause: 20,
     combos: 0,
     countsCooldowns: false,
     macro: 0,
@@ -59,16 +62,17 @@ export const SKILLS: Readonly<Record<Level, Skill>> = {
   },
   adept: {
     level: 'adept',
-    reaction: 0.35,
-    aimError: 0.3,
-    lead: 0.35,
-    pause: 1.0,
-    dodge: 0.25,
-    lastHits: 0.9,
-    timing: 0.7,
-    nerve: 0.5,
+    reaction: 0.38,
+    aimError: 0.37,
+    lead: 0.25,
+    pause: 1.3,
+    dodge: 0.2,
+    lastHits: 0.86,
+    timing: 0.62,
+    nerve: 0.47,
     error: 0.1,
-    kite: 0.4,
+    kite: 0.3,
+    tradePause: 15,
     combos: 1,
     countsCooldowns: false,
     macro: 1,
@@ -77,34 +81,36 @@ export const SKILLS: Readonly<Record<Level, Skill>> = {
   },
   veteran: {
     level: 'veteran',
-    reaction: 0.26,
-    aimError: 0.13,
-    lead: 0.78,
-    pause: 0.38,
-    dodge: 0.5,
-    lastHits: 0.97,
-    timing: 0.9,
-    nerve: 0.47,
-    error: 0.05,
-    kite: 0.8,
+    reaction: 0.3,
+    aimError: 0.24,
+    lead: 0.5,
+    pause: 0.75,
+    dodge: 0.34,
+    lastHits: 0.93,
+    timing: 0.75,
+    nerve: 0.49,
+    error: 0.08,
+    kite: 0.55,
+    tradePause: 11,
     combos: 2,
     countsCooldowns: false,
     macro: 2,
     dive: 0.8,
-    slips: 0.06,
+    slips: 0.1,
   },
   master: {
     level: 'master',
-    reaction: 0.21,
-    aimError: 0.04,
+    reaction: 0.2,
+    aimError: 0.03,
     lead: 1,
-    pause: 0.08,
-    dodge: 0.75,
+    pause: 0.04,
+    dodge: 0.8,
     lastHits: 1,
     timing: 1,
-    nerve: 0.45,
+    nerve: 0.54,
     error: 0.02,
     kite: 1,
+    tradePause: 11,
     combos: 2,
     countsCooldowns: true,
     macro: 3,

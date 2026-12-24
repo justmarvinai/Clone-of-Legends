@@ -74,7 +74,7 @@ export function defences(world: World, team: Team, alive: Bot[], macro: number):
   return options;
 }
 
-/** Several enemies walk towards the base: good teams go home before the first blow falls. */
+/** Several enemies walk towards the base: the best teams go home before the first blow falls. */
 export function alarm(world: World, team: Team, alive: Bot[]): Option | null {
   const seen = team.senses.rivals.filter(({ id, alive: up }) => {
     const memory = team.senses.memory.get(id);

@@ -42,6 +42,8 @@ export interface MatchRules {
     localRange: number;
     towerGold: { local: number; team: number };
     beaconGold: number;
+    /** Beacons that fall later than this stay dark. */
+    relightUntil: number;
     towerXp: number;
   };
   camps: Readonly<Record<string, CampDef>>;

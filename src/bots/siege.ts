@@ -1,4 +1,6 @@
 /** Enemy buildings: where their towers reach, when it is fine to stand there, and what to tear down next. */
+import { wearOf } from '../content/armies/towers.ts';
+import { TIER } from '../sim/core/mapdef.ts';
 import { hypot } from '../sim/core/math.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import type { World } from '../sim/core/world.ts';
@@ -41,6 +43,24 @@ export function canStandAt(world: World, bot: Bot, tower: Unit): boolean {
   return isEscorted(world, bot, tower) || canStorm(world, bot, tower);
 }
 
+/** Seconds until a building falls. Old walls fall faster. */
+const timeToFall = (world: World, { health, stats }: Unit, pace: number) =>
+  (health * (1 + stats.armor / 100)) / Math.max(1, pace * wearOf(world.time));
+
+/** A building of the enemy base that can be struck right now. Worth more than running after somebody. */
+export function openPrize(world: World, bot: Bot): Unit | undefined {
+  if (bot.skill.macro < 2 || bot.team.objective.kind !== 'push') return undefined;
+  return world.match!.structures.find(
+    (building) =>
+      building.team !== bot.unit.team &&
+      building.alive &&
+      !building.guarded &&
+      (building.spawn.tier ?? 0) >= TIER.beacon &&
+      bot.distanceTo(building) < 14 &&
+      (!building.def.attack || canStandAt(world, bot, building)),
+  );
+}
+
 /**
  * Several healthy champions and nobody at home: then a tower falls without a wave, too. Whoever is shot at and has
  * had enough steps out, and the tower turns to the next one.
@@ -64,9 +84,30 @@ function canStorm(world: World, bot: Bot, tower: Unit): boolean {
     defenders += team.senses.presence(world, rival, tower.x, tower.y, 20);
   }
   if (defenders > crew - 2 && (fight?.chances ?? 0) < 0.78) return false;
-  const seconds = (tower.health * (1 + tower.stats.armor / 100)) / (pace * WITHOUT_WAVE);
+  const seconds = timeToFall(world, tower, pace * WITHOUT_WAVE);
   // The shots grow, but they are spread over the crew.
   return swings(tower) * 1.4 * seconds < health * PRICE;
+}
+
+/**
+ * The open Daywell, when it falls before those who defend it can do anything about it. Then nothing else counts:
+ * no wounds, no Lanterns, no fights.
+ */
+export function lastBlow(world: World, bot: Bot): Unit | null {
+  const { unit, team, skill, fight } = bot;
+  if (skill.macro === 0) return null;
+  const well = world.match!.structures.find(
+    ({ team: side, spawn }) => side !== unit.team && spawn.tier === TIER.daywell,
+  );
+  if (!well?.alive || well.guarded || bot.distanceTo(well) > CREW) return null;
+  const foes = fight?.foes.length ?? 0;
+  if (foes === 0) return well;
+  if (skill.macro < 3) return null;
+  let pace = 0;
+  for (const mate of team.senses.alliesNear(well.x, well.y, CREW)) pace += swings(mate);
+  const share = isEscorted(world, bot, well) ? 1 : WITHOUT_WAVE;
+  const seconds = timeToFall(world, well, pace * share);
+  return seconds < 3 + (fight?.chances ?? 0) * 12 ? well : null;
 }
 
 /** The building in a lane or behind it that can be attacked next. In the base every way leads to every building. */

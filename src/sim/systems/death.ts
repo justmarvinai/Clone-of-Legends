@@ -43,6 +43,7 @@ function settle(world: World, unit: Unit, killer: Unit): void {
       monsterFell(world, match, unit, killer);
       return;
     case 'structure':
+      if (world.time > rules.structures.relightUntil) unit.respawnAt = Infinity;
       fall(world, match, unit, killer);
       return;
     case 'ward':

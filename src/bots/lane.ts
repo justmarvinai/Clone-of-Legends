@@ -147,9 +147,6 @@ function withOthers(bot: Bot, line: LaneLine, goal: number): number {
   return Math.max(line.length * 0.42, at[1] + 7);
 }
 
-/** Seconds between two trades. Without a pause both would only hit each other and nobody would farm. */
-const TRADE_PAUSE = [20, 15, 11, 9];
-
 /** Damage one minion does to somebody who has hit its champion, before it calms down. */
 const MINION_ANGER = 32;
 
@@ -170,7 +167,7 @@ function trade(world: World, bot: Bot, foe: Unit, fight: Fight): boolean {
   const open = () => {
     if (time <= bot.tradeUntil) return true;
     bot.tradeUntil = time + 0.9;
-    bot.tradeAt = bot.tradeUntil + TRADE_PAUSE[skill.macro] * bot.rng.range(0.7, 1.3);
+    bot.tradeAt = bot.tradeUntil + skill.tradePause * bot.rng.range(0.7, 1.3);
     return true;
   };
   // Minions answer for their champion. Against a full wave a trade is lost before it begins.
@@ -210,8 +207,9 @@ export function lane(world: World, bot: Bot, index: number, push: boolean, fight
     return;
   }
 
-  // Out of the reach of those who are angry. They forget quickly.
-  if (!push && bot.skill.macro > 0 && bot.health < 0.9 && angry(bot).length > 1) {
+  // Out of the reach of those who are angry. They forget quickly. Whoever pushes alone has to bear some of it.
+  const bearable = push ? (bot.skill.macro >= 2 && world.time < GROUP_FROM ? 2 : 99) : 1;
+  if (bot.skill.macro > 0 && bot.health < 0.9 && angry(bot).length > bearable) {
     const back = line.point(Math.max(0, place.s - 5));
     bot.walk(world, back.x, back.y);
     return;

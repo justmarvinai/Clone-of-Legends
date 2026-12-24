@@ -269,8 +269,8 @@ describe('the base in danger', () => {
     return { objective: team.objective, team };
   };
 
-  it('calls good players home before the first blow falls', () => {
-    const { objective, team } = called('veteran');
+  it('calls the best players home before the first blow falls', () => {
+    const { objective, team } = called('master');
     expect(objective.kind).toBe('defend');
     expect(team.party.size).toBeGreaterThanOrEqual(3);
     // From the other half of the map the way over the Hearth is the shorter one.
