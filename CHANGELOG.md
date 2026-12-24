@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions: `0.<milestone>
 
 ## [Unreleased]
 
+### Fixed
+
+- No match could be started on the live site: a helper for shadows needed WebAssembly, which the security rules of the site forbid. The browser tests now run with the same rules.
+
 ## [0.4.0] - 2026-12-24
 
 Opponents that think, and four new champions, so that every role has its specialist.
