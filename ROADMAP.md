@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status: M4 has its GO and is being built.**
+**Status: M4 is finished and waits for the test break. M5 starts after the user's GO.**
 
 The first public release is the full game, not a prototype. Milestones are build order. The riskiest things come first:
 does it _feel_ right (M1), does it _look_ right (M2), is it _fun against bots_ (M4).
@@ -84,18 +84,27 @@ _Done when_: a match can be played from start to victory screen, and 100 headles
 
 ## M4 · Opponents
 
-- [ ] Perception, memory, influence map, fight estimate
-- [ ] Laning, last hits, trading, spacing, dodging, combos
-- [ ] Jungle routes, ganks, roaming, objectives, sieges, retreats
-- [ ] Shopping by situation, warding, reactions to pings (the simple bots of M3 follow fixed lists and ignore pings)
-- [ ] Decision overlay and headless league (stir the seeds first: neighbouring ones give slightly similar random numbers)
-- [ ] 4 more champions, so there are 6 and every role is covered
+- [x] Perception, memory, influence map, fight estimate
+- [x] Laning, last hits, trading, spacing, dodging, combos
+- [x] Jungle routes, ganks, roaming, objectives, sieges, retreats
+- [x] Shopping by situation, warding, reactions to pings
+- [x] Decision overlay (`?match&minds`) and headless league (`pnpm league`, `pnpm brawl`)
+- [x] 4 more champions, so there are 6 and every role is covered: Ysolde, Kessrith, Vespera, Oona
+- [x] Four difficulties in the lobby
+- [ ] Test break: GO for M5
+
+Checked here: 288 headless matches between all levels, every one with a winner, 27 minutes on average. Master beats Veteran in 85% of 72,
+Veteran beats Adept in 74% of 72, Adept beats Novice in 96% of 24. Ten champions with random items doing random things for 100 simulated
+minutes leave no broken state. A tick takes 1.4 to 2.3 ms at the 99th percentile. Large fights with six champions reach 151 draw calls and 538k
+triangles. The whole game is 19 MB to download, so from M5 on a match only loads the champions that take part.
+Open until the test break: whether Adept is a fair opponent for a person, feel, real frame rate, sound.
 
 _Done when_: a 5v5 against Adept bots is a real game, with champions appearing on both teams until M6 fills the roster.
 
 ## M5 · Roster I
 
 - [ ] Champions 7–10 complete, with bot profiles
+- [ ] A match loads only the champions that take part
 - [ ] Production time and quality checks per champion refined
 
 _Done when_: ten different champions fill a match, each passing the quality gate.

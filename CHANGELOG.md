@@ -4,6 +4,37 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions: `0.<milestone>
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
+Opponents that think, and four new champions, so that every role has its specialist.
+
+### Added
+
+- **Four champions** with models, animations, effects, sounds, portraits and pictures of their own:
+  - **Ysolde**, duelist on the High Road, writes down every blow she takes and collects with interest.
+  - **Kessrith**, hound of the Wild, smells the wounded, puts out its lamp and strikes from the dark.
+  - **Vespera**, mage, writes a sentence of ink and lets it strike a second time.
+  - **Oona**, enchanter, puts up lamps that heal, guide friends and carry her sparks.
+- **New bots.** They remember whom they saw and where, estimate how a fight would end, trade in the lane, keep their distance, step out of shots, combine abilities, roam, set ambushes, put up Lanterns, prepare for giants, besiege, come home when the base is in danger, and end the match when they can.
+- **Four difficulties** in the lobby: Novice, Adept, Veteran and Master. They differ in skill only. Nobody gets more gold or health.
+- Allies follow pings and answer them, help the player in fights, and leave last hits, camps and nearly fallen enemies to the player.
+- Bots buy against what they face, and every bot has a temperament, so matches differ.
+- `pnpm league` and `pnpm brawl` measure how good the levels and champions are. `?match&minds` shows what the bots think.
+
+### Changed
+
+- The lobby shows six champions and fits into smaller windows. The start button is always in view.
+- Waves spread their blows over several enemies and no longer strike in step. Minions lose health in small steps, so last hits can be timed.
+- **Hearthwind**: whoever sets out from home runs 50% faster for up to 10 s, until the first blow.
+- The Daywell has more health, so nobody loses a match within five seconds. Walls crumble from 18:00 on instead of 26:00, Beacons that fall after 26:00 stay dark, and late death timers are a little longer, so a won fight decides more.
+- Plants cost a third fewer triangles and look the same.
+
+### Fixed
+
+- Bots learned their third ability only around level 10.
+- Champions could get stuck between a Gate tower and the wall.
+- Lamps and Lanterns no longer stand in anybody's way. Two who block each other in a narrow place now squeeze past each other.
+
 ## [0.3.0] - 2026-12-23
 
 The first whole match: from the first wave to the fall of the Daywell, five against five.

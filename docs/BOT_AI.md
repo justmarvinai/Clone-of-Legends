@@ -32,30 +32,55 @@ and a debug overlay shows why a bot did something.
 - **Threat list**: visible enemy skillshots and zones, with time to impact. A bot may dodge only after its reaction delay.
 - **Champion profile**: combos, preferred range, power spikes, when to use the ultimate, how to play around the unique mechanic.
 
-## What exists since M3
+## Where it is (`src/bots`)
 
-Simple bots with one skill level (`src/bots/skill.ts`), good enough to finish whole matches:
+| File | Job |
+|---|---|
+| `director.ts` | runs ten bots spread over the ticks, gives each side its level, leaves out humans |
+| `senses.ts`, `threats.ts` | what a team sees, remembers and hears: positions, health, used cooldowns, camps, shots and wind-ups |
+| `influence.ts`, `estimate.ts` | who rules where, and how a fight would probably end |
+| `captain.ts`, `defence.ts`, `pings.ts` | the plan of the team: lanes, push, giants, gather, defend, end it. The wishes of the player |
+| `jobs.ts` | the plan of one bot: lane, side lane, camp, gank, assist, help, objective, ward, home |
+| `think.ts`, `fight.ts`, `lane.ts`, `minions.ts`, `wild.ts`, `siege.ts`, `wards.ts`, `shopping.ts` | what is done eight times per second |
+| `hands.ts` | every tick: step out of a shot, step around between two attacks, strike in time |
+| `skill.ts` | the four levels and the temperaments. The only place where levels differ |
+| `profiles/` | how each champion is played: combos, poke, escape, help, builds |
 
-- `director.ts` runs all bots spread over ticks, `senses.ts` holds what a team sees and remembers.
-- `lane.ts`: stand behind the own wave, last hits, poke, push. `wild.ts`: camps, looks for chances in lanes.
-- `team.ts`: push, defend, Siegeback, Colossus, Eclipse, chosen once a second by strength and distance.
-- `fight.ts` and `strength.ts`: who would win here, whom to hit, when to leave. `shopping.ts`: item lists per champion and role.
-- Champion profiles in `profiles/` say how to use each ability.
-- They go home for health, or once enough new gold has come in, and boast now and then after a takedown.
+Things worth knowing:
 
-Known limits, all planned for M4: they hardly dodge, do not ward with a plan, ignore pings, and do not work together in fights.
+- **Leaving a base in time is worth more than any trick in a fight.** Teams that only answered the first blow on a
+  building lost matches with 10,000 gold ahead. From Veteran on, three enemies on their way to the base are an alarm.
+- Whoever is far away takes the way over the own Hearth when recalling is faster than walking.
+- A tower falls without a wave when enough healthy champions stand there and hardly anybody defends (`siege.ts`).
+- With three enemies down, a good team ends the match instead of going shopping, even when it is hurt. An open Daywell in
+  reach always comes first (`lastBlow`), then an unguarded building of the base (`openPrize`).
+- A hunter without a camp hides next to a lane instead of waiting at an empty one (`lurk`).
+- **An attack order goes on by itself**, even at the next enemy after the target has fallen. Whoever wants to wait has to
+  lower the weapon (`bot.rest`). Forgetting that cost a third of all last hits for a whole milestone.
+- Last hits are counted, not guessed: `harmUntil` adds up the raised arms and flying stones that will land before the own blow.
+- An order never names an enemy the team does not see. A test listens to every order for two and a half minutes.
+
+### Looking into their heads
+
+`?match&minds` shows the plans of both teams, the job of every bot with its best alternatives, its odds in a fight, and
+the danger map of one side. It shows both sides, so it is for development and not linked anywhere.
 
 ## Difficulty
 
 | | Novice | Adept (default) | Veteran | Master |
 |---|---|---|---|---|
-| Reaction | 550 ms | 350 ms | 260 ms | 210 ms |
-| Aim error at full range | large | medium | small | very small, leads targets |
-| Skillshots dodged | 10% | 35% | 55% | 70% |
-| Creep score at 10:00 | 35 | 55 | 72 | 85 |
+| Reaction | 550 ms | 380 ms | 300 ms | 200 ms |
+| Aim | wide, no lead | uneven, leads a little | decent, leads half | precise, leads fully |
+| Shots stepped out of (chance) | 10% | 20% | 34% | 80% |
+| Steps between attacks | hardly | sometimes | often | always |
 | Combos | single spells | basic | full | full, tracks cooldowns |
-| Map play | stays in lane | answers fights | rotates, sets up objectives | trades, baits, punishes missing enemies |
-| Tower dives | never | when obvious | calculated | coordinated |
+| Fights it takes | nearly any | fair ones | fair ones | those it expects to win |
+| Map play | stays in lane | answers fights, hunts, wards a little | rotates, sets up objectives, ends matches | defends early, trades sides, hunts on foreign ground |
+| Tower dives | never on purpose | when obvious | calculated | coordinated |
+| **Measured**: creep score at 10:00 | 36 | 44 | 51 | 59 |
+| **Measured**: dodged shots per bot and match | 1 | 4 | 11 | 42 |
+
+The exact numbers are in `src/bots/skill.ts`. A wave gives a lane about 120 minions in ten minutes, so a player who farms well stays ahead of all of them.
 
 Each bot also has a **temperament** (cautious, steady, bold, roaming) so matches differ, and makes believable mistakes
 such as overextending or arriving late, more often at lower levels.
@@ -68,8 +93,13 @@ such as overextending or arriving late, more often at lower levels.
 
 ## How we measure it
 
-- Headless leagues: each level beats the one below in 75–90% of matches.
-- Matches end within 18–38 minutes, with none stuck.
-- Every champion's win rate in even bot matches is 45–55%, over enough matches to be meaningful.
-- No bot stands idle for more than 3 s without a reason in its log.
-- The final word is the player's: is Adept beatable but alive, is Master hard but fair?
+| Target | Measured with 0.4.0 (six champions) |
+|---|---|
+| Each level beats the one below in 75–90% of matches | Master 85% and Veteran 74% of 72 each, Adept 96% of 24 |
+| Matches last 18–38 minutes, none stuck | 288 matches, 27 minutes on average, one over 38 (43), all with a winner |
+| Win rate of every champion in even matches 45–55% | 49–51% in 96 matches. Says little yet, because both sides mostly have the same champions |
+| Both sides win equally often | dawn 54% of 96 even matches, which is within chance |
+| Nobody stands still for more than 3 s without a reason | longest pause per bot and match: 4 s in the middle, 8 s for one in ten, nearly always waiting for a wave, a camp or friends |
+
+Novice is meant for the first matches ever, so the big step to Adept is fine. Fine tuning follows in M9, with more champions.
+The final word is the player's: is Adept beatable but alive, is Master hard but fair?

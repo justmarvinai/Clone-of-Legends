@@ -43,7 +43,8 @@ Champions are individuals with their own motives, and fight for either side.
 | 8:00 | **Siegeback** camp appears |
 | 18:00 | First **Eclipse** can be fought |
 | 24:00 | Every wave carries a Ram, two from 30:00 on |
-| 26:00 | Walls begin to **crumble**: structures take 10% more damage with every further minute |
+| 18:00 | Walls begin to **crumble**: structures take 20% more damage with every further minute |
+| 26:00 | Beacons no longer relight, so the way into a base stays open |
 | 22–32 | Target length of an even match. Simple bots of M3 average 30 minutes |
 
 Phases to design for: **laning** (0–10), **roaming and objectives** (10–18), **sieges and teamfights** (18+).
@@ -96,13 +97,15 @@ When the Daywell falls or a side gives up, its light goes out for good.
 
 - 3 towers per lane: **Outer**, **Inner**, **Gate**. A tower is protected until the one in front of it falls.
 - 1 **Beacon** behind each Gate. When destroyed, enemy waves in that lane include a **Zealot** until it relights (4:30).
-- 2 **Core towers** and the **Daywell**. Destroy the enemy Daywell to win.
+  Beacons that fall after 26:00 stay dark.
+- 2 **Core towers** and the **Daywell** (8,000 health). Destroy the enemy Daywell to win.
 - Towers **crack** at 66% and 33% health. Each crack pays gold to nearby attackers, so early pressure is rewarded.
 - Targeting: closest minion first. Hitting an enemy champion under their tower pulls its fire onto you. Consecutive
   shots on one champion ramp up. Towers take far less damage when no enemy minions are near, and none from abilities.
 - Structures are solid. Paths lead around them, and nobody hides or gets stuck behind one.
 
-Minions step aside for champions of their own side. Enemy minions stand in the way, so a wave is also a wall.
+A wave spreads its blows over several enemies and does not strike in step, so minions lose health in small steps
+and a last hit is a matter of timing, not of luck. Minions step aside for champions of their own side. Enemy minions stand in the way, so a wave is also a wall.
 
 ## 5. Units
 
@@ -169,6 +172,7 @@ Tenacity shortens everything but airborne.
 - Turning is fast (≤ 80 ms for 180°) and never delays a cast.
 - Dashes, blinks and Talismans react on the next simulation tick.
 - Quick cast by default, with range indicators on hold. Normal cast and per-ability settings are available.
+- Nobody gets stuck behind others: whoever cannot move for 0.6 s squeezes past for a moment.
 - Attack-move, attack-move-click, stop, hold, attack champions only (while `C` is held), camera lock, show off (`V`).
 - Hits produce feedback on several channels: flash, damage number, sound, small stagger, health bar notch.
   Screen shake only for ultimates and structures, with a slider.
@@ -185,9 +189,10 @@ Tenacity shortens everything but airborne.
 
 - Last hits give gold. Nearby minion deaths give XP, shared between allies in range.
 - Expected gold at 10:00: about 3,500 for a good laner. First finished item at 8–10 min, full build at 27+.
-- Death timer: 6 s + 2.2 s per level, plus up to 40% after 20:00, capped at 50 s.
+- Death timer: 6 s + 2.2 s per level, plus up to 50% after 20:00, capped at 58 s.
 - Comeback levers: streak bounties, objective bounties for a team far behind, XP catch-up. No hidden rubber-banding.
 - Recall: 7 s channel, interrupted by damage.
+- **Hearthwind**: whoever sets out from home runs 50% faster for up to 10 s. The first blow ends it, given or taken.
 
 ## 8. Talismans and Oaths (chosen before the match)
 
@@ -229,6 +234,7 @@ Every champion has a recommended preset per role. The choice is remembered per c
 
 - Fog of war with real lines of sight: rock, closed gates and brush hide what is behind them. From inside a brush you see out.
 - **Lanterns** (wards): 2 charges, a new one every 90 s, burn for 100 s, invisible after 1 s, three per champion. Breaking one pays 25 gold.
+  They stand in nobody's way, and neither do Oona's lamps.
 - **Snuffer** (consumable): reveals and disables Lanterns in an area until destroyed.
 - Hidden states: *stealth* (revealed by towers and Snuffers) and *brush* (revealed by entering).
 - Bots see only what their team sees.

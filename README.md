@@ -2,7 +2,7 @@
 
 An original 5v5 lane MOBA for the browser. You and four bot allies against five bot opponents, on a map where daylight itself is the front line.
 
-**Status:** milestone 3 of 10. Whole matches from the first wave to victory, with two champions and simple bots. See [ROADMAP.md](ROADMAP.md).
+**Status:** milestone 4 of 10. Whole matches against bots in four difficulties, with six champions. See [ROADMAP.md](ROADMAP.md).
 
 ```bash
 pnpm install

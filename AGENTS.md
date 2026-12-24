@@ -50,12 +50,14 @@ One human plays with 4 allied bots against 5 enemy bots.
 | `pnpm test:e2e --trace off` | browser tests against the last build, so build first |
 | `pnpm match --seed 1 --log` | a whole match between bots at about 40 times the speed, with everything important that happened |
 | `node tools/look/shoot.ts --time 600 --out /tmp/map -- 0,0 fight` | pictures of any place on the map at any minute, see the head of the file |
+| `pnpm league --a veteran --b adept --count 24` | many matches on all cores: who wins, how long, champions, creep score, who stands idle |
+| `pnpm brawl --a veteran --b adept --tweak '{"dodge":0.2}'` | 160 team fights in a few seconds: what is one skill worth? |
 | `pnpm soak --minutes 5 --seed 1 --crowd 150` | simulation with random commands: finds broken states, measures ticks |
 | `pnpm chaos --minutes 20 --seed 1` | ten champions with random items do random things on the big map: finds broken states when many effects meet |
 | `pnpm forge juno gate` | builds models. Also `pnpm forge grounds` and `pnpm forge pictures` (portraits, icons, the item pictures need `pnpm forge items` first) |
 | `pnpm film --out /tmp/a.png "key KeyQ; film 8 40"` | films an effect frame by frame with a stepped clock, with `--match "at=-40,60"` on the big map, see the head of `tools/film.ts` |
 
-Test links like `?match&champion=juno&role=mid&minute=12` are listed in `docs/ARCHITECTURE.md`. Later: `pnpm league` (M4). Forge needs Python 3.13 with `tools/forge/requirements.txt`, `FORGE_PYTHON` names the interpreter.
+Test links like `?match&champion=juno&role=mid&minute=12` are listed in `docs/ARCHITECTURE.md`, `&minds` shows what the bots think. Forge needs Python 3.13 with `tools/forge/requirements.txt`, `FORGE_PYTHON` names the interpreter.
 
 ## Done means
 

@@ -41,7 +41,8 @@ text stay sharp at any resolution, and measuring the graphics time stays simple.
 **D-013 · Structures are part of the walk grid.** *Why*: units used to push around towers on their own and got stuck when a goal lay straight behind one.
 Now every path leads around them, and walking to hit one ends at its near side.
 
-**D-014 · Walls crumble from minute 26.** *Why*: one in five bot matches lasted longer than 38 minutes. More damage to structures ends stalemates without changing any fight.
+**D-014 · Walls crumble from minute 18.** *Why*: one in five bot matches lasted longer than 38 minutes. More damage to structures ends stalemates without changing any fight.
+It began at minute 26 in M3. The better bots of M4 defend better, so it starts earlier now and grows faster. Beacons that fall after 26:00 stay dark for the same reason.
 
 **D-015 · High Road is north for both sides.** *Why*: "my left lane" would mean something else for each team, and pings, minimap and text talk about the same place.
 
@@ -50,3 +51,16 @@ Now every path leads around them, and walking to hit one ends at its near side.
 
 **D-017 · A coin decides every tick who acts first.** *Why*: waves march in step and strike in the same tick. With a fixed order one side won every even duel
 between minions, its middle wave always pushed, and it won 61% of 57 matches. Taking turns was no better, because the blows fall at regular ticks.
+
+**D-018 · Bot levels differ in what they see, aim, time and plan, all in one file.** *Why*: `skill.ts` is the only place that knows levels, so the league can change
+one single skill and measure what it is worth. In team fights no skill alone moves the result by more than about 5%, only all of them together make a level.
+
+**D-019 · Whoever cannot move squeezes past others.** *Why*: two champions in a narrow passage could block each other for over a minute, and a Lantern could close a path.
+Bodies still count in fights, because it takes 0.6 s without any progress.
+
+**D-020 · Waves spread their blows, and bots watch who will strike when.** *Why*: every minion chose the closest enemy in the same moment, so up to one in six
+went from healthy to dead at once. Nobody could last-hit those, neither bots nor people. Now friends who are already busy with a target make it less attractive,
+and everybody starts to strike in a rhythm of its own.
+
+**D-021 · The Hearth sends everybody off with a wind.** *Why*: the way back to the lane was the dullest part of a match, about 25 s without a decision.
+It ends with the first blow, so it never decides a fight.
