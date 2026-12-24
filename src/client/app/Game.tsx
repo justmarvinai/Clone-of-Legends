@@ -10,11 +10,13 @@ import { MatchView } from '../ui/match/MatchView.tsx';
 import { PauseMenu } from '../ui/menu/PauseMenu.tsx';
 import { landOf } from '../ui/minimap/land.ts';
 import { PerfPanel } from '../ui/PerfPanel.tsx';
+import panel from '../ui/panel.module.css';
 import { text } from '../ui/text.ts';
 import { TestPanel } from '../ui/yard/TestPanel.tsx';
 import { TrainingPanel } from '../ui/yard/TrainingPanel.tsx';
 import css from './Game.module.css';
 import type { Choice } from './launch.ts';
+import { renew, startOver } from './renew.ts';
 import { useInterfaceScale } from './scale.ts';
 import { useSettings } from './settings.ts';
 
@@ -37,7 +39,19 @@ export function Game({ choice, onLeave, onAgain }: GameProps) {
   return (
     <div className={css.game} style={{ '--ui': ui }}>
       <div ref={stage} className={css.stage} />
-      {failure && <div className={css.message}>{failure}</div>}
+      {failure && (
+        <div className={css.message} role="alert">
+          {failure}
+          <div className={css.ways}>
+            <button type="button" className={panel.button} data-main onClick={() => startOver(choice)}>
+              {text.tryAgain}
+            </button>
+            <button type="button" className={panel.button} onClick={onLeave}>
+              {text.toLobby}
+            </button>
+          </div>
+        </div>
+      )}
       {!ready && !failure && (
         <div className={css.message}>
           <span className={css.dialLoader} style={{ rotate: `${loading * 180 - 90}deg` }} />
@@ -126,9 +140,10 @@ function useSession(stage: RefObject<HTMLDivElement | null>, choice: Choice) {
         setFailure(text.noWebgl);
       }
     };
-    start().catch((error) => {
+    start().catch(async (error) => {
       console.error(error);
-      if (!cancelled) setFailure(text.loadFailed);
+      if (cancelled || (await renew(choice)) || cancelled) return;
+      setFailure(text.loadFailed);
     });
     return () => {
       cancelled = true;

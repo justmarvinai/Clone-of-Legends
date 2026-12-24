@@ -77,11 +77,28 @@ export class Assets {
   }
 }
 
+/** Pauses in milliseconds before the next attempt. */
+const PAUSES = [400, 1200];
+
+/** One hiccup of the connection must not end the start of a match with its many files. */
+async function patiently<T>(load: () => Promise<T>): Promise<T> {
+  for (const pause of PAUSES) {
+    try {
+      return await load();
+    } catch {
+      await new Promise((done) => setTimeout(done, pause));
+    }
+  }
+  return load();
+}
+
 /** Built models are packed, see `packModels` in vite.config.ts. The browser unpacks them itself. */
 async function fetchModel(url: string): Promise<ArrayBuffer> {
-  const answer = await fetch(url);
-  if (!answer.ok) throw new Error(`Could not load ${url}: ${answer.status}`);
-  const bytes = await answer.arrayBuffer();
+  const bytes = await patiently(async () => {
+    const answer = await fetch(url);
+    if (!answer.ok) throw new Error(`Could not load ${url}: ${answer.status}`);
+    return answer.arrayBuffer();
+  });
   const start = new Uint8Array(bytes, 0, 2);
   // While developing, and wherever a server has unpacked them already, they arrive as they are.
   if (start[0] !== 0x1f || start[1] !== 0x8b) return bytes;
@@ -114,7 +131,7 @@ async function loadModel(name: string): Promise<ModelAsset> {
 async function loadPicture(name: string): Promise<Texture> {
   const url = pictures[`/assets/${name}.webp`];
   if (!url) throw new Error(`Unknown asset: ${name}`);
-  const texture = await new TextureLoader().loadAsync(url);
+  const texture = await patiently(() => new TextureLoader().loadAsync(url));
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.minFilter = LinearMipmapLinearFilter;
   texture.colorSpace = SRGBColorSpace;

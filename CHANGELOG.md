@@ -33,6 +33,7 @@ Ten champions, so that in every match ten different ones meet.
 - The performance test showed no gates, and bots gave up on giants behind a wall.
 - Status badges of champion abilities showed technical names instead of a text.
 - No match could be started on the live site: a helper for shadows needed WebAssembly, which the security rules of the site forbid. The browser tests now run with the same rules.
+- "Some files could not be loaded" also appeared when the page had been open during an update, because the files of the old version were gone. The page now loads itself again and starts the chosen match. Short hiccups of the connection are bridged, and if loading fails for good there are buttons to try again or go back to the lobby.
 
 ## [0.4.0] - 2026-12-24
 

@@ -152,6 +152,8 @@ Champion assets load only for the ten in the match. Dynamic resolution keeps the
 - Hobby is for personal, non-commercial use.
 - Assets are generated on a dev machine and committed. Vercel never needs Python.
 - `main` is production, so every push goes live. Nothing is pushed without a green `pnpm check` and `pnpm build`.
+- Files of an old version are gone as soon as a new one is live. A page that was open all the time notices when a start fails, loads itself again
+  and goes on with the chosen match (`src/client/app/renew.ts`). Downloads are tried three times.
 - The user owns the Vercel project. The repo only provides a standard Vite build and `vercel.json`.
 
 ## Testing

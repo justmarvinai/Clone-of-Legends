@@ -45,6 +45,13 @@
   text-align: center;
 }
 
+/* Nobody is left alone with a message. */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, 190px);
+  gap: 12px;
+}
+
 /* The shadow of a sundial walks from sunrise to sunset while the files arrive. */
 .dialLoader {
   width: 6px;

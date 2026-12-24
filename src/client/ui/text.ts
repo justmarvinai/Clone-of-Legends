@@ -22,7 +22,9 @@ export const text = {
   desktopOnly: 'Sunderlight needs a mouse and a keyboard. Please open it on a computer.',
   noWebgl:
     'Your browser could not start 3D graphics (WebGL 2). Please turn on hardware acceleration or try another browser.',
-  loadFailed: 'Some files could not be loaded. Please check your connection and reload the page.',
+  loadFailed: 'Some files could not be loaded. Please check your connection.',
+  tryAgain: 'Try again',
+  toLobby: 'Back to the lobby',
   loading: 'Winding the sundial',
   paused: 'Paused',
   resume: 'Back to the lane',
