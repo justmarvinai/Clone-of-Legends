@@ -34,39 +34,19 @@ export function campCost(world: World, bot: Bot): { index: number; cost: number 
   const best = { index: -1, cost: 60 };
   const own = team.senses.team;
   world.match!.camps.forEach(({ spot }, i) => {
-    const foreign = spot.side !== own;
-    // Hunting on foreign ground is for those who know that its owner is elsewhere.
-    if (
-      foreign &&
-      (bot.skill.macro < 3 || unit.level < 6 || bot.health < 0.6 || !isDeserted(world, bot, spot.x, spot.y))
-    )
-      return;
+    if (spot.side !== own) return;
     // The player hunts here: every camp is theirs.
     if (team.humans.some(({ hero }) => hero?.role === 'wild')) return;
     const walk = (hypot(spot.x - unit.x, spot.y - unit.y) * 1.25) / MOVE_SPEED;
     const wait = Math.max(0, team.senses.campAt[i] - world.time - walk);
     const { buff } = world.match!.rules.camps[spot.camp];
     // Being a little early is fine, standing there for half a minute is not.
-    const cost = walk + wait * 1.5 + Math.max(0, wait - 5) * 3 - (buff ? 5 : 0) + (foreign ? 8 : 0);
+    const cost = walk + wait * 1.5 + Math.max(0, wait - 5) * 3 - (buff ? 5 : 0);
     if (cost >= best.cost) return;
     best.cost = cost;
     best.index = i;
   });
   return best;
-}
-
-/** Most of the others have just been seen, and nobody of them is close to this place. */
-function isDeserted(world: World, { team, unit }: Bot, x: number, y: number): boolean {
-  let known = 0;
-  for (const { id, alive } of team.senses.rivals) {
-    const memory = team.senses.memory.get(id);
-    if (!alive) known++;
-    else if (memory && world.time - memory.at < 6) {
-      if (hypot(memory.x - x, memory.y - y) < 45) return false;
-      known++;
-    }
-  }
-  return known >= 4 && team.influence.risk(x, y, unit) < 0.3;
 }
 
 /** A lane in which an enemy stands far from home while a friend is close. */

@@ -15,7 +15,7 @@ There is no boosted level above Master (`USER_QUESTIONS.md` Q7).
 
 | Layer | Rate | Decides |
 |---|---|---|
-| **Team captain** | 1 Hz | objective, group, defend, siege, retreat, trade sides of the map |
+| **Team captain** | 1 Hz | objective, group, defend, siege, retreat, end it |
 | **Role planner** | 2 Hz | lane, freeze or push, roam, clear route, gank, recall, buy, ward |
 | **Tactics** | 8 Hz | trade, all-in, poke, peel, disengage, tower dive, target choice |
 | **Execution** | up to 60 Hz | spacing, kiting, last-hit timing, aiming, dodging, combos |
@@ -53,6 +53,10 @@ Things worth knowing:
   building lost matches with 10,000 gold ahead. From Veteran on, three enemies on their way to the base are an alarm.
 - Whoever is far away takes the way over the own Hearth when recalling is faster than walking.
 - A tower falls without a wave when enough healthy champions stand there and hardly anybody defends (`siege.ts`).
+- **Ending it is a sum.** Two fallen enemies are worth nothing when they are back before the group has crossed the map. Masters compare
+  the way with the respawn times on the scoreboard, and then walk past every wave. Enemies far away only count once no recall helps them.
+- The open Daywell is defended as long as an enemy stands in front of it (`lastStand`), not only for the seconds after a blow.
+- Hunting in the camps of the others and swapping sides of the map looked clever and lost matches. Both are gone.
 - With three enemies down, a good team ends the match instead of going shopping, even when it is hurt. An open Daywell in
   reach always comes first (`lastBlow`), then an unguarded building of the base (`openPrize`).
 - A hunter without a camp hides next to a lane instead of waiting at an empty one (`lurk`).
@@ -80,7 +84,7 @@ the danger map of one side. It shows both sides, so it is for development and no
 | Steps between attacks | hardly | sometimes | often | always |
 | Combos | single spells | basic | full | full, tracks cooldowns |
 | Fights it takes | nearly any | fair ones | fair ones | those it expects to win |
-| Map play | stays in lane | answers fights, hunts, wards a little | rotates, sets up objectives, ends matches | defends early, trades sides, hunts on foreign ground |
+| Map play | stays in lane | answers fights, hunts, wards a little | rotates, sets up objectives, ends matches | leaves lost duels in time, watches respawn times, marches to end it |
 | Tower dives | never on purpose | when obvious | calculated | coordinated |
 | **Measured**: creep score at 10:00 | 36 | 44 | 51 | 59 |
 | **Measured**: dodged shots per bot and match | 1 | 4 | 11 | 42 |

@@ -2,7 +2,7 @@
  * Many matches between bots, spread over all processor cores. Answers: does a better level win more often, is every
  * champion about equally strong, how long do matches take, and does anybody stand around?
  *   pnpm league --count 24                        adept against adept
- *   pnpm league --a veteran --b adept --count 24  who wins? Sides change after every match
+ *   pnpm league --a veteran --b adept --count 24  who wins? Every lineup is played twice with sides swapped
  *   pnpm league --a veteran --tweak '{"macro":1}' --b veteran --minutes 20   what is a single skill worth?
  *   pnpm league --seed 100 --workers 2 --json /tmp/league.json
  */
@@ -58,9 +58,11 @@ async function run(): Promise<void> {
     minutes: Number(values.minutes),
   };
   const count = Number(values.count);
+  const even = season.a === season.b && Object.keys(season.tweak).length === 0;
   const orders = Array.from(
     { length: count },
-    (_, i): Order => ({ seed: Number(values.seed) + i, side: (i % 2) as 0 | 1 }),
+    // Who has the better champions must not decide about levels, so both play both sides of a lineup.
+    (_, i): Order => ({ seed: Number(values.seed) + (even ? i : i >> 1), side: (i % 2) as 0 | 1 }),
   );
   const played: { side: 0 | 1; result: Result }[] = [];
   await Promise.all(

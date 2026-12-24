@@ -251,6 +251,36 @@ describe('skill points', () => {
   });
 });
 
+describe('a lost duel in the lane', () => {
+  /** Minute 4: two against one in the lane, and the one has less than half of its health. */
+  const leaves = (level: Level) => {
+    const { world, director } = setUp(5, level);
+    play(world, director, 1);
+    world.tick = 240 * 60;
+    world.time = 240;
+    const line = director.teams[0].lanes[1];
+    const bot = director.bots.find(({ unit, hero }) => unit.team === 0 && hero.role === 'mid')!;
+    const rivals = world.heroes.filter((unit) => unit.team === 1).slice(0, 2);
+    let left = 0;
+    for (let i = 0; i < 60; i++) {
+      put(world, bot.unit, line.point(line.length / 2).x, 0);
+      rivals.forEach((rival, k) => {
+        put(world, rival, line.point(line.length / 2).x + 7, k * 3 - 1);
+        rival.health = rival.stats.health;
+      });
+      bot.unit.health = bot.unit.stats.health * 0.4;
+      play(world, director, 1 / 60);
+      if (bot.retreating) left++;
+    }
+    return left > 20;
+  };
+
+  it('is left in time by the best players, and too late by the others', () => {
+    expect(leaves('master')).toBe(true);
+    expect(leaves('adept')).toBe(false);
+  }, 20_000);
+});
+
 describe('the base in danger', () => {
   /** Three enemies near the last buildings of the other side, everybody else far away. Who is called home? */
   const called = (level: Level) => {
@@ -291,7 +321,13 @@ describe('the base in danger', () => {
   }, 20_000);
 
   /** Minute 20. The way over the High Road is open for one side, `cores` too. Everybody stands where `place` says. */
-  const open = (level: Level, side: 0 | 1, cores: boolean, place: (unit: Unit, seat: number) => number[]) => {
+  const open = (
+    level: Level,
+    side: 0 | 1,
+    cores: boolean,
+    place: (unit: Unit, seat: number) => number[],
+    back = 0,
+  ) => {
     const { world, director } = setUp(3, level);
     play(world, director, 1);
     world.tick = 1200 * 60;
@@ -306,9 +342,13 @@ describe('the base in danger', () => {
     world.heroes.forEach((unit, i) => {
       const [x, y] = place(unit, i % 5);
       put(world, unit, x, y);
+      // Three of the others have fallen and will be back in so many seconds.
+      if (back === 0 || unit.team === side || i % 5 > 2) return;
+      unit.alive = false;
+      unit.respawnAt = world.time + back;
     });
     for (let i = 0; i < 90; i++) {
-      for (const unit of world.heroes) unit.health = unit.stats.health;
+      for (const unit of world.heroes) if (unit.alive) unit.health = unit.stats.health;
       play(world, director, 1 / 60);
     }
     return director.teams;
@@ -330,6 +370,16 @@ describe('the base in danger', () => {
     );
     expect(dawn.objective).toEqual({ kind: 'push', lane: 0 });
     expect(dawn.finishing).toBe(true);
+  }, 20_000);
+
+  it('is only worth the long way when the fallen are still gone on arrival', () => {
+    const ends = (back: number) => {
+      const place = ({ team }: Unit, seat: number) =>
+        team === 0 ? [-60, 52 + seat * 2] : [110, seat * 2 - 4];
+      return open('master', 0, false, place, back)[0].finishing;
+    };
+    expect(ends(15)).toBe(false);
+    expect(ends(80)).toBe(true);
   }, 20_000);
 });
 

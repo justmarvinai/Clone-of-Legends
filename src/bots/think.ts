@@ -13,6 +13,9 @@ import { canStandAt, isEscorted, lastBlow, openPrize, towerOver } from './siege.
 import { breakWards, putWard } from './wards.ts';
 import { approach, camp, joinHunt, wait } from './wild.ts';
 
+/** Below this chance a duel in the lane is lost. */
+const LOST = 0.4;
+
 export function think(world: World, bot: Bot): void {
   const { unit, team, hero } = bot;
   // Fingers first: whoever is stepping out of a shot does not think about gold.
@@ -89,7 +92,10 @@ function wantsOut(world: World, bot: Bot, fight: Fight): boolean {
   const safe = skill.combos === 2 && fight.foes.length > 0 && fight.chances > 0.68;
   const hunted = safe && fight.foes.some((foe) => bot.distanceTo(foe) < foe.stats.range + 2);
   const stay = (bot.isCareless(world) ? 0.08 : 0) + (safe && !hunted ? 0.1 : 0);
-  const limit = Math.max(0.12, base + temper.care - stay);
+  // The best players know when a duel is lost, and leave the lane while they still can.
+  const alone = !defending && world.time < GROUP_FROM && fight.foes.length > 0;
+  const lost = skill.macro === 3 && alone && fight.chances < LOST ? 0.16 : 0;
+  const limit = Math.max(0.12, base + temper.care + lost - stay);
   const ending = skill.macro >= 2 && team.isEnding() && fight.foes.length === 0 && isOnTheWay(world, bot);
   if (ending) bot.retreating = false;
   else if (bot.health < limit) bot.retreating = true;

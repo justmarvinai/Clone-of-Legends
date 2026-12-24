@@ -15,9 +15,13 @@ export const GROUP_FROM = 840;
 /** A plan has to be this much better before everybody turns around. */
 const INERTIA = 9;
 const FINISH = 'end it';
-/** Average distance to the base of the others from which on nobody turns around any more. */
-const NEARLY_THERE = 75;
+/** Average distance to the base of the others from which on nobody turns around any more: closer than a recall is long. */
+const NEARLY_THERE = 45;
 const AT_THE_DOOR = 30;
+/** Distance a group covers per second on its way, measured along the straight line. */
+const PACE = 4.4;
+/** Seconds it takes to break what is left once it is there. */
+const BREAK_IN = 8;
 
 export interface Option {
   name: string;
@@ -72,6 +76,10 @@ function isStillGood(world: World, { objective, party }: Team): boolean {
   }
   return objective.kind !== 'gather' || world.time < objective.at;
 }
+
+/** Who will not be back in so many seconds. The scoreboard tells it to everybody who looks. */
+const stillDown = (world: World, team: Team, seconds: number) =>
+  team.senses.rivals.filter(({ alive, respawnAt }) => !alive && respawnAt - world.time > seconds).length;
 
 const fallen = (team: Team) => team.senses.rivals.filter(({ alive }) => !alive).length;
 
@@ -172,8 +180,10 @@ function push(world: World, team: Team, alive: Bot[], macro: number): Option | n
   // The way into the base is open and hardly anybody is home: now or never.
   if (open >= 0) {
     const way = wayTo(team, open, ready);
-    // Those at the other end of the map count like the fallen, once the own people are nearly there.
-    const gone = down + (macro >= 2 && way < NEARLY_THERE ? awayFrom(world, team, open) : 0);
+    // Those at the other end of the map count like the fallen, once the own people are so close that no recall helps.
+    const gone =
+      (macro >= 3 ? stillDown(world, team, way / PACE + BREAK_IN) : down) +
+      (macro >= 2 && way < NEARLY_THERE ? awayFrom(world, team, open) : 0);
     if (gone >= 2 && ready.length > 5 - gone) {
       const objective: Objective = { kind: 'push', lane: open };
       const score = 78 + gone * 4 + (way < AT_THE_DOOR ? 14 : 0);
@@ -187,9 +197,7 @@ function push(world: World, team: Team, alive: Bot[], macro: number): Option | n
   const party = ready.filter((bot) => bot !== team.sideBot);
   const { eclipseUntil } = world.match!.teams[team.senses.team];
   const strong = eclipseUntil > world.time ? 10 : 0;
-  // Most of them are seen far away: whatever they do there, this side of the map pays for it. Giants still come first.
-  const away = macro >= 3 ? Math.max(0, awayFrom(world, team, lane) - 2) * 3 : 0;
-  const score = 40 + down * 5 + strong + away + (open === lane ? 6 : 0) + (wish ? 14 : 0);
+  const score = 40 + down * 5 + strong + (open === lane ? 6 : 0) + (wish ? 14 : 0);
   return { name: `push ${lane}`, objective: { kind: 'push', lane }, score, party, hold: 12 };
 }
 
