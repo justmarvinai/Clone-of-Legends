@@ -19,6 +19,7 @@ import {
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { worldLight } from '../../../src/client/render/light/world.ts';
+import { hideOutline } from '../../../src/client/render/shadows.ts';
 import { unitMaterial } from '../../../src/client/render/units/material.ts';
 import { Brush } from './brush.ts';
 import { bastianShots } from './champions/bastian.ts';
@@ -60,6 +61,7 @@ function dress(gltf: GLTF, clip?: string, at = 0): Object3D {
   copy.traverse((node) => {
     const mesh = node as SkinnedMesh;
     if (!mesh.isMesh) return;
+    hideOutline(mesh);
     const { map, normalMap } = mesh.material as MeshStandardMaterial;
     mesh.material = unitMaterial({ map, normalMap });
     mesh.castShadow = mesh.receiveShadow = true;

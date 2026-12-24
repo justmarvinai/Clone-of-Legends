@@ -26,6 +26,7 @@ import {
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { useWorldLight, worldLight } from '../../../src/client/render/light/world.ts';
+import { castShadow, hideOutline } from '../../../src/client/render/shadows.ts';
 import { unitMaterial } from '../../../src/client/render/units/material.ts';
 
 const query = new URLSearchParams(location.search);
@@ -76,8 +77,8 @@ function figure(gltf: GLTF): Object3D {
     if (!mesh.isMesh) return;
     const { map, normalMap } = mesh.material as MeshStandardMaterial;
     mesh.material = unitMaterial({ map, normalMap, world: mode === 'world' });
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    hideOutline(mesh);
+    castShadow(mesh);
     mesh.frustumCulled = false;
   });
   return copy;

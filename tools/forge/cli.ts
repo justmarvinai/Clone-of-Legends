@@ -3,6 +3,7 @@
  *
  *   pnpm forge juno gate      builds models
  *   pnpm forge juno --quick   half the detail, into tools/forge/out, for looking at a shape
+ *   pnpm forge outlines       only adds the simple shapes for shadows to models that have none
  *   pnpm forge grounds        paints the grounds
  *   pnpm forge items [brew]   builds the props of the shop into tools/forge/out, all or those with this in their name
  *   pnpm forge pictures       renders portraits, icons and medals from the finished models. The item pictures
@@ -15,6 +16,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
+import { addOutlines } from './outline.ts';
 
 const root = new URL('../../', import.meta.url);
 
@@ -67,4 +69,8 @@ if (!what) {
 }
 if (what === 'pictures') await pictures(rest);
 else if (what === 'grounds') python('forge.paint_ground', rest);
-else python('forge.build', [what, ...rest]);
+else {
+  // The simple shapes for shadows are part of every build. `outlines` adds those that are missing.
+  if (what !== 'outlines') python('forge.build', [what, ...rest]);
+  await addOutlines(new URL('assets/', root));
+}

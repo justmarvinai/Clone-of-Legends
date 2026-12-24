@@ -11,7 +11,7 @@ const files = readdirSync(folder).filter((name) => name.endsWith('.glb'));
 function describeModel(name: string) {
   const bytes = readFileSync(new URL(name, folder));
   return JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString()) as {
-    meshes: { primitives: { indices: number }[] }[];
+    meshes: { primitives: { indices: number; extras?: { outline?: { start: number; count: number } } }[] }[];
     accessors: { count: number }[];
     animations?: { name: string; extras?: { hit?: number; stride?: number } }[];
     skins?: { joints: number[] }[];
@@ -28,7 +28,7 @@ const budgets: [rule: RegExp, triangles: number, size: number][] = [
   [/^eclipse\./, 9_000, 650],
   [/^ruin_/, 3_500, 200],
   [/^beacon_/, 5_000, 250],
-  [/^daywell_/, 8_000, 350],
+  [/^daywell_/, 8_000, 370],
   [/^(rampart|bastion)_/, 2_500, 150],
   [/^hearth_/, 4_000, 200],
   [/^stall_/, 6_000, 250],
@@ -71,11 +71,17 @@ describe('models', () => {
     const { meshes, accessors, skins } = describeModel(name);
     const triangles = meshes
       .flatMap(({ primitives }) => primitives)
-      .reduce((sum, { indices }) => sum + accessors[indices].count / 3, 0);
+      .reduce(
+        (sum, { indices, extras }) => sum + (extras?.outline?.start ?? accessors[indices].count) / 3,
+        0,
+      );
     const champion = champions.some(({ id }) => name === `${id}.glb`);
     const [, most, size] = champion ? [/./, 12_000, 1_100] : budgets.find(([rule]) => rule.test(name))!;
     expect(triangles).toBeLessThanOrEqual(most);
     expect(statSync(new URL(name, folder)).size / 1024).toBeLessThan(size);
+    // Shadows are drawn with a simple shape. Without it a big fight costs a fifth more triangles.
+    const [{ extras }] = meshes[0].primitives;
+    if (triangles >= 300) expect(extras?.outline?.count).toBeLessThan(triangles * 1.6);
     // The crowd shader has room for this many bones.
     if (skins) expect(skins[0].joints.length).toBeLessThanOrEqual(64);
   });
