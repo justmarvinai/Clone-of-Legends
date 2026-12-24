@@ -27,6 +27,12 @@ describe('start from the address', () => {
     expect(own?.talismans).toEqual(['unbind', 'waygate']);
   });
 
+  it('takes the difficulty, and Adept without a known one', () => {
+    expect(readLaunch('?match')?.difficulty).toBe('adept');
+    expect(readLaunch('?match&difficulty=master')?.difficulty).toBe('master');
+    expect(readLaunch('?match&difficulty=godlike')?.difficulty).toBe('adept');
+  });
+
   it('knows the yard and the performance test', () => {
     expect(readLaunch('?yard&champion=brannoch')).toEqual({ map: 'sundial', champion: 'brannoch' });
     expect(readLaunch('?test')?.benchmark).toBe(true);

@@ -8,6 +8,7 @@ import {
   FLAG,
   type FromWorker,
   type HostCommand,
+  type Level,
   type Seat,
   type ToWorker,
   type UnitView,
@@ -41,6 +42,9 @@ export interface SessionOptions {
   seed: number;
   /** Takes a seat in a full match. Without it the champion trains alone. */
   seat?: Seat;
+  /** How well the bots play. */
+  difficulty?: Level;
+  minds?: boolean;
   minute?: number;
   at?: readonly [x: number, y: number];
   /** Measures the quality levels while the camera glides over a crowded fight. */
@@ -121,8 +125,8 @@ export class Session {
 
     this.worker = new Worker(new URL('../../worker/main.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => this.receive(data);
-    const { map, champion, level, seed, seat, minute, at } = options;
-    this.post({ type: 'start', map, champion, level, seed, seat, minute, at });
+    const { map, champion, level, seed, seat, difficulty, minds, minute, at } = options;
+    this.post({ type: 'start', map, champion, level, seed, seat, difficulty, minds, minute, at });
   }
 
   /** Runs once the first snapshots are here, so that every figure is prepared before the curtain opens. */
@@ -249,6 +253,10 @@ export class Session {
     if (message.type === 'match') {
       receive(message.view);
       this.picture.world.follow(message.view);
+      return;
+    }
+    if (message.type === 'minds') {
+      useMatch.setState({ minds: message.view });
       return;
     }
     this.snapshots.push(message, performance.now());

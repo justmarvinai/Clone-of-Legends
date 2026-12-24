@@ -1,6 +1,5 @@
 import { Director } from '../bots/director.ts';
 import { fillTeam } from '../bots/lineup.ts';
-import { STEADY } from '../bots/skill.ts';
 import { content, rivalOf } from '../content/index.ts';
 import type { Command } from '../sim/core/commands.ts';
 import { DAWN, DT, DUSK } from '../sim/core/constants.ts';
@@ -9,11 +8,13 @@ import type { Unit } from '../sim/core/unit.ts';
 import { World } from '../sim/core/world.ts';
 import { canSee } from '../sim/systems/vision.ts';
 import { SnapshotEncoder } from './encode.ts';
-import type { FromWorker, HostCommand, MatchView, Seat, StartOptions } from './protocol.ts';
+import { readMinds } from './minds.ts';
+import type { FromWorker, HostCommand, MatchView, MindsView, Seat, StartOptions } from './protocol.ts';
 import { Reporter } from './report.ts';
 
 /** Ticks between two reports about the match. */
 const REPORT_EVERY = 6;
+const MINDS_EVERY = 12;
 
 /** Owns one running match. Free of worker specifics, so tests can drive it directly. */
 export class SimHost {
@@ -26,6 +27,7 @@ export class SimHost {
   private ack = 0;
   private sentVisuals = -1;
   private readonly clock: () => number;
+  private readonly showsMinds: boolean;
 
   /** Plays the other nine champions of a full match. */
   private director: Director | null = null;
@@ -33,19 +35,21 @@ export class SimHost {
 
   constructor(options: StartOptions, clock: () => number = () => 0) {
     this.clock = clock;
+    this.showsMinds = options.minds ?? false;
     this.world = new World(content, { seed: options.seed, map: options.map });
     this.rivalDef = rivalOf(options.champion);
     this.player = options.seat ? this.takeSeat(options, options.seat) : this.enterYard(options);
     this.world.events.length = 0;
   }
 
-  private takeSeat({ champion, seed, minute = 0, at }: StartOptions, seat: Seat): Unit {
+  private takeSeat({ champion, seed, difficulty = 'adept', minute = 0, at }: StartOptions, seat: Seat): Unit {
     const { world } = this;
     const player = world.join(champion, seat.team, seat.role, seat);
-    for (const team of [0, 1] as const) fillTeam(world, team);
-    if (minute > 0) this.runAhead(minute * 60, new Director(world, seed));
+    for (const team of [0, 1] as const) fillTeam(world, team, seed);
+    const levels = [difficulty, difficulty] as const;
+    if (minute > 0) this.runAhead(minute * 60, new Director(world, seed, { levels }));
     if (at) world.grid.nearestWalkable(at[0], at[1], player.def.radius, player);
-    this.director = new Director(world, seed, STEADY, [player.id]);
+    this.director = new Director(world, seed, { levels, humans: [player.id] });
     this.reporter = new Reporter(world, player);
     return player;
   }
@@ -68,6 +72,7 @@ export class SimHost {
     for (let left = Math.round(seconds / DT); left > 0; left--) {
       director?.update(world);
       world.step();
+      director?.listen(world);
       world.events.length = 0;
     }
   }
@@ -111,6 +116,12 @@ export class SimHost {
     return reporter.report(world, world.match);
   }
 
+  /** What the bots think, when somebody wants to know. */
+  minds(): MindsView | null {
+    const { world, director, showsMinds } = this;
+    return showsMinds && director && world.tick % MINDS_EVERY === 1 ? readMinds(world, director) : null;
+  }
+
   recycle(buffer: ArrayBuffer): void {
     if (this.spare.length < 8) this.spare.push(buffer);
   }
@@ -120,6 +131,7 @@ export class SimHost {
     const started = this.clock();
     this.director?.update(world);
     world.step();
+    this.director?.listen(world);
     const buffer = encoder.encode(world, this.player, this.spare.pop());
     const cost = this.clock() - started;
     const events = world.events.filter((event) => this.isKnown(event));
