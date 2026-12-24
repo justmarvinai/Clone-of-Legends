@@ -3,6 +3,7 @@
  * what a single skill is worth when it comes to blows.
  *   pnpm brawl --a veteran --b adept --count 200
  *   pnpm brawl --a adept --tweak '{"dodge":1}' --b adept --count 400 --level 9
+ *   pnpm brawl --b veteran --champions             which champions win their fights?
  */
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
@@ -34,6 +35,8 @@ interface Outcome {
   taken: number;
   dodged: number;
   dodgedBy: number;
+  /** Champions of both sides, the own one first. */
+  crews: [string[], string[]];
 }
 
 /** At this minute teams walk together. */
@@ -97,6 +100,7 @@ function brawl(seed: number, { a, b, tweak, level, seconds }: Plan): Outcome {
       .filter((unit) => unit.team === team)
       .reduce((sum, { hero }) => sum + hero!.damage.champions, 0);
   const other = 1 - side;
+  const crew = (team: number) => world.heroes.filter((unit) => unit.team === team).map(({ def }) => def.id);
   return {
     kills: fallen(other),
     deaths: fallen(side),
@@ -106,6 +110,7 @@ function brawl(seed: number, { a, b, tweak, level, seconds }: Plan): Outcome {
     taken: damage(other),
     dodged: dodged(side),
     dodgedBy: dodged(other),
+    crews: [crew(side), crew(other)],
   };
 }
 
@@ -120,6 +125,7 @@ async function run(): Promise<void> {
       seconds: { type: 'string', default: '35' },
       seed: { type: 'string', default: '1000' },
       workers: { type: 'string', default: String(availableParallelism()) },
+      champions: { type: 'boolean', default: false },
     },
   });
   const plan: Plan = {
@@ -146,9 +152,9 @@ async function run(): Promise<void> {
     all.reduce((sum, one) => sum + pick(one), 0) / all.length;
   const ahead = mean(({ kills, deaths }) => kills - deaths);
   const spread = Math.sqrt(mean(({ kills, deaths }) => (kills - deaths - ahead) ** 2) / all.length);
-  const wins = mean(({ kills, deaths, left, theirs }) =>
-    kills > deaths || (kills === deaths && left > theirs) ? 1 : 0,
-  );
+  const won = ({ kills, deaths, left, theirs }: Outcome) =>
+    kills > deaths || (kills === deaths && left > theirs);
+  const wins = mean((outcome) => (won(outcome) ? 1 : 0));
   const ratio = mean(({ dealt, taken }) => (dealt - taken) / Math.max(1, dealt + taken));
   const blur = Math.sqrt(
     mean(({ dealt, taken }) => ((dealt - taken) / Math.max(1, dealt + taken) - ratio) ** 2) / all.length,
@@ -160,10 +166,33 @@ async function run(): Promise<void> {
       `health left ${mean(({ left }) => left).toFixed(2)} : ${mean(({ theirs }) => theirs).toFixed(2)}, ` +
       `dodged ${mean(({ dodged }) => dodged).toFixed(1)} : ${mean(({ dodgedBy }) => dodgedBy).toFixed(1)}`,
   );
+  if (values.champions) console.log(rank(all, won));
 }
 
 if (isMainThread) await run();
 else {
   const { plan, seeds } = workerData as { plan: Plan; seeds: number[] };
   parentPort!.postMessage(seeds.map((seed) => brawl(seed, plan)));
+}
+
+/** Share of fights won by the side of each champion, the strongest first. */
+function rank(all: readonly Outcome[], won: (outcome: Outcome) => boolean): string {
+  const table = new Map<string, { fights: number; wins: number }>();
+  for (const outcome of all) {
+    outcome.crews.forEach((names, i) => {
+      for (const name of names) {
+        const row = table.get(name) ?? { fights: 0, wins: 0 };
+        row.fights++;
+        if (won(outcome) === (i === 0)) row.wins++;
+        table.set(name, row);
+      }
+    });
+  }
+  return [...table]
+    .map(([name, { fights, wins }]) => ({ name, fights, share: wins / fights }))
+    .sort((x, y) => y.share - x.share)
+    .map(
+      ({ name, fights, share }) => `${name.padEnd(10)} wins ${(share * 100).toFixed(0)}% of ${fights} fights`,
+    )
+    .join('\n');
 }

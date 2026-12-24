@@ -51,7 +51,7 @@ One human plays with 4 allied bots against 5 enemy bots.
 | `pnpm match --seed 1 --log` | a whole match between bots at about 40 times the speed, with everything important that happened |
 | `node tools/look/shoot.ts --time 600 --out /tmp/map -- 0,0 fight` | pictures of any place on the map at any minute, see the head of the file |
 | `pnpm league --a veteran --b adept --count 24` | many matches on all cores: who wins, how long, champions, creep score, who stands idle |
-| `pnpm brawl --a veteran --b adept --tweak '{"dodge":0.2}'` | 160 team fights in a few seconds: what is one skill worth? |
+| `pnpm brawl --a veteran --b adept --tweak '{"dodge":0.2}'` | 200 team fights in a few seconds: what is one skill worth? With `--champions`: who wins their fights? |
 | `pnpm soak --minutes 5 --seed 1 --crowd 150` | simulation with random commands: finds broken states, measures ticks |
 | `pnpm chaos --minutes 20 --seed 1` | ten champions with random items do random things on the big map: finds broken states when many effects meet |
 | `pnpm forge juno gate` | builds models. Also `pnpm forge grounds` and `pnpm forge pictures` (portraits, icons, the item pictures need `pnpm forge items` first) |
