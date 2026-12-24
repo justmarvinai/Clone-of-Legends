@@ -47,6 +47,11 @@ function settle(world: World, unit: Unit, killer: Unit): void {
       return;
     case 'ward':
       if (!killer.hero || unit.def.detects) return;
+      if (unit.def.worth) {
+        // Something that belongs to a champion, not a Lantern.
+        giveGold(world, killer, unit.def.worth.gold, unit);
+        return;
+      }
       killer.hero.lanternsBroken++;
       giveGold(world, killer, rules.lantern.gold, unit);
       return;

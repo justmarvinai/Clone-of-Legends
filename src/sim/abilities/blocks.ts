@@ -1,6 +1,7 @@
 /** Building blocks shared by ability scripts. New mechanics become blocks here, not special cases elsewhere. */
 import type { StatMod } from '../core/defs.ts';
 import { addEffect, type EffectDef } from '../core/effects.ts';
+import { segmentDistance } from '../core/math.ts';
 import { canStrike, setMod, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { type DamageType, dealDamage } from '../systems/damage.ts';
@@ -112,6 +113,29 @@ export function enemiesInCone(
     const width = Math.asin(Math.min(1, unit.def.radius / gap));
     return Math.acos(Math.max(-1, Math.min(1, (dx * dirX + dy * dirY) / gap))) <= spread / 2 + width;
   });
+}
+
+/** Living enemies that touch a straight strip, the closest one first. */
+export function enemiesOnLine(
+  world: World,
+  source: Unit,
+  x: number,
+  y: number,
+  dirX: number,
+  dirY: number,
+  length: number,
+  width: number,
+): Unit[] {
+  const along = (unit: Unit) => (unit.x - x) * dirX + (unit.y - y) * dirY;
+  const reach = width / 2;
+  return world.units
+    .filter(
+      (unit) =>
+        canStrike(source, unit) &&
+        segmentDistance(unit.x, unit.y, x, y, x + dirX * length, y + dirY * length) <=
+          reach + unit.def.radius,
+    )
+    .sort((a, b) => along(a) - along(b));
 }
 
 /** Tells the client about an effect that happens at once. */

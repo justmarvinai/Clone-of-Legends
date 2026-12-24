@@ -124,6 +124,8 @@ export interface Unit {
   facingLocked: boolean;
   /** What a champion is doing besides walking and casting. The meaning belongs to the champion, 0 is nothing. */
   stance: number;
+  /** Signs of abilities on this unit, see `marks.ts`. */
+  marks: number;
   /** Per team: whether it sees this unit. Only kept up to date on maps with fog. */
   seen: [boolean, boolean, boolean];
   /** Number of the brush patch it stands in, 0 for none. */
@@ -200,6 +202,7 @@ export function createUnit(id: number, def: UnitDef, defIndex: number, spawn: Ma
     lastDashAt: -1e9,
     facingLocked: false,
     stance: 0,
+    marks: 0,
     seen: [true, true, true],
     brush: 0,
     stealthUntil: 0,

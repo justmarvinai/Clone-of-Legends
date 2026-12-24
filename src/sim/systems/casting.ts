@@ -49,8 +49,10 @@ export function requestCast(world: World, unit: Unit, slot: Slot, x: number, y: 
 
 function fits(unit: Unit, other: Unit, side: TargetSide): boolean {
   const { kind } = other.def;
+  if (side === 'friend') return other.team === unit.team && kind === 'champion';
   if (side === 'ally') return other.team === unit.team && other !== unit && kind === 'champion';
   if (other.team === unit.team || other.guarded) return false;
+  if (side === 'rival') return kind === 'champion';
   if (side === 'prey') return kind === 'monster' || kind === 'minion';
   return kind !== 'structure' && kind !== 'ward';
 }
@@ -75,7 +77,7 @@ export function aimedUnit(
     best = other;
     bestGap = gap;
   }
-  return best;
+  return best ?? (side === 'friend' ? unit : null);
 }
 
 function beginCast(

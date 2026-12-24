@@ -8,6 +8,9 @@ export type HitHandler = (world: World, shot: Projectile, target: Unit) => void;
 /** Returns true when the shot flies on through the target. */
 export type PierceHandler = (world: World, shot: Projectile, target: Unit) => boolean;
 
+/** A line shot has flown its whole way. Walls and hits that stop it do not count. */
+export type EndHandler = (world: World, shot: Projectile) => void;
+
 export interface Projectile {
   id: number;
   active: boolean;
@@ -27,6 +30,7 @@ export interface Projectile {
   hits: number[];
   onHit: HitHandler | null;
   onPierce: PierceHandler | null;
+  onEnd: EndHandler | null;
 }
 
 function obtain(world: World, source: Unit, visual: string, speed: number): Projectile {
@@ -49,6 +53,7 @@ function obtain(world: World, source: Unit, visual: string, speed: number): Proj
       hits: [],
       onHit: null,
       onPierce: null,
+      onEnd: null,
     };
     world.projectiles.push(shot);
   }
@@ -65,6 +70,7 @@ function obtain(world: World, source: Unit, visual: string, speed: number): Proj
   shot.hits.length = 0;
   shot.onHit = null;
   shot.onPierce = null;
+  shot.onEnd = null;
   return shot;
 }
 
@@ -94,6 +100,7 @@ export interface LineShot {
   radius: number;
   visual: string;
   onPierce: PierceHandler;
+  onEnd?: EndHandler;
 }
 
 export function launchLine(world: World, source: Unit, line: LineShot): Projectile {
@@ -103,6 +110,7 @@ export function launchLine(world: World, source: Unit, line: LineShot): Projecti
   shot.radius = line.radius;
   shot.remaining = line.range;
   shot.onPierce = line.onPierce;
+  shot.onEnd = line.onEnd ?? null;
   return shot;
 }
 
@@ -176,6 +184,10 @@ function updateLine(world: World, shot: Projectile): void {
   shot.x = toX;
   shot.y = toY;
   shot.remaining -= step;
-  if (shot.remaining <= 1e-6 || stopsShot(world, shot.source.team, fromX, fromY, toX, toY))
+  if (stopsShot(world, shot.source.team, fromX, fromY, toX, toY)) {
     shot.active = false;
+  } else if (shot.remaining <= 1e-6) {
+    shot.active = false;
+    shot.onEnd?.(world, shot);
+  }
 }

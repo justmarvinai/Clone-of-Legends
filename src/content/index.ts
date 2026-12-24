@@ -3,6 +3,10 @@ import { minions } from './armies/minions.ts';
 import { towers } from './armies/towers.ts';
 import { brannoch } from './champions/brannoch/index.ts';
 import { juno } from './champions/juno/index.ts';
+import { kessrith } from './champions/kessrith/index.ts';
+import { lamp, oona } from './champions/oona/index.ts';
+import { vespera } from './champions/vespera/index.ts';
+import { ysolde } from './champions/ysolde/index.ts';
 import { common } from './common/index.ts';
 import { lanternUnits } from './common/lantern.ts';
 import { items } from './items/index.ts';
@@ -22,6 +26,11 @@ export const content: Content = {
   units: [
     juno,
     brannoch,
+    ysolde,
+    kessrith,
+    vespera,
+    oona,
+    lamp,
     ...rivals,
     ...minions,
     ...towers,

@@ -12,6 +12,8 @@ export interface Zone {
   until: number;
   /** Units inside can only be seen from inside. */
   hides: boolean;
+  /** Darkness: friends of the source inside are only seen from this close. 0 for zones with light. */
+  shade: number;
   tick: ZoneHook | null;
 }
 
@@ -24,6 +26,7 @@ export interface ZoneOptions {
   radius: number;
   duration: number;
   hides?: boolean;
+  shade?: number;
   /** Runs every tick while the zone lasts. */
   tick?: ZoneHook;
 }
@@ -39,6 +42,7 @@ export function createZone(world: World, source: Unit, options: ZoneOptions): Zo
     startsAt: world.time,
     until: world.time + options.duration,
     hides: options.hides ?? false,
+    shade: options.shade ?? 0,
     tick: options.tick ?? null,
   };
   world.zones.push(zone);

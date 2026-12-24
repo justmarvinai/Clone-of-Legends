@@ -1,7 +1,7 @@
 import type { TeamId } from '../core/constants.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
-import { insideZone } from './zones.ts';
+import { insideZone, type Zone } from './zones.ts';
 
 /** Ticks between two looks around of a team. Ten times per second is faster than anybody notices. */
 const LOOK_EVERY = 6;
@@ -26,15 +26,24 @@ export function canSee(world: World, team: TeamId, unit: Unit): boolean {
   if (isHidden(world, unit) && !unit.seen[team]) return false;
   if (world.map.fog && !unit.seen[team]) return false;
   for (const zone of world.zones) {
-    if (!zone.hides || !insideZone(zone, unit)) continue;
-    let found = false;
-    for (const other of world.units) {
-      if (other.team === team && other.alive && insideZone(zone, other)) {
-        found = true;
-        break;
-      }
+    if (!zone.hides && zone.shade === 0) continue;
+    if (insideZone(zone, unit) && isConcealed(world, team, zone, unit)) return false;
+  }
+  return true;
+}
+
+/** Whether smoke or darkness keeps a unit inside of it from being seen. */
+function isConcealed(world: World, team: TeamId, zone: Zone, unit: Unit): boolean {
+  if (!zone.hides && zone.source.team !== unit.team) return false;
+  if (!zone.hides && team !== 2 && unit.revealedUntil[team] > world.time) return false;
+  for (const other of world.units) {
+    if (other.team !== team || !other.alive) continue;
+    if (zone.hides) {
+      if (insideZone(zone, other)) return false;
+      // Lanterns are no help in the dark.
+    } else if (other.def.kind !== 'ward' && Math.hypot(other.x - unit.x, other.y - unit.y) <= zone.shade) {
+      return false;
     }
-    if (!found) return false;
   }
   return true;
 }

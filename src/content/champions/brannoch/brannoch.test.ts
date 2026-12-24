@@ -1,28 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { Slot } from '../../../sim/core/constants.ts';
-import type { MapSpawn } from '../../../sim/core/mapdef.ts';
-import { World } from '../../../sim/core/world.ts';
 import { hasStatus } from '../../../sim/systems/status.ts';
 import { ofType, run } from '../../../sim/testkit.ts';
-import { content } from '../../index.ts';
+import { duel, YARD_X, YARD_Y } from '../../testkit.ts';
 
-/** Open ground in the yard, away from every wall. */
-const X = -22;
-const Y = 6;
+const [X, Y] = [YARD_X, YARD_Y];
 
 function scene(others: [string, 0 | 1, number, number][], level = 6) {
-  const spawns: MapSpawn[] = [
-    { def: 'brannoch', team: 0, x: X, y: Y },
-    ...others.map(([def, team, x, y]) => ({ def, team, x: X + x, y: Y + y }) as MapSpawn),
-  ];
-  const world = new World(content, { seed: 3, map: 'yard', empty: true, spawns });
-  const [brannoch, ...units] = world.units;
-  world.setLevel(brannoch, level);
-  brannoch.health = brannoch.stats.health;
-  brannoch.mana = brannoch.stats.mana;
-  const cast = (slot: Slot, x: number, y: number) =>
-    world.issue(brannoch.id, { type: 'cast', slot, x: X + x, y: Y + y });
-  return { world, brannoch, units, cast };
+  const { hero, ...rest } = duel('brannoch', others, level);
+  return { ...rest, brannoch: hero };
 }
 
 describe('Brannoch', () => {

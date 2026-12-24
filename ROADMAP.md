@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status: M3 is built and waits for the user's test break. M4 starts after the user's feedback and GO.**
+**Status: M4 has its GO and is being built.**
 
 The first public release is the full game, not a prototype. Milestones are build order. The riskiest things come first:
 does it _feel_ right (M1), does it _look_ right (M2), is it _fun against bots_ (M4).
@@ -72,7 +72,7 @@ _Done when_: you approve the style, and the performance scene meets its budget o
 - [x] HUD, minimap, scoreboard, kill feed, pings, lobby, end screen
 - [x] Key to attack champions only
 - [x] Simple bots on all other seats, headless match runner
-- [ ] Test break: the user plays whole matches and reports back
+- [x] Test break: the user gave the GO for M4, without notes on M3
 
 Checked here: 100 headless matches (seeds 101 to 200), all with a winner and without an error. They last 31 minutes on average (18 to 42,
 eight of them over 38), dawn wins 51 and dusk 49. More than four simulated hours of ten champions with random items doing random things

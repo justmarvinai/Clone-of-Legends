@@ -83,7 +83,102 @@ const brannoch: Preset = {
   }),
 };
 
-const presets: readonly Preset[] = [juno, brannoch];
+const ysolde: Preset = {
+  champion: 'ysolde',
+  roles: ['high', 'wild'],
+  loadout: (role) => ({
+    talismans: ['blink', role === 'wild' ? 'brand' : role === 'high' ? 'waygate' : 'stoneskin'],
+    oaths: ['long_blade', 'unbowed', 'last_word'],
+  }),
+  build: (role) => ({
+    start: [STARTER[role] ?? 'apprentice_blade', 'glowroot'],
+    items: [
+      'worn_boots',
+      'quarrels_end',
+      'drillmaster_boots',
+      'twin_verdict',
+      'butchers_almanac',
+      'second_wind_harness',
+      'gravediggers_spade',
+    ],
+  }),
+};
+
+const kessrith: Preset = {
+  champion: 'kessrith',
+  roles: ['wild', 'high'],
+  loadout: (role) => ({
+    talismans: ['blink', role === 'wild' ? 'brand' : 'cinder_trail'],
+    oaths: ['red_harvest', 'second_helping', 'last_word'],
+  }),
+  build: (role) => ({
+    start: [STARTER[role] ?? 'apprentice_blade', 'glowroot'],
+    items: [
+      'worn_boots',
+      'quiet_knife',
+      'ghostmarch_boots',
+      'cutpurse_gloves',
+      'hollow_needle',
+      'second_wind_harness',
+      'gravediggers_spade',
+    ],
+  }),
+};
+
+const vespera: Preset = {
+  champion: 'vespera',
+  roles: ['mid', 'support'],
+  loadout: (role) => ({
+    talismans: ['blink', role === 'support' ? 'shared_breath' : 'cinder_trail'],
+    oaths: ['struck_match', 'deep_well', 'slow_bloom'],
+  }),
+  build: (role) => ({
+    start: [STARTER[role] ?? 'cracked_prism', 'glowroot'],
+    items: [
+      'worn_boots',
+      'struck_tuning_fork',
+      'scribes_slippers',
+      'crown_of_noon',
+      'cleanlight_lens',
+      'slowburn_censer',
+      'folding_screen',
+    ],
+  }),
+};
+
+const oona: Preset = {
+  champion: 'oona',
+  roles: ['support', 'mid'],
+  loadout: (role) => ({
+    talismans: ['blink', role === 'mid' ? 'cinder_trail' : 'shared_breath'],
+    oaths: ['open_hand', role === 'mid' ? 'deep_well' : 'night_watch', 'slow_bloom'],
+  }),
+  build: (role) => ({
+    start: [STARTER[role] ?? 'cracked_prism', 'glowroot'],
+    items:
+      role === 'support'
+        ? [
+            'worn_boots',
+            'lullaby_chain',
+            'scribes_slippers',
+            'pilgrims_kettle',
+            'marchers_drum',
+            'tidal_ledger',
+            'crown_of_noon',
+          ]
+        : [
+            'worn_boots',
+            'tidal_ledger',
+            'scribes_slippers',
+            'lullaby_chain',
+            'crown_of_noon',
+            'cleanlight_lens',
+            'slowburn_censer',
+          ],
+  }),
+};
+
+const presets: readonly Preset[] = [juno, brannoch, ysolde, kessrith, vespera, oona];
 
 export function presetOf(champion: string): Preset {
   const preset = presets.find((candidate) => candidate.champion === champion);
