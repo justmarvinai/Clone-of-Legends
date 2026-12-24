@@ -197,6 +197,60 @@ def victory(p, t):
     grab(p, "L", spot, np.array([0.2, -0.1, 0.9]), out=0.8, drop=0.5)
 
 
+def _upright(p, place, lean=(0.06, -0.05), right=(0.72, 0, 0), left=None):
+    """Rifle standing on its butt with the lock turned away from her."""
+    x = np.array([lean[0], lean[1], 1.0])
+    x /= np.linalg.norm(x)
+    z = np.cross(x, [0.0, 1.0, 0.0])
+    z /= np.linalg.norm(z)
+    level(p, np.asarray(place, float), np.stack([x, np.cross(z, x), z], axis=1), right=right, left=left)
+
+
+def recall(p, t):
+    """Kneels behind the planted rifle and prays until the bells carry her home."""
+    b = SIN(t)
+    p.move("hips", z=-0.47 + 0.008 * b, x=-0.08).rot("hips", y=3)
+    p.rot("spine", y=8 + 0.8 * b).rot("chest", y=7 + 1.4 * b).rot("head", y=19 + 2.5 * b, z=2 * SIN(t, 1, 0.2))
+    cloth(p, back=16 + 1.5 * SIN(t, 1, 0.2), front=-10, side=1.5 * SIN(t, 1, 0.45))
+    # The veil hangs down although the head is bowed.
+    p.rot("veil1", y=-34).rot("veil2", y=-16).rot("veil3", y=-6)
+    legs(p, (0.32, 0.17, 0.12), (-0.42, -0.17, 0.15), (0, 38))
+    _upright(p, (0.42, 0.0, 0.53), lean=(-0.02, 0.012 * b), right=(0.4, 0, 0), left=(0.54, 0, 0))
+
+
+def taunt(p, t):
+    """Throws the rifle up, lets it turn once like a baton, catches it on target and waves the enemy closer."""
+    out = float(keys(t, (0, 0), (0.12, 1), (0.86, 1), (1, 0)))
+    dip = float(keys(t, (0.04, 0), (0.13, 1), (0.22, 0), (0.47, 0), (0.54, 0.8), (0.64, 0), (1, 0)))
+    point = float(keys(t, (0.48, 0), (0.58, 1), (0.84, 1), (0.96, 0)))
+    p.move("hips", z=-0.012 - 0.09 * dip, y=0.03).rot("hips", x=2 * (1 - point), z=-16 * point, y=3 * dip)
+    p.rot("spine", y=-1.5 + 6 * dip, x=-3 * (1 - point), z=4 - 10 * point).rot("chest", y=-2 - 3 * out + 5 * dip, z=3 - 14 * point)
+    fly = min(1.0, max(0.0, (t - 0.17) / 0.33))
+    p.rot("head", y=3 - 16 * math.sin(math.pi * fly) * out, z=-8 + 40 * point, x=9 * point)
+    cloth(p, back=2 + 7 * dip, front=1, side=-4 * point)
+    stance(p, (0.1 + 0.1 * point, 0.18), (-0.06 - 0.12 * point, -0.16))
+    # Upright, one turn backward in the air, then level.
+    angle = float(keys(t, (0, 87), (0.15, 96), (0.17, 96), (0.5, -264), (0.58, -358), (0.84, -358), (1, -273)))
+    grip = keys(t, (0, (0.34, -0.45, 1.25)), (0.13, (0.42, -0.36, 1.08)), (0.2, (0.44, -0.34, 1.3)), (0.5, (0.44, -0.34, 1.26)), (0.58, (0.46, -0.3, 1.4)), (0.84, (0.46, -0.3, 1.4)), (1, (0.34, -0.45, 1.25)))
+    along = float(keys(t, (0, 0.72), (0.13, 0.4), (0.17, 0.25), (0.5, 0.1), (0.58, -0.07), (0.84, -0.07), (1, 0.72)))
+    a = math.radians(angle)
+    x = np.array([math.cos(a), -0.05 * out, math.sin(a)])
+    x /= np.linalg.norm(x)
+    z = np.cross(x, [0.0, 1.0, 0.0])
+    z /= np.linalg.norm(z)
+    basis = np.stack([x, np.cross(z, x), z], axis=1)
+    place = grip - basis @ np.array([along, 0, 0]) + np.array([0, 0, 0.62 * math.sin(math.pi * fly)])
+    held = fly <= 0.02 or fly >= 0.98
+    level(p, place, basis, right=(along, 0, -0.045 * point) if held else None, left=None)
+    if not held:
+        grab(p, "R", grip, np.array([0.25, 0, 1.0]))
+    # Two fingers call the enemy, twice.
+    come = 0.5 - 0.5 * math.cos(math.tau * 2 * min(1, max(0, (t - 0.62) / 0.22)))
+    rest = p.place("hips", (0.13, 0.4, 0.98))
+    call = np.array([0.58 - 0.16 * come, 0.36, 1.36 + 0.12 * come])
+    grab(p, "L", rest * (1 - point) + call * point, np.array([0.5 - 0.7 * point * come, -0.2, 0.75]), out=0.9, drop=0.4)
+
+
 def clips():
     return [
         Clip("idle", 3.6, idle, loop=True, rate=15),
@@ -211,4 +265,6 @@ def clips():
         Clip("stun", 1.1, stun, loop=True, rate=20),
         Clip("death", 1.3, death),
         Clip("victory", 3.2, victory, rate=20),
+        Clip("recall", 2.8, recall, loop=True, rate=15),
+        Clip("taunt", 2.6, taunt),
     ]

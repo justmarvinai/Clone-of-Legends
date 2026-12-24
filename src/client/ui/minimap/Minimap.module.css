@@ -1,0 +1,14 @@
+.map {
+  display: block;
+  width: 376px;
+  height: 246px;
+  border: 1px solid var(--brass);
+  border-radius: 15px;
+  background: #17161f;
+  box-shadow:
+    0 0 0 4px #17161fcc,
+    0 0 0 5px var(--brass-dim),
+    0 6px 24px #0008;
+  cursor: crosshair;
+  touch-action: none;
+}

@@ -3,6 +3,7 @@ import type { World } from '../core/world.ts';
 import { runsIntoBarrier } from './barriers.ts';
 import { interruptCast } from './casting.ts';
 import { cancelAttack } from './orders.ts';
+import { strengthOf } from './status.ts';
 
 /** A dash, leap, push or knock-up. While it runs, normal walking is off. */
 export interface Motion {
@@ -37,36 +38,57 @@ export function startDash(
   duration: number,
   height: number,
 ): void {
+  const share = 1 - Math.min(0.8, strengthOf(unit, 'hobble'));
+  toX = unit.x + (toX - unit.x) * share;
+  toY = unit.y + (toY - unit.y) * share;
   world.grid.nearestWalkable(toX, toY, unit.def.radius, spot);
+  leap(world, unit, spot.x, spot.y, duration, height);
+  unit.lastDashAt = world.time;
+}
+
+/** Whatever comes next takes over. An own movement that is cut short still cleans up after itself. */
+function endMotion(world: World, unit: Unit): void {
+  const { motion } = unit;
+  if (!motion) return;
+  unit.motion = null;
+  unit.lift = 0;
+  if (!motion.forced) motion.onEnd?.(world, unit);
+}
+
+/** Jumps to a place that is known to be free, for example down from a ledge. */
+export function leap(
+  world: World,
+  unit: Unit,
+  toX: number,
+  toY: number,
+  duration: number,
+  height: number,
+): void {
+  endMotion(world, unit);
   unit.motion = {
     forced: false,
     fromX: unit.x,
     fromY: unit.y,
-    toX: spot.x,
-    toY: spot.y,
+    toX,
+    toY,
     startedAt: world.time,
     duration,
     height,
   };
   unit.path.length = 0;
-  world.emit({
-    type: 'dash',
-    unit: unit.id,
-    fromX: unit.x,
-    fromY: unit.y,
-    toX: spot.x,
-    toY: spot.y,
-    duration,
-  });
+  world.emit({ type: 'dash', unit: unit.id, fromX: unit.x, fromY: unit.y, toX, toY, duration });
 }
 
 export function blink(world: World, unit: Unit, toX: number, toY: number): void {
+  // Also in the middle of a leap, which would carry the unit back otherwise.
+  endMotion(world, unit);
   world.grid.nearestWalkable(toX, toY, unit.def.radius, spot);
   world.emit({ type: 'blink', unit: unit.id, fromX: unit.x, fromY: unit.y, toX: spot.x, toY: spot.y });
   unit.x = spot.x;
   unit.y = spot.y;
   unit.path.length = 0;
   unit.repathAt = 0;
+  unit.lastDashAt = world.time;
 }
 
 /** Runs straight ahead until the way ends at terrain or at an enemy gate. */
@@ -80,10 +102,14 @@ export function startCharge(
   onStep: MotionHook,
   onEnd: MotionHook,
 ): void {
-  const reach = freeWay(world, unit, dirX, dirY, length);
-  const toX = unit.x + dirX * reach;
-  const toY = unit.y + dirY * reach;
-  const duration = Math.max(0.05, reach / speed);
+  const share = 1 - Math.min(0.8, strengthOf(unit, 'hobble'));
+  const reach = freeWay(world, unit, dirX, dirY, length * share);
+  unit.lastDashAt = world.time;
+  // Begun in the air above a rock, it ends beside the rock.
+  world.grid.nearestWalkable(unit.x + dirX * reach, unit.y + dirY * reach, unit.def.radius, spot);
+  const { x: toX, y: toY } = spot;
+  const duration = Math.max(0.05, Math.hypot(toX - unit.x, toY - unit.y) / speed);
+  endMotion(world, unit);
   unit.motion = {
     forced: false,
     fromX: unit.x,
@@ -132,14 +158,18 @@ export function push(
 ): boolean {
   if (!unit.alive || unit.def.anchored) return false;
   const reach = freeWay(world, unit, dirX, dirY, length);
+  // Whoever is struck down in the middle of a leap over a wall lands beside it, not in it.
+  world.grid.nearestWalkable(unit.x + dirX * reach, unit.y + dirY * reach, unit.def.radius, spot);
   interruptCast(world, unit);
   cancelAttack(world, unit);
+  const { x: toX, y: toY } = spot;
+  endMotion(world, unit);
   unit.motion = {
     forced: true,
     fromX: unit.x,
     fromY: unit.y,
-    toX: unit.x + dirX * reach,
-    toY: unit.y + dirY * reach,
+    toX,
+    toY,
     startedAt: world.time,
     duration,
     height,

@@ -32,6 +32,19 @@ and a debug overlay shows why a bot did something.
 - **Threat list**: visible enemy skillshots and zones, with time to impact. A bot may dodge only after its reaction delay.
 - **Champion profile**: combos, preferred range, power spikes, when to use the ultimate, how to play around the unique mechanic.
 
+## What exists since M3
+
+Simple bots with one skill level (`src/bots/skill.ts`), good enough to finish whole matches:
+
+- `director.ts` runs all bots spread over ticks, `senses.ts` holds what a team sees and remembers.
+- `lane.ts`: stand behind the own wave, last hits, poke, push. `wild.ts`: camps, looks for chances in lanes.
+- `team.ts`: push, defend, Siegeback, Colossus, Eclipse, chosen once a second by strength and distance.
+- `fight.ts` and `strength.ts`: who would win here, whom to hit, when to leave. `shopping.ts`: item lists per champion and role.
+- Champion profiles in `profiles/` say how to use each ability.
+- They go home for health, or once enough new gold has come in, and boast now and then after a takedown.
+
+Known limits, all planned for M4: they hardly dodge, do not ward with a plan, ignore pings, and do not work together in fights.
+
 ## Difficulty
 
 | | Novice | Adept (default) | Veteran | Master |

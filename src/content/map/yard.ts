@@ -1,5 +1,5 @@
 import { DAWN, DUSK } from '../../sim/core/constants.ts';
-import type { MapDef, Obstacle } from '../../sim/core/defs.ts';
+import type { MapDef, Obstacle } from '../../sim/core/mapdef.ts';
 
 function box(x: number, y: number, width: number, depth: number, turn = 0, height = 2.6): Obstacle {
   const cos = Math.cos(turn);

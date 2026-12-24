@@ -13,6 +13,8 @@ interface Trace {
   startHeight: number;
   /** Units between the middle of the shooter and the muzzle. The light starts at the muzzle. */
   lead: number;
+  /** Whole way of a shot that flies in an arc. */
+  reach: number;
   x: number;
   y: number;
   seen: boolean;
@@ -53,6 +55,7 @@ export class ShotTraces {
       startY: y,
       startHeight: SHOT_HEIGHT,
       lead: 0,
+      reach: 0,
       x,
       y,
       seen: true,
@@ -65,6 +68,8 @@ export class ShotTraces {
       model.socket('muzzle', muzzle);
       trace.startHeight = muzzle.y;
       trace.lead = Math.hypot(muzzle.x - view.x, -muzzle.z - view.y);
+      const target = view.target ? actors.get(view.target)?.view : undefined;
+      if (target) trace.reach = Math.hypot(target.x - x, target.y - y);
       break;
     }
     return trace;
@@ -79,8 +84,13 @@ export class ShotTraces {
     const fade = trace.seen ? 1 : trace.left / look.linger;
     const back = Math.min(length - lead, look.tail) * (0.4 + 0.6 * fade);
     // High shots come down to chest height on their way.
-    const heightAt = (along: number) =>
-      SHOT_HEIGHT + (startHeight - SHOT_HEIGHT) * Math.exp(-(along - lead) / 2.6);
+    const heightAt = (along: number) => {
+      if (!look.arc || !trace.reach) {
+        return SHOT_HEIGHT + (startHeight - SHOT_HEIGHT) * Math.exp(-(along - lead) / 2.6);
+      }
+      const share = Math.min(1, along / trace.reach);
+      return startHeight + (SHOT_HEIGHT - startHeight) * share + look.arc * 4 * share * (1 - share);
+    };
     const { color } = look;
     const tailX = trace.x - (dx / length) * back;
     const tailY = trace.y - (dy / length) * back;
@@ -96,6 +106,11 @@ export class ShotTraces {
       [color[0], color[1], color[2], fade],
     );
     if (!trace.seen) return;
+    if (look.arc) {
+      const stone = { x: trace.x, y: height, z: -trace.y, life: 0.05, from: 0.62, to: 0.62 };
+      kit.emit({ ...stone, color: [0.52, 0.48, 0.44, 1], shape: 5 });
+      return;
+    }
     const glow = look.orb ?? look.width * 2.2;
     kit.decals.add(2, trace.x, trace.y, glow * 1.6, glow * 1.6, 0, [
       color[0] * 0.4,

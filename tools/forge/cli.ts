@@ -4,7 +4,9 @@
  *   pnpm forge juno gate      builds models
  *   pnpm forge juno --quick   half the detail, into tools/forge/out, for looking at a shape
  *   pnpm forge grounds        paints the grounds
- *   pnpm forge pictures       renders portraits and ability icons from the finished models
+ *   pnpm forge items [brew]   builds the props of the shop into tools/forge/out, all or those with this in their name
+ *   pnpm forge pictures       renders portraits, icons and medals from the finished models. The item pictures
+ *                             need `pnpm forge items` before
  *
  * Models and grounds need Python 3.13 with requirements.txt. FORGE_PYTHON names the interpreter.
  */
@@ -58,7 +60,9 @@ async function pictures(only: string[]): Promise<void> {
 
 const [what, ...rest] = process.argv.slice(2);
 if (!what) {
-  console.log('Usage: pnpm forge <model names> [--quick] | grounds [names] | pictures [parts of names]');
+  console.log(
+    'Usage: pnpm forge <model names> [--quick] | grounds [names] | items [parts of names] | pictures [parts of names]',
+  );
   process.exit(1);
 }
 if (what === 'pictures') await pictures(rest);

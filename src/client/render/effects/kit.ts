@@ -3,6 +3,7 @@ import type { SimEvent } from '../../../sim/core/events.ts';
 import type { UnitActor, UnitActors } from '../units/views.ts';
 import type { Decals } from './decals.ts';
 import type { Particle, Particles, Rgba } from './particles.ts';
+import type { Streaks } from './streaks.ts';
 import type { Trails } from './trails.ts';
 
 /** Mark on the ground that changes over its life by itself. */
@@ -23,29 +24,40 @@ interface LivingMark extends Mark {
   seed: number;
 }
 
+interface Course {
+  draw: (age: number, dt: number) => void;
+  born: number;
+  life: number;
+}
+
 export const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
 /** Tools that effect scripts work with. */
 export class EffectKit {
   readonly particles: Particles;
   readonly decals: Decals;
+  readonly streaks: Streaks;
   readonly trails: Trails;
   readonly actors: UnitActors;
   readonly spot = new Vector3();
   player = 0;
   time = 0;
+  private readonly courses: Course[] = [];
+  private readonly later: { at: number; action: () => void }[] = [];
   private readonly marks: LivingMark[] = [];
   private readonly shakeCamera: (amount: number) => void;
 
   constructor(
     particles: Particles,
     decals: Decals,
+    streaks: Streaks,
     trails: Trails,
     actors: UnitActors,
     shakeCamera: (amount: number) => void,
   ) {
     this.particles = particles;
     this.decals = decals;
+    this.streaks = streaks;
     this.trails = trails;
     this.actors = actors;
     this.shakeCamera = shakeCamera;
@@ -53,6 +65,16 @@ export class EffectKit {
 
   emit(particle: Particle): void {
     this.particles.emit(particle);
+  }
+
+  /** Something that goes on for a while. `draw` runs every frame, `age` goes from 0 to 1. */
+  run(life: number, draw: Course['draw']): void {
+    this.courses.push({ life, draw, born: this.time });
+  }
+
+  /** Runs once, some time later. */
+  after(delay: number, action: () => void): void {
+    this.later.push({ at: this.time + delay, action });
   }
 
   mark(mark: Mark): void {
@@ -74,18 +96,27 @@ export class EffectKit {
   }
 
   /** Shakes the camera when the player causes or feels it, a little when it happens close by. */
-  shake(amount: number, unit: number, x: number, y: number): void {
+  shake(amount: number, unit: number, x: number, y: number, reach = 9): void {
     if (unit === this.player) {
       this.shakeCamera(amount);
       return;
     }
     const hero = this.actors.get(this.player)?.view;
     if (!hero) return;
-    const near = 1 - Math.hypot(x - hero.x, y - hero.y) / 9;
+    const near = 1 - Math.hypot(x - hero.x, y - hero.y) / reach;
     if (near > 0) this.shakeCamera(amount * near * 0.7);
   }
 
-  drawMarks(): void {
+  drawMarks(dt: number): void {
+    for (let i = this.later.length - 1; i >= 0; i--) {
+      if (this.time >= this.later[i].at) this.later.splice(i, 1)[0].action();
+    }
+    for (let i = this.courses.length - 1; i >= 0; i--) {
+      const { born, life, draw } = this.courses[i];
+      const age = (this.time - born) / life;
+      if (age >= 1) this.courses.splice(i, 1);
+      else draw(Math.max(0, age), dt);
+    }
     for (let i = this.marks.length - 1; i >= 0; i--) {
       const { shape, x, y, radius, life, color, angle = 0, spread = 0, born, seed } = this.marks[i];
       const age = Math.max(0, (this.time - born) / life);

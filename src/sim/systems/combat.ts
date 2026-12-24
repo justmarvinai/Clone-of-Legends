@@ -6,10 +6,12 @@ import { CRIT_MULTIPLIER, dealDamage, rollCrit } from './damage.ts';
 import { cancelAttack, pickTarget } from './orders.ts';
 import { launchHoming, type Projectile } from './projectiles.ts';
 import { canAttack } from './status.ts';
-import { canSee } from './vision.ts';
+import { canSee, reveal } from './vision.ts';
 
 /** A started attack still lands when the target slips this far out of range. */
 const WINDUP_LEEWAY = 3;
+/** Seconds an attacker stays visible to the side it attacks. */
+const STRIKE_SHOWS = 0.9;
 const TURN_STEP = (Math.PI / HALF_TURN_TIME) * DT;
 
 export function attackInterval(unit: Unit): number {
@@ -82,7 +84,7 @@ export function updateCombat(world: World, unit: Unit): void {
 
 function validTarget(world: World, unit: Unit): Unit | null {
   const target = unit.target ? world.unit(unit.target) : undefined;
-  return target?.alive && canSee(world, unit.team, target) ? target : null;
+  return target?.alive && !target.guarded && canSee(world, unit.team, target) ? target : null;
 }
 
 function walkTo(unit: Unit, x: number, y: number): void {
@@ -94,8 +96,12 @@ function walkTo(unit: Unit, x: number, y: number): void {
 function engage(world: World, unit: Unit, target: Unit, chase: boolean): void {
   if (!inAttackRange(unit, target)) {
     unit.walking = chase;
-    unit.goalX = target.x;
-    unit.goalY = target.y;
+    // A structure is as solid as rock: walk to the side of it that faces the unit.
+    const { x, y } = target;
+    const solid = target.def.kind === 'structure' ? unit.def.radius + target.def.radius : 0;
+    const share = solid / (Math.hypot(unit.x - x, unit.y - y) || 1);
+    unit.goalX = x + (unit.x - x) * share;
+    unit.goalY = y + (unit.y - y) * share;
     return;
   }
   unit.walking = false;
@@ -121,6 +127,9 @@ function continueAttack(world: World, unit: Unit): void {
   unit.attackReadyAt = unit.attackStartedAt + attackInterval(unit);
   unit.attackCount++;
   world.emit({ type: 'attackLaunch', unit: unit.id, target: target.id });
+  unit.stealthUntil = 0;
+  // Whoever strikes out of the brush gives itself away.
+  if (target.team !== 2 && unit.team !== 2) reveal(world, unit, target.team, STRIKE_SHOWS);
   const crit = rollCrit(world, unit);
   const attack = unit.def.attack!;
   if (attack.projectileSpeed > 0) {
@@ -139,14 +148,15 @@ function strike(world: World, unit: Unit, target: Unit, crit: boolean, visual: s
   const dx = target.x - unit.x;
   const dy = target.y - unit.y;
   const length = Math.hypot(dx, dy) || 1;
-  unit.def.passive?.onAttackHit?.(world, unit, target);
+  for (const effect of unit.effects.slice()) effect.def.onAttackHit?.(world, unit, target, effect);
   dealDamage(world, {
     source: unit,
     target,
     amount: unit.stats.attack * (crit ? CRIT_MULTIPLIER : 1),
     type: 'physical',
     crit,
-    fromAttack: true,
+    cause: 'attack',
+    area: false,
     visual,
     dirX: dx / length,
     dirY: dy / length,

@@ -4,6 +4,37 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions: `0.<milestone>
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+The first whole match: from the first wave to the fall of the Daywell, five against five.
+
+### Added
+
+- The Broken Meridian, 260 by 170 units: three lanes, four wings of jungle, the Seam with its two Hollows, two bases, brush, watchposts, and four ledges where boards with arrows show that champions can jump down.
+- Waves with Rams and Zealots, nine lane towers per side that crack and fall, Beacons, Core towers and the Daywell. Every fallen tower moves the border between day and night.
+- Gold, experience, 16 levels, death timers, recall, bounties, help for a side that is far behind.
+- Six kinds of jungle camps with buffs. Three giants: Siegeback changes sides when beaten, the Colossus walks the Seam and leaves one of six Sigils, the Eclipse turns the whole map to your light.
+- The market with all 68 items, search, suggestions per champion and role, taking a purchase back, selling. Four of them cut healing.
+- Eight Talismans, six large and twelve small Oaths, chosen in the lobby and remembered per champion and role.
+- Fog with real lines of sight, brush, Lanterns, Snuffers, stealth.
+- Interface: lobby, champion panel, market, minimap, scoreboard, news, ping wheel, death view, end screen. Its size and the side of the minimap can be set.
+- Simple bots on the nine other seats. They take last hits, clear camps, shop, fight for giants, defend and end the match.
+- Keys can be changed. New ones: attack champions only, pings, show off.
+- Recall and taunt animations for both champions. The game now has 69 sounds, all made from code.
+- `pnpm match` plays matches between bots without a picture, `pnpm chaos` shakes out broken states with random players, `tools/look` takes pictures of any place at any minute, and `?match&minute=12` starts a match late.
+
+### Changed
+
+- The title screen became a lobby. The practice lane is still there.
+- Performance numbers only appear on request, with `F2`.
+
+### Fixed
+
+- Sparks and splinters of hits were never visible, because they faced away from the camera.
+- Units of both sides now have equal chances when they strike at the same moment.
+- Champions struck down in the middle of a leap over a wall land beside it. A charge begun up there does too.
+- Blink in the middle of a leap works. Before, the leap carried the champion back and Blink was gone.
+
 ## [0.2.0] - 2026-12-23
 
 The game gets its face: a finished piece of the lane at the border of day and night, with two champions.

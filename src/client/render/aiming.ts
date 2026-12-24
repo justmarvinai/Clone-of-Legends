@@ -50,6 +50,8 @@ export function drawAim(
     decals.ring(x, y, atRank(values[targeting.radius], rank), AREA, 0.07, 0.22);
     return;
   }
+  // A targeted ability only has a reach. Whom it takes is shown by the light around the unit.
+  if (targeting.shape === 'unit') return;
   const width = atRank(values[targeting.width], rank);
   if (targeting.shape === 'gate') {
     decals.box(x, y, dirX, dirY, 0.5, width, AREA);

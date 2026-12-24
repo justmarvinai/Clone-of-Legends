@@ -180,6 +180,10 @@ export class PuppetModel implements UnitModel {
     this.animator.play(clip);
   }
 
+  gesture(clip: string): void {
+    this.animator.gesture(clip);
+  }
+
   hit(dirX: number, dirY: number, strength: number): void {
     const cos = Math.cos(this.root.rotation.y);
     const sin = Math.sin(this.root.rotation.y);

@@ -1,5 +1,7 @@
 /** Building blocks shared by ability scripts. New mechanics become blocks here, not special cases elsewhere. */
-import { isEnemy, type Unit } from '../core/unit.ts';
+import type { StatMod } from '../core/defs.ts';
+import { addEffect, type EffectDef } from '../core/effects.ts';
+import { canStrike, setMod, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { type DamageType, dealDamage } from '../systems/damage.ts';
 
@@ -9,6 +11,8 @@ export interface AbilityHit {
   visual: string;
   dirX?: number;
   dirY?: number;
+  /** Set for hits that strike everybody in a place. */
+  area?: boolean;
 }
 
 export function abilityDamage(world: World, source: Unit, target: Unit, hit: AbilityHit): number {
@@ -18,11 +22,41 @@ export function abilityDamage(world: World, source: Unit, target: Unit, hit: Abi
     amount: hit.amount,
     type: hit.type,
     crit: false,
-    fromAttack: false,
+    cause: 'ability',
+    area: hit.area ?? false,
     visual: hit.visual,
     dirX: hit.dirX ?? 0,
     dirY: hit.dirY ?? 0,
   });
+}
+
+/** Extra damage from an item, Oath, buff or passive. It never sets off further extras. */
+export function effectDamage(world: World, source: Unit, target: Unit, hit: AbilityHit): number {
+  const gap = Math.hypot(target.x - source.x, target.y - source.y) || 1;
+  return dealDamage(world, {
+    source,
+    target,
+    amount: hit.amount,
+    type: hit.type,
+    crit: false,
+    cause: 'effect',
+    area: hit.area ?? false,
+    visual: hit.visual,
+    dirX: hit.dirX ?? (target.x - source.x) / gap,
+    dirY: hit.dirY ?? (target.y - source.y) / gap,
+  });
+}
+
+/** Living friends that touch a circle, the unit itself included. */
+export function alliesInCircle(world: World, source: Unit, x: number, y: number, radius: number): Unit[] {
+  return world.units.filter(
+    (unit) =>
+      unit.alive &&
+      unit.team === source.team &&
+      unit.def.kind !== 'structure' &&
+      unit.def.kind !== 'ward' &&
+      Math.hypot(unit.x - x, unit.y - y) <= radius + unit.def.radius,
+  );
 }
 
 /** Closest living enemy inside a cone, measured from (x, y). `spread` is the full opening angle. */
@@ -41,7 +75,7 @@ export function closestInCone(
   let best: Unit | null = null;
   let bestGap = Infinity;
   for (const unit of world.units) {
-    if (unit === exclude || !unit.alive || !isEnemy(source, unit)) continue;
+    if (unit === exclude || !canStrike(source, unit)) continue;
     const dx = unit.x - x;
     const dy = unit.y - y;
     const gap = Math.hypot(dx, dy);
@@ -56,8 +90,7 @@ export function closestInCone(
 /** Living enemies that touch a circle. */
 export function enemiesInCircle(world: World, source: Unit, x: number, y: number, radius: number): Unit[] {
   return world.units.filter(
-    (unit) =>
-      unit.alive && isEnemy(source, unit) && Math.hypot(unit.x - x, unit.y - y) <= radius + unit.def.radius,
+    (unit) => canStrike(source, unit) && Math.hypot(unit.x - x, unit.y - y) <= radius + unit.def.radius,
   );
 }
 
@@ -91,4 +124,19 @@ export function burst(
 ): void {
   const { x, y, dirX = Math.cos(source.facing), dirY = Math.sin(source.facing) } = at;
   world.emit({ type: 'burst', unit: source.id, visual, x, y, dirX, dirY, radius });
+}
+
+const BOOST: EffectDef = { id: 'boost', values: {} };
+
+/** Other stats for a while. The same key again replaces the old values and restarts the time. */
+export function boost(
+  world: World,
+  unit: Unit,
+  key: string,
+  mod: StatMod,
+  seconds: number,
+  source: Unit = unit,
+): void {
+  addEffect(world, unit, BOOST, { key, duration: seconds, source });
+  setMod(unit, key, mod);
 }

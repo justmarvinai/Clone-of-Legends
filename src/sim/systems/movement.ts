@@ -1,21 +1,28 @@
 import { DT } from '../core/constants.ts';
 import { distance, segmentDistance } from '../core/math.ts';
+import { LARGEST } from '../core/neighbours.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 import { routeAroundBarriers } from './barriers.ts';
 import { faceToward } from './combat.ts';
+import { leap } from './motion.ts';
 import { canMove, currentSpeed } from './status.ts';
 
 /** How far ahead a unit looks for others in its way. */
 const LOOK_AHEAD = 1.3;
 const CHASE_REPATH = 0.2;
+/** Units per second while jumping down a ledge. */
+const DROP_SPEED = 13;
 /** Detour angles in radians, tried from small to large. */
 const DETOURS = [0.4, 0.8, 1.2, 1.6, 2.1];
+/** Directions tried when a corner is in the way. */
+const SLIDES = [0.5, -0.5, 1, -1, 1.45, -1.45];
 const SIDE_MEMORY = 0.4;
 /** Largest correction per tick when units overlap. */
 const MAX_SEPARATION = 0.06;
 
 const near: Unit[] = [];
+const around: Unit[] = [];
 
 export function updateMovement(world: World, unit: Unit): void {
   unit.moving = false;
@@ -66,6 +73,7 @@ function followPath(world: World, unit: Unit): number {
       walked += gap;
       unit.pathStep++;
       if (last) arrive(unit);
+      else if (dropsDown(world, unit)) return walked;
       continue;
     }
     const dirX = (wayX - unit.x) / gap;
@@ -83,6 +91,7 @@ function followPath(world: World, unit: Unit): number {
     const nextY = unit.y + stepY * budget;
     faceToward(unit, nextX, nextY);
     if (!world.grid.walkable(nextX, nextY, unit.def.radius)) {
+      if (slideAlongWall(world, unit, stepX, stepY, budget)) return walked + budget;
       recoverFromWall(world, unit, budget);
       return walked;
     }
@@ -94,6 +103,21 @@ function followPath(world: World, unit: Unit): number {
     return walked + budget;
   }
   return walked;
+}
+
+/** At the edge of a ledge the way goes on below. */
+function dropsDown(world: World, unit: Unit): boolean {
+  const { grid } = world;
+  if (grid.drops.size === 0) return false;
+  const drop = grid.drops.get(grid.rowOf(unit.y) * grid.cols + grid.colOf(unit.x));
+  const { path, pathStep } = unit;
+  // The next waypoint is the landing place, or the goal itself when it lies right there.
+  if (!drop) return false;
+  const next = grid.rowOf(path[pathStep * 2 + 1]) * grid.cols + grid.colOf(path[pathStep * 2]);
+  if (next !== drop.cell) return false;
+  leap(world, unit, drop.toX, drop.toY, drop.length / DROP_SPEED, 1.1);
+  unit.repathAt = 0;
+  return true;
 }
 
 function arrive(unit: Unit): void {
@@ -110,12 +134,28 @@ function waitInCrowd(unit: Unit, gap: number): void {
   if (gap < 2.5 && unit.stuckTime > 0.25) arrive(unit);
 }
 
+/** Others may have pushed the unit off its path. Then a corner is in the way that the path knew nothing about. */
+function slideAlongWall(world: World, unit: Unit, dirX: number, dirY: number, step: number): boolean {
+  for (const turn of SLIDES) {
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    const x = unit.x + (dirX * cos - dirY * sin) * step;
+    const y = unit.y + (dirX * sin + dirY * cos) * step;
+    if (!world.grid.walkable(x, y, unit.def.radius)) continue;
+    unit.x = x;
+    unit.y = y;
+    unit.repathAt = 0;
+    return true;
+  }
+  return false;
+}
+
 function recoverFromWall(world: World, unit: Unit, step: number): void {
   const spot = { x: unit.x, y: unit.y };
   unit.repathAt = 0;
-  if (world.grid.walkable(unit.x, unit.y, unit.def.radius)) return;
   if (!world.grid.nearestWalkable(unit.x, unit.y, unit.def.radius, spot)) return;
-  const gap = distance(unit.x, unit.y, spot.x, spot.y) || 1;
+  const gap = distance(unit.x, unit.y, spot.x, spot.y);
+  if (gap === 0) return;
   const share = Math.min(1, step / gap);
   unit.x += (spot.x - unit.x) * share;
   unit.y += (spot.y - unit.y) * share;
@@ -128,7 +168,8 @@ function makesWay(minion: Unit, champion: Unit): boolean {
 
 /** Somebody stands on the goal and the unit already touches them: this is as close as it gets. */
 function takenBySomeone(world: World, unit: Unit, x: number, y: number): boolean {
-  for (const other of world.units) {
+  if (distance(unit.x, unit.y, x, y) > (unit.def.radius + LARGEST) * 2) return false;
+  for (const other of world.neighbours.near(x, y, unit.def.radius + LARGEST, around)) {
     if (other === unit || !other.alive || other.motion || other.moving || other.id === unit.target) continue;
     if (makesWay(other, unit)) continue;
     const together = unit.def.radius + other.def.radius;
@@ -141,8 +182,9 @@ function takenBySomeone(world: World, unit: Unit, x: number, y: number): boolean
 /** Angle to turn away from the wanted direction, NaN when every way is blocked. */
 function findDetour(world: World, unit: Unit, dirX: number, dirY: number, ahead: number): number {
   near.length = 0;
-  for (const other of world.units) {
-    if (other === unit || !other.alive || other.motion || other.id === unit.target) continue;
+  const farthest = unit.def.radius + LARGEST + ahead;
+  for (const other of world.neighbours.near(unit.x, unit.y, farthest, around)) {
+    if (other === unit || other.motion || other.id === unit.target) continue;
     if (makesWay(other, unit)) continue;
     const reach = unit.def.radius + other.def.radius + ahead;
     const dx = other.x - unit.x;
@@ -215,13 +257,13 @@ function isFree(world: World, unit: Unit, dirX: number, dirY: number, turn: numb
 
 /** Gently pushes overlapping units apart. Whoever walks gives way to whoever stands. */
 export function separateUnits(world: World): void {
-  const { units } = world;
-  for (let i = 0; i < units.length; i++) {
-    const a = units[i];
+  world.neighbours.fill(world.units);
+  for (const a of world.units) {
     if (!a.alive || a.motion) continue;
-    for (let j = i + 1; j < units.length; j++) {
-      const b = units[j];
-      if (!b.alive || b.motion) continue;
+    // Every pair once: the larger body looks for the smaller one, equal ones go by their number.
+    for (const b of world.neighbours.near(a.x, a.y, a.def.radius * 2, around)) {
+      if (b === a || b.motion || b.def.radius > a.def.radius) continue;
+      if (b.def.radius === a.def.radius && b.id < a.id) continue;
       const together = a.def.radius + b.def.radius;
       let dx = b.x - a.x;
       let dy = b.y - a.y;

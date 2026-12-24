@@ -1,6 +1,6 @@
 import type { UnitActor } from '../units/views.ts';
 import { type DamageEvent, type EffectKit, rand } from './kit.ts';
-import { DUST, EMBER, fallbackLook, GOLD, hitColors, INCENSE, SHOT_HEIGHT, shotLooks } from './looks.ts';
+import { DUST, EMBER, fallbackLook, GOLD, hitLooks, INCENSE, SHOT_HEIGHT, shotLooks } from './looks.ts';
 import type { Rgba } from './particles.ts';
 
 /** Composed particle effects that several scripts share. Each fires once and needs no further care. */
@@ -93,8 +93,10 @@ export function impact(kit: EffectKit, event: DamageEvent, heavy: number, straw:
   const x = event.x - event.dirX * 0.35;
   const z = -(event.y - event.dirY * 0.35);
   const y = SHOT_HEIGHT * 0.92;
-  const color = hitColors[event.visual] ?? (shotLooks[event.visual] ?? fallbackLook).color;
-  const light = event.visual === 'minion.mallet' ? 0.5 : 1;
+  const look = hitLooks[event.visual];
+  const color = look?.color ?? (shotLooks[event.visual] ?? fallbackLook).color;
+  const light = look?.size ?? 1;
+  if (look?.claws) slashes(kit, x, y, z, color, light);
   kit.emit({
     x,
     y,
@@ -136,6 +138,27 @@ export function impact(kit: EffectKit, event: DamageEvent, heavy: number, straw:
     });
   }
   if (straw) strawBurst(kit, x, y, z, Math.round(5 * heavy), event.dirX, event.dirY);
+}
+
+/** Three short cuts of light across the body. */
+function slashes(kit: EffectKit, x: number, y: number, z: number, color: Rgba, size: number): void {
+  const lean = rand(0, 1) < 0.5 ? -1 : 1;
+  for (let i = -1; i <= 1; i++) {
+    kit.emit({
+      x: x + i * 0.34 * size - lean * 0.5,
+      y: y + 0.55,
+      z,
+      vx: lean * 7,
+      vy: -8,
+      life: 0.13,
+      delay: (i + 1) * 0.02,
+      from: 0.16 * size,
+      to: 0.04,
+      color,
+      shape: 2,
+      glow: 1,
+    });
+  }
 }
 
 function strawBurst(

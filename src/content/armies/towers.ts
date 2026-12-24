@@ -1,5 +1,6 @@
-import { emptyStats, type UnitDef } from '../../sim/core/defs.ts';
-import type { Unit } from '../../sim/core/unit.ts';
+import { emptyStats, type Stats, type UnitDef } from '../../sim/core/defs.ts';
+import type { EffectDef } from '../../sim/core/effects.ts';
+import { setMod, type Unit } from '../../sim/core/unit.ts';
 import type { World } from '../../sim/core/world.ts';
 import { inAttackRange } from '../../sim/systems/combat.ts';
 import { canSee } from '../../sim/systems/vision.ts';
@@ -8,7 +9,7 @@ import { canSee } from '../../sim/systems/vision.ts';
 const OUTRAGE = 1.5;
 
 function guard(world: World, unit: Unit): void {
-  if (world.time - unit.lastDamagedAt > 3) {
+  if (unit.def.undying && world.time - unit.lastDamagedAt > 3) {
     unit.health = Math.min(unit.stats.health, unit.health + unit.stats.health * 0.01);
   }
   const offender = findOffender(world, unit);
@@ -38,7 +39,9 @@ function isTarget(world: World, unit: Unit, other: Unit): boolean {
   return (
     other.alive &&
     other.team !== unit.team &&
+    other.team !== 2 &&
     other.def.kind !== 'training' &&
+    other.def.kind !== 'ward' &&
     inAttackRange(unit, other) &&
     canSee(world, unit.team, other)
   );
@@ -54,30 +57,129 @@ function findOffender(world: World, unit: Unit): Unit | null {
   return null;
 }
 
-/** Undying until M3 brings the fall of towers and what follows from it. */
-function tower(side: 'dawn' | 'dusk'): UnitDef {
+/** How buildings take and deal damage. */
+const masonry: EffectDef = {
+  id: 'structure.masonry',
+  values: {
+    /** Without enemy minions this close only a share of the damage gets through. */
+    escortRange: 11,
+    unescorted: 0.34,
+    /** Shots in a row on the same champion hurt this much more each, up to a limit. */
+    ramp: 0.4,
+    rampMax: 1.2,
+    rampMemory: 4,
+    /** Attack gained per minute, until the match has lasted this many minutes. */
+    attackPerMinute: 9,
+    attackMinutes: 24,
+    /** From this minute on the walls crumble: more damage gets through with every minute, so no match lasts forever. */
+    crumbleFrom: 26,
+    crumblePerMinute: 0.1,
+  },
+  onTick(world, unit, { def: { values }, state }) {
+    const minute = Math.min(values.attackMinutes, Math.floor(world.time / 60));
+    if (!unit.def.attack || !world.match || minute === (state.minute ?? 0)) return;
+    state.minute = minute;
+    setMod(unit, 'age', { flat: { attack: values.attackPerMinute * minute } });
+  },
+  beforeDamageDealt(world, _unit, info, { def: { values }, state }) {
+    const { target } = info;
+    if (target.def.towerShare) {
+      info.amount = target.stats.health * target.def.towerShare;
+      info.type = 'true';
+    } else if (target.def.kind === 'champion') {
+      const again = state.target === target.id && world.time - state.at < values.rampMemory;
+      state.shots = again ? state.shots + 1 : 0;
+      state.target = target.id;
+      state.at = world.time;
+      info.amount *= 1 + Math.min(values.rampMax, state.shots * values.ramp);
+    }
+  },
+  beforeDamageTaken(world, unit, info, { def: { values } }) {
+    if (info.cause === 'ability') {
+      info.amount = 0;
+      return;
+    }
+    info.amount *= 1 + Math.max(0, world.time / 60 - values.crumbleFrom) * values.crumblePerMinute;
+    const { source } = info;
+    if (!world.match || source.def.kind === 'minion' || source.def.kind === 'monster') return;
+    const escorted = world.units.some(
+      (other) =>
+        other.team === source.team &&
+        other.alive &&
+        (other.def.kind === 'minion' || other.def.kind === 'monster') &&
+        Math.hypot(other.x - unit.x, other.y - unit.y) <= values.escortRange + unit.def.radius,
+    );
+    if (!escorted) info.amount *= values.unescorted;
+  },
+};
+
+interface Building {
+  id: string;
+  look: string;
+  stats: Partial<Stats>;
+  radius?: number;
+  height?: number;
+  attack?: boolean;
+  respawn?: number;
+  undying?: boolean;
+}
+
+function building(side: 'dawn' | 'dusk', plan: Building): UnitDef {
+  const { id, look, stats, radius = 1.55, height = 8.4, attack = true, respawn, undying } = plan;
   return {
-    id: `tower.${side}`,
-    look: `tower_${side}`,
+    id: `${id}.${side}`,
+    look: `${look}_${side}`,
     kind: 'structure',
-    radius: 1.55,
-    height: 8.4,
+    radius,
+    height,
     base: {
       ...emptyStats(),
-      health: 3200,
       armor: 45,
       resist: 45,
-      attack: 150,
+      attack: attack ? 150 : 0,
       attackSpeed: 0.83,
-      range: 7.5,
+      range: 8.6,
+      ...stats,
     },
     growth: {},
-    attack: { windup: 0.25, projectileSpeed: 20, visual: `tower.${side}` },
+    attack: attack ? { windup: 0.25, projectileSpeed: 20, visual: `tower.${side}` } : null,
     abilities: {},
     anchored: true,
-    undying: true,
-    think: guard,
+    undying,
+    respawn,
+    detects: attack ? 9.5 : undefined,
+    passive: masonry,
+    think: attack ? guard : undefined,
   };
 }
 
-export const towers: readonly UnitDef[] = [tower('dawn'), tower('dusk')];
+const PLANS: readonly Building[] = [
+  // Lane section without a match: shoots, but never falls.
+  { id: 'tower', look: 'tower', stats: { health: 3200, range: 7.5 }, undying: true },
+  { id: 'tower.outer', look: 'tower', stats: { health: 3300 } },
+  { id: 'tower.inner', look: 'tower', stats: { health: 3700, attack: 165 } },
+  { id: 'tower.gate', look: 'tower', stats: { health: 3900, attack: 175 } },
+  { id: 'tower.core', look: 'tower', stats: { health: 3000, attack: 165, healthRegen: 3 } },
+  {
+    id: 'beacon',
+    look: 'beacon',
+    stats: { health: 3000, healthRegen: 8, armor: 20, resist: 20 },
+    radius: 1.4,
+    height: 5,
+    attack: false,
+    respawn: 270,
+  },
+  {
+    id: 'daywell',
+    look: 'daywell',
+    stats: { health: 5000, healthRegen: 8, armor: 20, resist: 20 },
+    radius: 3.2,
+    height: 8,
+    attack: false,
+  },
+];
+
+export const towers: readonly UnitDef[] = PLANS.flatMap((plan) => [
+  building('dawn', plan),
+  building('dusk', plan),
+]);

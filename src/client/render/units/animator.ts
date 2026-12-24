@@ -9,12 +9,19 @@ export interface FigureLook {
   casts?: Partial<Record<Slot, string>>;
   /** Clips that replace standing and walking while `UnitView.stance` has this number. */
   stances?: Readonly<Record<number, string>>;
+  /** Replaces standing while there is nobody to fight. */
+  rest?: string;
 }
 
 /** Bones that keep walking while the rest of the body attacks. */
 const LEGS = /^(leg|shin|foot|skirt|coat)/;
 /** Seconds after a fight in which a figure keeps its weapon up. */
 const READY_TIME = 3.5;
+/** Seconds after which a monster lies down again. */
+const CALM_TIME = 2.5;
+/** From this height on a figure counts as flying, and then its legs move as if it went this fast. */
+const AIR = 0.12;
+const AIR_PACE = 2;
 
 interface Layer {
   clip: Clip;
@@ -30,6 +37,8 @@ interface Action {
   /** Before the blow the simulation leads the clip, afterwards it plays on by itself. */
   released: boolean;
   ending: boolean;
+  /** Runs at its own pace and ends with the first step or blow. */
+  gesture?: boolean;
 }
 
 const scratch = new Float32Array(64 * BONE_STRIDE);
@@ -48,6 +57,8 @@ export class Animator {
   private readyLeft = 0;
   private moving = 0;
   private dead = 0;
+  /** Seconds without walking or fighting. */
+  private calm = CALM_TIME;
 
   constructor({ bones, clips }: ClipSet, look: FigureLook) {
     this.look = look;
@@ -105,6 +116,12 @@ export class Animator {
     this.readyLeft = READY_TIME;
   }
 
+  /** Something without a blow, from its first pose on. */
+  gesture(name: string): void {
+    const action = this.start(name);
+    if (action) action.released = action.gesture = true;
+  }
+
   update(view: UnitView, speed: number, dt: number, time: number): void {
     const alive = (view.flags & FLAG.alive) !== 0;
     this.followAction(view, dt);
@@ -112,12 +129,14 @@ export class Animator {
     this.dead = alive ? 0 : this.dead + dt;
     if (!alive) this.action = null;
     const walking = speed > 0.35;
+    this.calm = walking || view.target || view.action !== ACTION.none ? 0 : this.calm + dt;
     this.moving = ease(this.moving, walking ? 1 : 0, 16, dt);
     let base = walking ? 'run' : this.readyLeft > 0 && this.clips.has('ready') ? 'ready' : 'idle';
     const stance = this.look.stances?.[view.stance];
     if (!alive) base = 'death';
     else if (view.flags & (FLAG.stunned | FLAG.airborne) && this.clips.has('stun')) base = 'stun';
     else if (stance) base = stance;
+    else if (this.calm > CALM_TIME && this.look.rest && this.clips.has(this.look.rest)) base = this.look.rest;
     this.standAndWalk(base, view, speed, dt, time);
     const { action } = this;
     if (!action) return;
@@ -138,8 +157,9 @@ export class Animator {
         if (!clip.loop) layer.time = 0;
         continue;
       }
-      // Steps match the ground, whatever the speed is.
-      if (clip.stride > 0) layer.time += (Math.max(speed, 1.2) / clip.stride) * clip.duration * dt;
+      // Steps match the ground, whatever the speed is. In the air one long stride has to do.
+      const pace = view.lift > AIR ? AIR_PACE : Math.max(speed, 1.2);
+      if (clip.stride > 0) layer.time += (pace / clip.stride) * clip.duration * dt;
       else if (clip.name !== 'death') layer.time += dt;
       // Standing figures would otherwise breathe in step with each other.
       const at = clip.name === 'idle' ? time + view.id * 0.7 : layer.time;
@@ -170,7 +190,8 @@ export class Animator {
       // Fast attackers finish the follow-through before the next blow begins.
       const rest = action.clip.duration - action.clip.hit;
       const room = Math.max(0.2, view.attackInterval * 0.72);
-      action.time += dt * Math.max(1, rest / room);
+      action.time += dt * (action.gesture ? 1 : Math.max(1, rest / room));
+      if (action.gesture && this.moving > 0.3) action.ending = true;
       if (action.time > action.clip.duration - 0.16) action.ending = true;
     }
     action.weight = ease(action.weight, action.ending ? 0 : 1, action.ending ? 14 : 26, dt);

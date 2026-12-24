@@ -14,7 +14,7 @@ const CELL = 96;
 const CAPACITY = 512;
 const LIFE = 0.95;
 
-export type NumberStyle = 'physical' | 'magic' | 'true' | 'heal' | 'taken' | 'crit';
+export type NumberStyle = 'physical' | 'magic' | 'true' | 'heal' | 'taken' | 'crit' | 'gold';
 
 const STYLES: Record<NumberStyle, { color: [number, number, number]; size: number }> = {
   physical: { color: [1, 0.72, 0.36], size: 23 },
@@ -23,6 +23,7 @@ const STYLES: Record<NumberStyle, { color: [number, number, number]; size: numbe
   heal: { color: [0.5, 0.92, 0.5], size: 21 },
   taken: { color: [1, 0.36, 0.3], size: 21 },
   crit: { color: [1, 0.86, 0.3], size: 34 },
+  gold: { color: [1, 0.8, 0.25], size: 20 },
 };
 
 /** Sideways drift of numbers that follow each other closely. */
@@ -123,7 +124,7 @@ export class Numbers {
 
   show(x: number, height: number, y: number, amount: number, style: NumberStyle): void {
     const rounded = Math.max(1, Math.round(amount));
-    const text = `${style === 'heal' ? '+' : ''}${rounded}${style === 'crit' ? '!' : ''}`;
+    const text = `${style === 'heal' || style === 'gold' ? '+' : ''}${rounded}${style === 'crit' ? '!' : ''}`;
     const { color, size: base } = STYLES[style];
     const size = base * Math.min(1.5, 0.86 + rounded / 700);
     let width = 0;

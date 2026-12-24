@@ -1,0 +1,55 @@
+.line {
+  position: absolute;
+  top: 156px;
+  left: 50%;
+  z-index: 4;
+  padding: 7px 90px 9px;
+  zoom: var(--ui);
+  translate: -50%;
+  background: linear-gradient(90deg, #14131b00, #14131bd9 24%, #14131bd9 76%, #14131b00);
+  color: #fff0d2;
+  font: 700 30px / 1.15 var(--display);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: announce 3.2s both;
+}
+.line::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, currentColor 30%, currentColor 70%, transparent);
+  animation: shadow 0.6s ease-out;
+}
+.line[data-weight="3"] {
+  font-size: 40px;
+}
+.line[data-weight="1"] {
+  font-size: 25px;
+}
+.line[data-tone="good"] {
+  color: #b4d4ff;
+}
+.line[data-tone="bad"] {
+  color: #ffa893;
+}
+@keyframes announce {
+  0% {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+  6%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes shadow {
+  from {
+    transform: scaleX(0);
+  }
+}

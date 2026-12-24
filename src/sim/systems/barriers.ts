@@ -3,7 +3,7 @@ import { distance, segmentDistance } from '../core/math.ts';
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
 
-/** A straight gate. The other teams cannot walk through it, its own team can. */
+/** A straight gate. The other teams cannot walk through it, its own team can. Screens stop shots instead. */
 export interface Barrier {
   id: number;
   visual: string;
@@ -19,6 +19,8 @@ export interface Barrier {
   /** Units per second along the direction, until `slideUntil`. */
   slide: number;
   slideUntil: number;
+  /** Stops enemy shots that come from the front, and nobody's feet. */
+  screen: boolean;
 }
 
 export interface BarrierOptions {
@@ -32,6 +34,7 @@ export interface BarrierOptions {
   thickness?: number;
   slide?: number;
   slideTime?: number;
+  screen?: boolean;
 }
 
 /** Furthest a gate moves somebody per tick. Faster than any gate slides. */
@@ -52,6 +55,7 @@ export function createBarrier(world: World, source: Unit, options: BarrierOption
     until: world.time + options.duration,
     slide: options.slide ?? 0,
     slideUntil: world.time + (options.slideTime ?? 0),
+    screen: options.screen ?? false,
   };
   world.barriers.push(barrier);
   rethink(world, barrier);
@@ -64,7 +68,25 @@ function rethink(world: World, barrier: Barrier): void {
 }
 
 function stops(barrier: Barrier, unit: Unit): boolean {
-  return unit.team !== barrier.source.team;
+  return !barrier.screen && unit.team !== barrier.source.team;
+}
+
+/** Whether a shot of a team that flies from one point to the next ends at a screen. */
+export function stopsShot(
+  world: World,
+  team: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): boolean {
+  for (const barrier of world.barriers) {
+    if (!barrier.screen || barrier.source.team === team) continue;
+    // Only what comes from the front counts.
+    if ((bx - ax) * barrier.dirX + (by - ay) * barrier.dirY >= 0) continue;
+    if (crosses(barrier, 0, ax, ay, bx, by)) return true;
+  }
+  return false;
 }
 
 function gapTo(barrier: Barrier, x: number, y: number): number {

@@ -4,6 +4,7 @@
  *
  *   pnpm film --champion brannoch --start=-3,0 --rival=0,0.5 --no-waves --out /tmp/gate.png \
  *     "at 540 230; run 400; key KeyQ; film 8 40"
+ *   pnpm film --match "champion=juno&at=-40,60" "right 480 560; film 12 60"     films a match
  *
  * Steps, separated by semicolons:
  *   at x y        moves the mouse          key KeyQ      presses a key (codes as in KeyboardEvent.code)
@@ -34,6 +35,8 @@ const { values, positionals } = parseArgs({
     waves: { type: 'boolean', default: true },
     /** Starts the performance scene instead of the lane. */
     crowd: { type: 'boolean', default: false },
+    /** Films a full match with these parameters, see readLaunch in src/client/app/launch.ts. */
+    match: { type: 'string' },
   },
 });
 
@@ -198,8 +201,10 @@ try {
     (settings) => localStorage.setItem('sunderlight.settings', JSON.stringify(settings)),
     { state, version: 1 },
   );
-  await page.goto(server.resolvedUrls!.local[0]);
-  await page.getByRole('button', { name: values.crowd ? 'Performance test' : 'Enter the lane' }).click();
+  const match = values.match === undefined ? '' : `?match&${values.match}`;
+  await page.goto(server.resolvedUrls!.local[0] + match);
+  if (!match)
+    await page.getByRole('button', { name: values.crowd ? 'Performance test' : 'Enter the lane' }).click();
   const ready = () =>
     page.evaluate(async () => {
       const { film } = window as unknown as Filmed;

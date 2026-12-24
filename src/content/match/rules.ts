@@ -1,0 +1,112 @@
+import type { MatchRules } from '../../sim/core/rules.ts';
+
+/** All numbers of a standard match that belong to nobody in particular. Times in seconds. */
+export const rules: MatchRules = {
+  startGold: 500,
+  income: { from: 60, perSecond: 2 },
+  experience: {
+    first: 280,
+    step: 100,
+    range: 17,
+    shares: [0.62, 0.46, 0.38, 0.33],
+    takedown: { base: 120, perLevel: 50 },
+    catchUp: 0.12,
+  },
+  bounty: {
+    base: 300,
+    min: 150,
+    max: 900,
+    perStreak: 100,
+    perDeath: 40,
+    first: 100,
+    assists: 0.5,
+    memory: 10,
+  },
+  death: { base: 6, perLevel: 2.2, lateFrom: 1200, lateTo: 1800, lateShare: 0.4, cap: 50 },
+  hearth: { radius: 8, healShare: 0.1, manaShare: 0.1, enemyDamage: 500, shopRadius: 13 },
+  shop: { sellShare: 0.7 },
+  daylight: { calm: 4, speed: 0.08, regenShare: 0.004 },
+  surrenderFrom: 600,
+  structures: {
+    cracks: [0.66, 0.33],
+    crackGold: 120,
+    localRange: 16,
+    towerGold: { local: 250, team: 100 },
+    beaconGold: 50,
+    towerXp: 200,
+  },
+  campsFrom: 60,
+  leash: 9,
+  camps: {
+    thornmane: {
+      units: [{ def: 'thornmane', x: 0, y: 0 }],
+      respawn: 240,
+      buff: { effect: 'buff.wildfire', duration: 120 },
+    },
+    stillhorn: {
+      units: [{ def: 'stillhorn', x: 0, y: 0 }],
+      respawn: 240,
+      buff: { effect: 'buff.wellspring', duration: 120 },
+    },
+    shardlings: {
+      units: [
+        { def: 'shardling', x: 0, y: 0 },
+        { def: 'shardling', x: -1.5, y: 1.4 },
+        { def: 'shardling', x: -1.5, y: -1.4 },
+        { def: 'shardling', x: 1.1, y: 1.8 },
+        { def: 'shardling', x: 1.1, y: -1.8 },
+      ],
+      respawn: 105,
+    },
+    moths: {
+      units: [
+        { def: 'lamp_moth', x: 0.8, y: 0 },
+        { def: 'lamp_moth', x: -1, y: 1.6 },
+        { def: 'lamp_moth', x: -1, y: -1.6 },
+      ],
+      respawn: 105,
+    },
+    mosshorn: {
+      units: [{ def: 'mosshorn', x: 0, y: 0 }],
+      respawn: 105,
+      buff: { effect: 'buff.moss', duration: 5 },
+    },
+    crawlers: {
+      units: [
+        { def: 'rimecrawler', x: 0, y: 1.6 },
+        { def: 'rimecrawler.guard', x: 0, y: -1.6 },
+      ],
+      respawn: 105,
+    },
+  },
+  siegeback: {
+    unit: 'siegeback',
+    ally: ['siegeback.dawn', 'siegeback.dusk'],
+    first: 480,
+    respawn: 360,
+    gold: 80,
+  },
+  colossus: {
+    unit: 'colossus',
+    first: 270,
+    every: 300,
+    rest: 22,
+    gold: 75,
+    xp: 150,
+    sigils: ['flint', 'bark', 'gale', 'brook', 'bell', 'lens'],
+    maxSigils: 4,
+    choiceTime: 8,
+    levelEvery: 150,
+  },
+  eclipse: {
+    unit: 'eclipse',
+    first: 1080,
+    every: 360,
+    announce: 60,
+    duration: 150,
+    gold: 150,
+    xp: 300,
+  },
+  lantern: { charges: 2, recharge: 90, range: 6, duration: 100, limit: 3, gold: 25 },
+  watchpost: { radius: 2.6, time: 3, duration: 90, sight: 21 },
+};

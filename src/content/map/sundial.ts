@@ -1,5 +1,5 @@
 import { DAWN, DUSK } from '../../sim/core/constants.ts';
-import type { MapDef, Scenery } from '../../sim/core/defs.ts';
+import type { MapDef, Scenery } from '../../sim/core/mapdef.ts';
 import { mirrored, obstacleOf } from './pieces.ts';
 
 const WIDTH = 112;
@@ -87,7 +87,7 @@ export const sundial: MapDef = {
   fog: true,
   scenery: [...solids, ...distant, ...mirrored(distant)],
   obstacles: solids.map(obstacleOf),
-  lane: [-54, -1, -30, -1.4, -12, 0, 12, 0, 30, 1.4, 54, 1],
+  lanes: [[-54, -1, -30, -1.4, -12, 0, 12, 0, 30, 1.4, 54, 1]],
   seam: [-5, 40, -2.5, 28, 2.2, 19, 1.5, 10, 0, 0, -1.5, -10, -2.2, -19, 2.5, -28, 5, -40],
   waves: {
     first: 2,

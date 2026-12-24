@@ -53,6 +53,8 @@ for (let i = 0; i < ticks; i++) {
   for (const unit of world.units) {
     if (!Number.isFinite(unit.x + unit.y + unit.health + unit.facing))
       problems.add(`${unit.def.id}: not a number`);
+    // Structures block the ground they stand on.
+    if (unit.def.kind === 'structure') continue;
     if (unit.alive && !unit.motion && !world.grid.walkable(unit.x, unit.y, unit.def.radius * 0.9)) {
       problems.add(`${unit.def.id}: inside a wall at ${unit.x.toFixed(1)}, ${unit.y.toFixed(1)}`);
     }

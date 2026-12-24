@@ -25,6 +25,38 @@ describe('grid', () => {
   });
 });
 
+describe('structures on the grid', () => {
+  it('blocks the ground under a structure until it falls, and leaves its neighbours alone', () => {
+    const own = new NavGrid(field);
+    const before = own.clearance.slice();
+    own.occupy(-10, 0, 1.5);
+    own.occupy(-10, 5, 1.5);
+    expect(own.walkable(-10, 1.6, 0.75)).toBe(false);
+    expect(own.walkable(-10, -3, 0.75)).toBe(true);
+    own.vacate(-10, 0);
+    expect(own.walkable(-10, 0, 0.75)).toBe(true);
+    expect(own.walkable(-10, 4, 0.75)).toBe(false);
+    own.vacate(-10, 5);
+    expect(own.clearance).toEqual(before);
+  });
+
+  it('never sends anybody into a gap that is too tight to leave again', () => {
+    // Four pillars around a single free spot.
+    const own = new NavGrid(field);
+    for (const [x, y] of [
+      [-12, 0],
+      [-8, 0],
+      [-10, 2],
+      [-10, -2],
+    ])
+      own.occupy(x, y, 1);
+    expect(own.walkable(-10.1, 0.1, 0.75)).toBe(true);
+    const spot = { x: 0, y: 0 };
+    own.nearestWalkable(-10.1, 0.1, 0.75, spot);
+    expect(distance(spot.x, spot.y, -10, 0)).toBeGreaterThan(2);
+  });
+});
+
 describe('pathfinder', () => {
   it('goes straight when nothing is in the way', () => {
     const path: number[] = [];

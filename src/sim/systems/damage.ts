@@ -1,16 +1,23 @@
 import type { Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
+import { interruptCast } from './casting.ts';
 import { killUnit } from './death.ts';
+import { noteFight, strengthOf } from './status.ts';
 
 export type DamageType = 'physical' | 'magic' | 'true';
+
+/** Where damage comes from. `effect` is everything that items, Oaths, buffs and passives add. */
+export type DamageCause = 'attack' | 'ability' | 'effect';
 
 export interface DamageInfo {
   source: Unit;
   target: Unit;
   amount: number;
   type: DamageType;
+  cause: DamageCause;
   crit: boolean;
-  fromAttack: boolean;
+  /** Hits everything in a place instead of one target. */
+  area: boolean;
   visual: string;
   dirX: number;
   dirY: number;
@@ -26,18 +33,23 @@ export function mitigation(resistance: number, piercePercent: number, pierce: nu
 
 /**
  * The one place where health is lost. Returns the damage dealt to health and shields.
- * Order: source passive → target passive → resistance → shields → health → lifesteal → death.
+ * Order: source effects → target effects → resistance → shields → health → effects that follow → death.
  */
 export function dealDamage(world: World, info: DamageInfo): number {
   const { source, target } = info;
-  if (!target.alive || info.amount <= 0) return 0;
-  source.def.passive?.beforeDamageDealt?.(world, source, info);
-  target.def.passive?.beforeDamageTaken?.(world, target, info);
+  if (!target.alive || info.amount <= 0 || target.guarded) return 0;
+  if (target.def.brittle) return chip(world, info);
+  for (const effect of source.effects) effect.def.beforeDamageDealt?.(world, source, info, effect);
+  for (const effect of target.effects) effect.def.beforeDamageTaken?.(world, target, info, effect);
+  if (info.amount <= 0) return 0;
 
   let amount = info.amount;
   if (info.type !== 'true') {
-    const resistance = info.type === 'physical' ? target.stats.armor : target.stats.resist;
-    amount *= mitigation(resistance, source.stats.piercePercent, source.stats.pierce);
+    const { stats } = source;
+    amount *=
+      info.type === 'physical'
+        ? mitigation(target.stats.armor, stats.piercePercent, stats.pierce)
+        : mitigation(target.stats.resist, stats.magicPiercePercent, stats.magicPierce);
   }
   const dealt = amount;
   for (const shield of target.shields) {
@@ -48,9 +60,40 @@ export function dealDamage(world: World, info: DamageInfo): number {
   }
   target.health -= amount;
   if (target.def.undying) target.health = Math.max(1, target.health);
+  hurt(world, info, dealt);
+  if (info.cause === 'attack' && source.stats.lifesteal > 0) {
+    heal(world, source, dealt * source.stats.lifesteal, source);
+  }
+  for (const effect of source.effects.slice())
+    effect.def.afterDamageDealt?.(world, source, info, dealt, effect);
+  for (const effect of target.effects.slice())
+    effect.def.afterDamageTaken?.(world, target, info, dealt, effect);
+  if (target.health <= 0) killUnit(world, target, source);
+  return dealt;
+}
+
+/** Lanterns and the like break after a number of attacks, however strong. */
+function chip(world: World, info: DamageInfo): number {
+  if (info.cause !== 'attack') return 0;
+  info.target.health -= 1;
+  hurt(world, info, 1);
+  if (info.target.health <= 0) killUnit(world, info.target, info.source);
+  return 1;
+}
+
+function hurt(world: World, info: DamageInfo, dealt: number): void {
+  const { source, target } = info;
   target.lastDamagedAt = world.time;
   target.lastDamagedBy = source.id;
-
+  noteFight(world, source, target);
+  if (source.hero) {
+    const { damage } = source.hero;
+    if (target.def.kind === 'champion') damage.champions += dealt;
+    else if (target.def.kind === 'structure') damage.structures += dealt;
+    else if (target.def.kind === 'monster') damage.monsters += dealt;
+  }
+  if (target.hero) target.hero.taken += dealt;
+  if (target.cast?.ability.def.channel) interruptCast(world, target);
   world.emit({
     type: 'damage',
     source: source.id,
@@ -64,17 +107,42 @@ export function dealDamage(world: World, info: DamageInfo): number {
     dirX: info.dirX,
     dirY: info.dirY,
   });
-  if (info.fromAttack && source.stats.lifesteal > 0) heal(world, source, dealt * source.stats.lifesteal);
-  if (target.health <= 0) killUnit(world, target, source);
-  return dealt;
 }
 
-export function heal(world: World, target: Unit, amount: number): void {
-  if (!target.alive || amount <= 0) return;
-  const gained = Math.min(amount, target.stats.health - target.health);
-  if (gained <= 0) return;
+/** Returns the health really gained. Without a helper the healing is the unit's own nature. */
+export function heal(world: World, target: Unit, amount: number, helper?: Unit): number {
+  if (!target.alive || amount <= 0) return 0;
+  const strong = amount * (1 + (helper?.stats.healPower ?? 0)) * (1 - strengthOf(target, 'wound'));
+  const gained = Math.min(strong, target.stats.health - target.health);
   target.health += gained;
-  world.emit({ type: 'heal', target: target.id, amount: gained });
+  if (gained > 0) world.emit({ type: 'heal', target: target.id, amount: gained });
+  if (helper?.hero) helper.hero.healed += gained;
+  if (helper) remember(world, helper, target, strong);
+  for (const effect of target.effects.slice()) {
+    effect.def.onHealed?.(world, target, gained, strong - gained, effect);
+  }
+  return gained;
+}
+
+/** A layer that takes damage before health does. */
+export function giveShield(
+  world: World,
+  target: Unit,
+  amount: number,
+  seconds: number,
+  helper: Unit,
+): number {
+  if (!target.alive || amount <= 0) return 0;
+  const strong = amount * (1 + helper.stats.healPower);
+  target.shields.push({ amount: strong, until: world.time + seconds });
+  if (helper.hero) helper.hero.healed += strong;
+  remember(world, helper, target, strong);
+  return strong;
+}
+
+function remember(world: World, helper: Unit, target: Unit, amount: number): void {
+  if (helper !== target) target.hero?.helpedBy.set(helper.id, world.time);
+  for (const effect of helper.effects.slice()) effect.def.onHelp?.(world, helper, target, amount, effect);
 }
 
 /**

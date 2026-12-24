@@ -1,4 +1,4 @@
-"""Builds one asset: python -m forge.build juno [--quick]"""
+"""Builds assets: python -m forge.build juno [--quick], or all props for pictures: python -m forge.build items [parts of names]"""
 
 import fcntl
 import importlib
@@ -16,11 +16,13 @@ FOOTPRINTS = ROOT.parents[1] / "src/content/map/footprints.json"
 
 
 def find(name):
-    """An asset is a module with `build`, or an entry in the list of world pieces."""
-    from assets import world
+    """An asset is a module with `build`, or an entry in the list of world pieces or of props."""
+    from assets import items, world
 
     if name in world.PIECES:
         return world.PIECES[name]()
+    if name in items.PROPS:
+        return items.make(name)
     return importlib.import_module(f"assets.{name}").build()
 
 
@@ -43,7 +45,8 @@ def build(name, quick=False):
     joints = weights = None
     if model.skeleton:
         joints, weights = rig.skin(model, arrays, vertices, owner)
-    target = (DRAFTS if quick else OUT) / f"{name}.glb"
+    # Props are only photographed, they do not ship.
+    target = (DRAFTS if quick or model.kind == "item" else OUT) / f"{name}.glb"
     target.parent.mkdir(parents=True, exist_ok=True)
     glb.save(target, model, vertices, normals, faces, uv, albedo, bumps if model.bumps else None, joints, weights)
     if model.footprint is not None and not quick:
@@ -70,5 +73,9 @@ def _remember(name, model):
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
     names = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if names[0] == "items":
+        from assets.items import PROPS
+
+        names = [name for name in PROPS if len(names) == 1 or any(wanted in name for wanted in names[1:])]
     for asset in names:
         build(asset, "--quick" in sys.argv)

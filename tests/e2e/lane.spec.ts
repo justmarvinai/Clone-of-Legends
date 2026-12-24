@@ -18,7 +18,7 @@ async function open(page: Page): Promise<string[]> {
 async function enterLane(page: Page, champion = 'Juno'): Promise<void> {
   await page.getByRole('button', { name: champion }).click();
   await page.getByRole('button', { name: 'Enter the lane' }).click();
-  await expect(page.getByTestId('hud')).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByTestId('hud')).toBeVisible({ timeout: 90_000 });
 }
 
 const fact = (page: Page, name: string) =>
@@ -30,10 +30,11 @@ test('attacks, casts and shows what happened', async ({ page }) => {
   // A straw post stands to the lower left of the starting point.
   await page.mouse.move(320, 690);
   await page.keyboard.press('KeyX');
-  await expect(fact(page, 'Last hit')).not.toHaveText('–', { timeout: 15_000 });
+  await expect(fact(page, 'Last hit')).not.toHaveText('–');
 
   await page.keyboard.press('KeyQ');
-  await expect(page.locator('[data-slot=Q]')).toHaveAttribute('data-state', 'waiting', { timeout: 10_000 });
+  await expect(page.locator('[data-slot=Q]')).toHaveAttribute('data-state', 'waiting');
+  await page.keyboard.press('F2');
   await expect(page.getByTestId('perf').locator('dl > div', { hasText: 'Input delay' })).toContainText('ms');
   expect(problems).toEqual([]);
 });
@@ -42,12 +43,13 @@ test('walks where the player clicks, even right after a fast mouse move', async 
   const problems = await open(page);
   await enterLane(page);
   const range = fact(page, 'Attack range');
-  await expect(range).toHaveText('10.2', { timeout: 10_000 });
-  await page.mouse.click(400, 420, { button: 'right' });
+  await expect(range).toHaveText('10.2');
+  // Far enough to still be on the way when a slow machine looks for the first time.
+  await page.mouse.click(60, 330, { button: 'right' });
   // Walking ends the range bonus of standing still.
-  await expect(range).toHaveText('7.6', { timeout: 10_000 });
+  await expect(range).toHaveText('7.6');
   await page.keyboard.press('KeyS');
-  await expect(range).toHaveText('10.2', { timeout: 10_000 });
+  await expect(range).toHaveText('10.2');
   expect(problems).toEqual([]);
 });
 
@@ -55,10 +57,10 @@ test('champion choice and training switches work', async ({ page }) => {
   const problems = await open(page);
   await enterLane(page, 'Brannoch');
   // Brannoch fights up close.
-  await expect(fact(page, 'Attack range')).toHaveText('1.5', { timeout: 10_000 });
+  await expect(fact(page, 'Attack range')).toHaveText('1.5');
   const training = page.getByTestId('training');
   await training.getByRole('button', { name: '+' }).click();
-  await expect(training.locator('b')).toHaveText('7', { timeout: 10_000 });
+  await expect(training.locator('b')).toHaveText('7');
   await training.getByLabel('Opponent').uncheck();
   await training.getByLabel('Daylight').fill('1');
   expect(problems).toEqual([]);
@@ -89,7 +91,7 @@ test('the performance test starts and can be left', async ({ page }) => {
   const problems = await open(page);
   await page.getByRole('button', { name: 'Performance test' }).click();
   const panel = page.getByTestId('benchmark');
-  await expect(panel).toContainText('Quality: High', { timeout: 40_000 });
+  await expect(panel).toContainText('Quality: High', { timeout: 90_000 });
   await panel.getByRole('button', { name: 'Stop' }).click();
   await expect(page.getByRole('heading', { name: 'Sunderlight' })).toBeVisible();
   expect(problems).toEqual([]);

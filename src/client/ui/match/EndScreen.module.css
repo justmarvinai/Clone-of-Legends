@@ -1,0 +1,82 @@
+.end {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: #0f0e1500;
+  color: #ffa893;
+  transition: background 0.8s;
+}
+.end[data-open] {
+  background: #0f0e15c4;
+}
+.end[data-won] {
+  color: #ffd98f;
+}
+
+.title {
+  zoom: var(--ui);
+  padding: 4px 130px 14px;
+  background: linear-gradient(90deg, #14131b00, #14131bc9 28%, #14131bc9 72%, #14131b00);
+  text-align: center;
+  animation: rise 0.8s ease-out;
+}
+.end[data-open] .title {
+  background: none;
+}
+.title h1 {
+  margin: 0;
+  font: 700 112px / 1 var(--display);
+}
+.title p {
+  margin: 4px 0 0;
+  color: #f1e8d8;
+  font-size: 21px;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+.card {
+  zoom: var(--ui);
+  padding: 22px 28px 26px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 24px;
+  background: #1b1a24f4;
+  color: var(--ink);
+  animation: rise 0.4s ease-out;
+}
+.card dl {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #4a4454;
+}
+.card dl div {
+  display: grid;
+  justify-items: center;
+  color: var(--ink-dim);
+}
+.card dt {
+  font-size: 15px;
+}
+.card dd {
+  margin: 0;
+  color: var(--ink);
+  font: 700 25px / 1.2 var(--display);
+}
+.card svg {
+  color: var(--brass);
+}
+.card footer {
+  display: flex;
+  gap: 14px;
+  width: 560px;
+  margin: 14px auto 0;
+}

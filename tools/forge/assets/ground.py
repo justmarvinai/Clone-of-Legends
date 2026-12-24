@@ -1,4 +1,4 @@
-"""The four grounds of the lane section. One tile covers 12 x 12 units."""
+"""The grounds of the world and the face of its cliffs. One tile covers 12 x 12 units."""
 
 import numpy as np
 
@@ -163,6 +163,50 @@ def clay() -> Ground:
     return g
 
 
+def rock() -> Ground:
+    """Face of the cliffs: tilted layers of warm stone, split by upright cracks. Up is the top of the picture."""
+    g = Ground(SIZE, 71)
+    rng = np.random.default_rng(15)
+    # Blocks are wide and low, like a dry wall that nobody built.
+    edge, cell, away = g.plates(96, 3, 0.4)
+    axis = (np.arange(SIZE) + 0.5) / SIZE
+    px, py = np.meshgrid(axis, axis)
+    bend = (waves(SIZE, 1, 4, 72, 1.4) - 0.5) * 0.09
+    layer = (py + bend) * 11
+    level = np.floor(layer) % 11
+    part = layer - np.floor(layer)
+    seam = np.minimum(part, 1 - part)
+    tone = rng.normal(0, 0.09, 11)[level.astype(int)]
+    warm = rng.random(11)[level.astype(int)]
+    g.fill("#a58d70")
+    g.mix(np.clip(warm * 2 - 1.0, 0, 1), "#bb9c74", 0.85)
+    g.mix(np.clip(0.9 - warm * 2, 0, 1), "#857668", 0.85)
+    g.image *= (1 + tone + rng.normal(0, 0.055, 96)[cell])[..., None]
+    for count, length, width, strength in (
+        (2600, (0.25, 0.8), (0.06, 0.16), 0.4),
+        (12000, (0.08, 0.34), (0.02, 0.06), 0.45),
+    ):
+        points = g.spread(count)
+        before = g.image.copy()
+        angle = g.rng.normal(0.06, 0.16, count)
+        g.dabs(points, (u(length[0]), u(length[1])), (u(width[0]), u(width[1])), angle, ["#ad9577", "#97826a", "#bfa684", "#8b7862"], strength, 0.05, 0.07)
+        g.image *= 0.4 + 0.6 * (before / before.mean((0, 1)))
+    gap = edge + (waves(SIZE, 6, 40, 73, 0.9) - 0.5) * 0.02
+    crack = 1 - np.clip((gap - 0.004) / 0.012, 0, 1)
+    crack *= np.clip(waves(SIZE, 2, 8, 74, 1) * 3 - 0.9, 0, 1)
+    bed = 1 - np.clip((seam - 0.03 + (waves(SIZE, 6, 50, 75, 0.9) - 0.5) * 0.1) / 0.1, 0, 1)
+    # Every layer sticks out at its top and falls back below, so it catches light and throws a shadow.
+    g.height = (1 - part) * 0.55 + (1 - np.maximum(crack, bed)) * 0.5 + tone * 1.4 + (waves(SIZE, 14, 90, 76, 0.8) - 0.5) * 0.16
+    g.light(1.0, 2)
+    g.image *= (0.72 + 0.42 * np.clip(1 - part, 0, 1))[..., None]
+    g.mix(np.maximum(crack * 0.9, bed * 0.8), "#4d4038", 0.85)
+    lip = np.clip(1 - np.abs(part - 0.16) / 0.07, 0, 1) * (1 - crack)
+    g.mix(lip * np.clip(waves(SIZE, 3, 20, 77, 1) * 2 - 0.5, 0, 1), "#dcc49b", 0.55)
+    moss = np.clip(waves(SIZE, 2, 9, 78, 1) * 3 - 1.9, 0, 1) * np.clip(1.4 - part * 2.2, 0, 1)
+    g.mix(moss, "#77804a", 0.7)
+    return g
+
+
 PLAZA = 11.0
 """Half the side of the plaza picture in units."""
 
@@ -288,4 +332,5 @@ GROUNDS = {
     "ground_paving": paving,
     "ground_clay": clay,
     "ground_plaza": plaza,
+    "ground_rock": rock,
 }

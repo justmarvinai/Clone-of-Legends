@@ -1,7 +1,8 @@
 import { DT } from '../core/constants.ts';
 import { segmentDistance } from '../core/math.ts';
-import type { Unit } from '../core/unit.ts';
+import { canStrike, type Unit } from '../core/unit.ts';
 import type { World } from '../core/world.ts';
+import { stopsShot } from './barriers.ts';
 
 export type HitHandler = (world: World, shot: Projectile, target: Unit) => void;
 /** Returns true when the shot flies on through the target. */
@@ -134,8 +135,11 @@ function updateHoming(world: World, shot: Projectile, target: Unit): void {
   }
   shot.dirX = dx / gap;
   shot.dirY = dy / gap;
+  const fromX = shot.x;
+  const fromY = shot.y;
   shot.x += shot.dirX * step;
   shot.y += shot.dirY * step;
+  if (stopsShot(world, shot.source.team, fromX, fromY, shot.x, shot.y)) shot.active = false;
   shot.remaining -= step;
   if (shot.remaining <= 0) shot.active = false;
 }
@@ -151,7 +155,7 @@ function updateLine(world: World, shot: Projectile): void {
     let next: Unit | null = null;
     let nextAlong = Infinity;
     for (const unit of world.units) {
-      if (!unit.alive || unit.team === shot.source.team || shot.hits.includes(unit.id)) continue;
+      if (!canStrike(shot.source, unit) || shot.hits.includes(unit.id)) continue;
       const reach = shot.radius + unit.def.radius;
       if (segmentDistance(unit.x, unit.y, fromX, fromY, toX, toY) > reach) continue;
       const along = (unit.x - fromX) * shot.dirX + (unit.y - fromY) * shot.dirY;
@@ -172,5 +176,6 @@ function updateLine(world: World, shot: Projectile): void {
   shot.x = toX;
   shot.y = toY;
   shot.remaining -= step;
-  if (shot.remaining <= 1e-6) shot.active = false;
+  if (shot.remaining <= 1e-6 || stopsShot(world, shot.source.team, fromX, fromY, toX, toY))
+    shot.active = false;
 }

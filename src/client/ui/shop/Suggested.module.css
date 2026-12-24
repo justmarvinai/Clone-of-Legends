@@ -1,0 +1,53 @@
+.suggested h3 {
+  margin: 0 0 8px;
+  color: #ffd98f;
+  font: 700 20px var(--display);
+}
+.suggested section + section {
+  margin-top: 20px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px;
+}
+.next {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  padding: 12px 14px;
+  border: 1px solid #4a4454;
+  border-radius: 17px;
+  background: #23212b;
+}
+.next .row {
+  padding-left: 18px;
+  border-left: 1px solid #4a4454;
+}
+
+/* The plan is a path: one step after the other. */
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan li {
+  position: relative;
+}
+.plan li + li::before {
+  content: "";
+  position: absolute;
+  top: 29px;
+  left: -22px;
+  width: 17px;
+  height: 2px;
+  background: var(--brass-dim);
+}
+.plan li[data-next] {
+  border-radius: 14px;
+  background: #3a3023;
+}

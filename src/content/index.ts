@@ -3,14 +3,39 @@ import { minions } from './armies/minions.ts';
 import { towers } from './armies/towers.ts';
 import { brannoch } from './champions/brannoch/index.ts';
 import { juno } from './champions/juno/index.ts';
+import { common } from './common/index.ts';
+import { lanternUnits } from './common/lantern.ts';
+import { items } from './items/index.ts';
+import { meridian } from './map/meridian/index.ts';
 import { stress, sundial } from './map/sundial.ts';
 import { yard } from './map/yard.ts';
+import { buffs } from './match/buffs.ts';
+import { sigils } from './match/sigils.ts';
+import { campMonsters } from './monsters/camps.ts';
+import { giants } from './monsters/giants.ts';
+import { oaths } from './oaths/index.ts';
+import { talismans } from './talismans/index.ts';
 import { rivals } from './training/rivals.ts';
 import { trainingUnits } from './training/units.ts';
 
 export const content: Content = {
-  units: [juno, brannoch, ...rivals, ...minions, ...towers, ...trainingUnits],
-  maps: [sundial, yard, stress],
+  units: [
+    juno,
+    brannoch,
+    ...rivals,
+    ...minions,
+    ...towers,
+    ...trainingUnits,
+    ...lanternUnits,
+    ...campMonsters,
+    ...giants,
+  ],
+  maps: [meridian, sundial, yard, stress],
+  items,
+  talismans,
+  oaths,
+  effects: [...buffs, ...sigils],
+  common,
 };
 
 /** Champions the player can pick, in the order of the menu. */

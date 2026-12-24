@@ -1,0 +1,66 @@
+.row {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 14px;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  gap: 8px;
+  max-width: 262px;
+}
+
+.badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: conic-gradient(var(--tone) calc(var(--share) * 360deg), #38333f 0);
+  color: var(--tone);
+  pointer-events: auto;
+}
+.badge::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #1b1a24;
+}
+.badge[data-kind="good"] {
+  --tone: #ffd27a;
+}
+.badge[data-kind="bad"] {
+  --tone: #ff7a5c;
+}
+.badge img {
+  position: relative;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+}
+.badge svg {
+  position: relative;
+}
+.badge b {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  min-width: 17px;
+  border-radius: 8px;
+  background: #17161f;
+  color: #fff;
+  font: 700 13px / 17px var(--body);
+  text-align: center;
+}
+
+.state {
+  padding: 4px 12px;
+  border-radius: 9px;
+  background: #1b1a24e0;
+  color: #ff9d80;
+  font: 700 15px var(--body);
+}
+.state[data-good] {
+  color: #cfe0ff;
+}

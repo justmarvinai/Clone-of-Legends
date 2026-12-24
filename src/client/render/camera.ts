@@ -21,7 +21,9 @@ export class CameraRig {
   readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 4, 140);
   readonly focus = new Vector3();
   locked = true;
-  private distance = ZOOM.start;
+  /** Place of a big moment. While it is set, the camera glides there and stays. */
+  guide: { x: number; y: number } | null = null;
+  distance = ZOOM.start;
   private wantedDistance = ZOOM.start;
   private shakeAmount = 0;
   private shakeTime = 0;
@@ -63,7 +65,11 @@ export class CameraRig {
     w: number,
     h: number,
   ): void {
-    if (this.locked && hero) {
+    if (this.guide) {
+      const glide = 1 - Math.exp(-dt * 4);
+      this.focus.x += (this.guide.x - this.focus.x) * glide;
+      this.focus.z += (-this.guide.y - this.focus.z) * glide;
+    } else if (this.locked && hero) {
       // Close to rigid, with just enough softness to hide direction changes.
       const follow = 1 - Math.exp(-dt * 24);
       this.focus.x += (hero.x - this.focus.x) * follow;
@@ -95,6 +101,18 @@ export class CameraRig {
     );
     this.camera.lookAt(this.focus.x + sx, 0, this.focus.z + sz);
     this.camera.updateMatrixWorld();
+  }
+
+  /** Whether something at this place can be on screen or throw a shadow into it. `margin` in units. */
+  covers(x: number, y: number, margin: number): boolean {
+    const { focus, distance, camera } = this;
+    const dz = -y - focus.z;
+    // The picture shows more land in the distance than close by.
+    const far = distance * 0.52 + margin;
+    const near = distance * 0.34 + margin;
+    if (dz < -far || dz > near) return false;
+    const half = distance * (0.43 - (dz / distance) * 0.32) * camera.aspect;
+    return Math.abs(x - focus.x) < half + margin;
   }
 
   /** Point where the ray through a pixel meets the plane at `height`, in simulation coordinates. */

@@ -1,6 +1,9 @@
-import type { NavGrid } from './grid.ts';
+import { CELL, type NavGrid } from './grid.ts';
+import { Landmarks } from './landmarks.ts';
 
 const DIAGONAL = Math.SQRT2;
+/** Maps with more cells than this get landmarks, which keep long searches short. */
+const BIG = 60_000;
 const STEP_COL = [1, -1, 0, 0, 1, 1, -1, -1];
 const STEP_ROW = [0, 0, 1, -1, 1, -1, 1, -1];
 
@@ -17,6 +20,7 @@ export class Pathfinder {
   private generation = 0;
   private readonly cells: number[] = [];
   private readonly goal = { x: 0, y: 0 };
+  private readonly landmarks: Landmarks | null;
   /** Cells expanded by the last search, for the performance report. */
   expanded = 0;
 
@@ -29,6 +33,7 @@ export class Pathfinder {
     this.seen = new Uint32Array(size);
     this.closed = new Uint32Array(size);
     this.heap = new Int32Array(size * 8);
+    this.landmarks = size > BIG ? new Landmarks(grid) : null;
   }
 
   /**
@@ -63,6 +68,9 @@ export class Pathfinder {
     const generation = ++this.generation;
     const targetCol = target % cols;
     const targetRow = (target - targetCol) / cols;
+    const { landmarks } = this;
+    const { drops } = this.grid;
+    landmarks?.aim(start, target);
     this.heapSize = 0;
     this.cost[start] = 0;
     this.score[start] = octile((start % cols) - targetCol, Math.floor(start / cols) - targetRow);
@@ -79,6 +87,17 @@ export class Pathfinder {
       this.expanded++;
       const col = cell % cols;
       const row = (cell - col) / cols;
+      const drop = drops.size > 0 ? drops.get(cell) : undefined;
+      if (drop && this.closed[drop.cell] !== generation) {
+        const cost = this.cost[cell] + drop.length / CELL;
+        if (this.seen[drop.cell] !== generation || cost < this.cost[drop.cell]) {
+          this.seen[drop.cell] = generation;
+          this.cost[drop.cell] = cost;
+          this.parent[drop.cell] = cell;
+          this.score[drop.cell] = cost;
+          this.push(drop.cell);
+        }
+      }
       for (let i = 0; i < 8; i++) {
         const c = col + STEP_COL[i];
         const r = row + STEP_ROW[i];
@@ -89,10 +108,11 @@ export class Pathfinder {
         const cost = this.cost[cell] + (i > 3 ? DIAGONAL : 1);
         if (this.seen[next] === generation && cost >= this.cost[next]) continue;
         const remaining = octile(c - targetCol, r - targetRow);
+        const ahead = landmarks ? Math.max(remaining, landmarks.estimate(next)) : remaining;
         this.seen[next] = generation;
         this.cost[next] = cost;
         this.parent[next] = cell;
-        this.score[next] = cost + remaining * 1.001;
+        this.score[next] = cost + ahead * 1.001;
         this.push(next);
         if (remaining < nearestDistance) {
           nearestDistance = remaining;
@@ -112,12 +132,23 @@ export class Pathfinder {
     let fromY = sy;
     let i = cells.length - 1;
     while (i > 0) {
+      // A drop has to be walked to exactly, then it carries the unit down.
+      if (this.isDrop(cells[i], cells[i - 1])) {
+        const { toX, toY } = grid.drops.get(cells[i])!;
+        const col = cells[i] % grid.cols;
+        out.push(grid.xOf(col), grid.yOf((cells[i] - col) / grid.cols), toX, toY);
+        fromX = toX;
+        fromY = toY;
+        i--;
+        continue;
+      }
       // Furthest later cell that is visible: gallop forward, then refine.
       let reach = i - 1;
       let stride = 1;
       while (stride > 0) {
         const probe = Math.max(0, reach - stride);
-        const visible = probe < reach && this.sees(fromX, fromY, cells[probe], radius);
+        const visible =
+          probe < reach && !this.dropsBetween(reach, probe) && this.sees(fromX, fromY, cells[probe], radius);
         if (visible) {
           reach = probe;
           stride *= 2;
@@ -132,6 +163,16 @@ export class Pathfinder {
       out.push(fromX, fromY);
     }
     if (out.length === 0) out.push(sx, sy);
+  }
+
+  private isDrop(from: number, to: number): boolean {
+    return this.grid.drops.size > 0 && this.grid.drops.get(from)?.cell === to;
+  }
+
+  private dropsBetween(first: number, last: number): boolean {
+    if (this.grid.drops.size === 0) return false;
+    for (let i = first; i > last; i--) if (this.isDrop(this.cells[i], this.cells[i - 1])) return true;
+    return false;
   }
 
   private sees(x: number, y: number, cell: number, radius: number): boolean {

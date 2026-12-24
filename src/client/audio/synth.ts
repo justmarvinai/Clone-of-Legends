@@ -1,7 +1,7 @@
 /** Sounds computed from formulas. Pure functions, so tests can check them without an audio device. */
 
 export type Sound = Float32Array<ArrayBuffer>;
-type Recipe = (rate: number) => Sound;
+export type Recipe = (rate: number) => Sound;
 
 /** Repeatable noise: the same sound is generated on every device. */
 function noiseSource(seed: number): () => number {
@@ -45,7 +45,7 @@ function render(rate: number, seconds: number, peak: number, sample: (t: number)
 }
 
 /** Gunshot: crack, body and a tail that closes. `size` scales length and depth. */
-function shot(size: number, seed: number): Recipe {
+export function shot(size: number, seed: number): Recipe {
   return (rate) => {
     const noise = noiseSource(seed);
     const body = lowPass();
@@ -64,7 +64,7 @@ function shot(size: number, seed: number): Recipe {
 }
 
 /** Dry thud of a hit on straw and wood. */
-function thud(size: number, seed: number): Recipe {
+export function thud(size: number, seed: number): Recipe {
   return (rate) => {
     const noise = noiseSource(seed);
     const rustle = lowPass();
@@ -79,7 +79,7 @@ function thud(size: number, seed: number): Recipe {
 }
 
 /** Moving air. The filter rises and falls like something passing by. */
-function whoosh(seconds: number, high: number, seed: number): Recipe {
+export function whoosh(seconds: number, high: number, seed: number): Recipe {
   return (rate) => {
     const noise = noiseSource(seed);
     const filter = lowPass();
@@ -91,7 +91,7 @@ function whoosh(seconds: number, high: number, seed: number): Recipe {
 }
 
 /** Something heavy that rolls or slides over stone. */
-function rumble(seconds: number, depth: number, seed: number): Recipe {
+export function rumble(seconds: number, depth: number, seed: number): Recipe {
   return (rate) => {
     const noise = noiseSource(seed);
     const low = lowPass();
@@ -104,7 +104,7 @@ function rumble(seconds: number, depth: number, seed: number): Recipe {
 }
 
 /** Struck bell from inharmonic partials. */
-function bell(pitch: number, seconds: number, partials: readonly number[]): Recipe {
+export function bell(pitch: number, seconds: number, partials: readonly number[]): Recipe {
   return (rate) =>
     render(rate, seconds, 0.55, (t) => {
       let sum = 0;
@@ -117,7 +117,7 @@ function bell(pitch: number, seconds: number, partials: readonly number[]): Reci
     });
 }
 
-function layer(...parts: readonly [Recipe, number, number][]): Recipe {
+export function layer(...parts: readonly [Recipe, number, number][]): Recipe {
   return (rate) => {
     const rendered = parts.map(([recipe, gain, delay]) => ({
       data: recipe(rate),
@@ -134,51 +134,74 @@ function layer(...parts: readonly [Recipe, number, number][]): Recipe {
   };
 }
 
-const CHURCH = [1, 2.02, 2.41, 3.01, 4.2];
+/** Warm brass: harmonics that open up while the note swells. */
+export function horn(pitch: number, seconds: number, bright = 1): Recipe {
+  return (rate) => {
+    let phase = 0;
+    return render(rate, seconds, 0.55, (t) => {
+      const swell = attack(t, 0.09) * Math.min(1, (seconds - t) / (seconds * 0.45));
+      phase += (pitch * (1 + 0.004 * Math.sin(t * 34) * attack(t, 0.4))) / rate;
+      let sum = 0;
+      for (let i = 1; i <= 7; i++) {
+        // Higher harmonics arrive later and leave earlier.
+        sum += (Math.sin(2 * Math.PI * phase * i) * swell ** (1 + i * 0.35 * (2 - bright))) / i ** 1.15;
+      }
+      return sum;
+    });
+  };
+}
 
-/** One entry per sound name. */
-export const recipes = {
-  shot: shot(0.7, 11),
-  ricochet: layer([shot(1, 23), 1, 0], [bell(1480, 0.35, [1, 1.51, 2.73]), 0.22, 0.05]),
-  blast: layer([shot(1.6, 31), 1, 0], [whoosh(0.32, 2200, 5), 0.5, 0.03]),
-  cannon: layer([shot(2.6, 47), 1, 0], [bell(196, 2.2, CHURCH), 0.5, 0.01]),
-  aim: layer([bell(392, 1.1, CHURCH), 0.45, 0], [whoosh(1, 1500, 77), 0.4, 0]),
-  smoke: layer([thud(1.1, 13), 0.5, 0], [whoosh(0.9, 1300, 17), 0.8, 0.02]),
-  blink: layer([whoosh(0.22, 4200, 3), 0.7, 0], [bell(880, 0.4, [1, 1.5, 2.25]), 0.35, 0.02]),
-  hit: thud(0.8, 7),
-  hitHeavy: thud(1.6, 9),
-  hurt: thud(1.25, 19),
-  fall: layer([thud(1.5, 29), 0.8, 0], [whoosh(0.4, 2600, 37), 0.7, 0.04]),
-  bolt: layer([bell(311, 0.4, [1, 1.34, 2.1]), 0.5, 0], [whoosh(0.3, 1700, 41), 0.6, 0]),
-  bellBlow: layer([thud(1.5, 51), 0.9, 0], [bell(311, 0.55, CHURCH), 0.4, 0.004]),
-  gate: layer(
-    [thud(2.3, 53), 1, 0],
-    [thud(1.1, 57), 0.6, 0.05],
-    [bell(466, 0.3, [1, 1.7, 2.9]), 0.22, 0.02],
-    [rumble(0.3, 500, 59), 0.35, 0],
-  ),
-  brace: layer([thud(1.3, 61), 0.8, 0], [bell(587, 0.35, [1, 1.62, 2.6, 3.4]), 0.35, 0.01]),
-  throwBack: layer(
-    [shot(1.9, 63), 0.6, 0],
-    [bell(247, 1, CHURCH), 0.6, 0],
-    [whoosh(0.35, 2400, 65), 0.6, 0.02],
-  ),
-  charge: layer([rumble(0.55, 420, 67), 0.8, 0], [whoosh(0.5, 1500, 69), 0.6, 0]),
-  crash: layer([thud(2.4, 71), 1, 0], [bell(392, 0.4, [1, 1.45, 2.3]), 0.3, 0]),
-  slide: layer([rumble(0.62, 520, 73), 1, 0], [bell(196, 0.9, CHURCH), 0.25, 0]),
-  vice: layer([shot(2.4, 79), 0.7, 0], [thud(2.6, 81), 1, 0], [bell(147, 2.2, CHURCH), 0.7, 0.01]),
-  toll: layer([bell(220, 2, CHURCH), 1, 0], [bell(110, 1.6, [1, 2.01]), 0.4, 0]),
-  tap: thud(0.45, 83),
-  seed: layer([whoosh(0.12, 2600, 87), 0.6, 0], [thud(0.35, 89), 0.5, 0]),
-  tower: layer(
-    [bell(294, 0.8, [1, 1.5, 2.25, 3.01]), 0.7, 0],
-    [whoosh(0.4, 2100, 91), 0.7, 0],
-    [shot(1.1, 93), 0.3, 0],
-  ),
-  drop: layer([thud(0.7, 97), 0.7, 0], [whoosh(0.25, 1800, 99), 0.4, 0.02]),
-  deny: bell(155, 0.14, [1, 1.06]),
-  ready: bell(1175, 0.3, [1, 2.01]),
-  level: layer([bell(523, 0.9, CHURCH), 0.6, 0], [bell(784, 1, CHURCH), 0.6, 0.09]),
-} satisfies Record<string, Recipe>;
+/** Fire: hissing air with crackles in it. */
+export function fire(seconds: number, seed: number): Recipe {
+  return (rate) => {
+    const noise = noiseSource(seed);
+    const body = lowPass();
+    let spark = 0;
+    return render(rate, seconds, 0.6, (t) => {
+      const n = noise();
+      if (n > 0.9994) spark = 1;
+      spark *= 1 - 260 / rate;
+      const arc = attack(t, 0.05) * decay(t, seconds * 0.45);
+      return (body(n, 900 + 700 * Math.sin(t * 19), rate, 0.7) * 1.2 + spark * noise() * 0.9) * arc;
+    });
+  };
+}
 
-export type SoundName = keyof typeof recipes;
+/** Voice of a large animal: a low buzz with a mouth that opens and closes. */
+export function growl(pitch: number, seconds: number, seed: number): Recipe {
+  return (rate) => {
+    const noise = noiseSource(seed);
+    const throat = lowPass();
+    const mouth = lowPass();
+    let phase = 0;
+    return render(rate, seconds, 0.75, (t) => {
+      const arc = Math.sin(Math.PI * Math.min(1, t / seconds)) ** 0.7;
+      phase += (pitch * (1 + 0.25 * arc + 0.06 * throat(noise(), 40, rate))) / rate;
+      const buzz = 2 * (phase % 1) - 1;
+      return Math.tanh((buzz + noise() * 0.35) * 1.2 * mouth(buzz, 260 + 900 * arc, rate, 0.45) * 2.4) * arc;
+    });
+  };
+}
+
+/** A shimmer that climbs for as long as somebody concentrates. */
+export function rise(from: number, to: number, seconds: number, seed: number): Recipe {
+  return (rate) => {
+    const noise = noiseSource(seed);
+    const air = lowPass();
+    const phases = [0, 0, 0];
+    return render(rate, seconds, 0.5, (t) => {
+      const share = t / seconds;
+      const pitch = from * (to / from) ** share;
+      let sum = 0;
+      for (let i = 0; i < 3; i++) {
+        phases[i] += (pitch * [1, 1.503, 2.006][i]) / rate;
+        sum += Math.sin(2 * Math.PI * phases[i]) * (0.6 + 0.4 * Math.sin(t * (3 + i * 1.7) + i));
+      }
+      const swell = attack(t, 0.25) * (0.35 + 0.65 * share * share);
+      return (sum * 0.3 + air(noise(), 500 + 2400 * share, rate, 0.6) * 0.5) * swell;
+    });
+  };
+}
+
+/** Partials of a church bell. */
+export const CHURCH = [1, 2.02, 2.41, 3.01, 4.2];

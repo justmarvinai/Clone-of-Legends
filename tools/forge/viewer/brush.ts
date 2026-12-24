@@ -110,6 +110,59 @@ export class Brush {
     }
   }
 
+  /** Solid painted shape: a soft outline through the points, or straight edges with `sharp`. */
+  shape(points: readonly (readonly [number, number])[], top: string, bottom = top, sharp = false): void {
+    const { pen, size } = this;
+    const heights = points.map(([, y]) => y * size);
+    const paint = pen.createLinearGradient(0, Math.min(...heights), 0, Math.max(...heights));
+    paint.addColorStop(0, top);
+    paint.addColorStop(1, bottom);
+    const count = points.length;
+    pen.beginPath();
+    for (let i = 0; i <= count; i++) {
+      const [x, y] = points[i % count];
+      const [nx, ny] = points[(i + 1) % count];
+      if (sharp) pen.lineTo(x * size, y * size);
+      else if (i === 0) pen.moveTo(((x + nx) / 2) * size, ((y + ny) / 2) * size);
+      else pen.quadraticCurveTo(x * size, y * size, ((x + nx) / 2) * size, ((y + ny) / 2) * size);
+    }
+    pen.closePath();
+    pen.globalCompositeOperation = 'source-over';
+    pen.lineJoin = 'round';
+    pen.lineWidth = size * 0.028;
+    pen.strokeStyle = '#0a070d90';
+    pen.stroke();
+    pen.fillStyle = paint;
+    pen.fill();
+  }
+
+  /** A line of light through the points that swells from `thin` to `wide`. */
+  trail(points: readonly (readonly [number, number])[], thin: number, wide: number, color: string): void {
+    const { pen, size } = this;
+    pen.lineCap = 'round';
+    pen.strokeStyle = color;
+    // Fine steps along a soft curve; every pass is drawn as one light, so joints do not shine.
+    for (const [scale, alpha, mode] of [
+      [2.2, 0.05, 'lighter'],
+      [1, 1, 'source-over'],
+    ] as const) {
+      pen.globalCompositeOperation = mode;
+      pen.globalAlpha = alpha;
+      const steps = (points.length - 1) * 14;
+      let [px, py] = points[0];
+      for (let i = 1; i <= steps; i++) {
+        const [x, y] = along(points, i / 14);
+        pen.lineWidth = (thin + (wide - thin) * (i / steps)) * scale * size;
+        pen.beginPath();
+        pen.moveTo(px * size, py * size);
+        pen.lineTo(x * size, y * size);
+        pen.stroke();
+        [px, py] = [x, y];
+      }
+    }
+    pen.globalAlpha = 1;
+  }
+
   /** Part of a ring, angles in degrees, 0 to the right, clockwise. */
   arc(x: number, y: number, radius: number, from: number, to: number, width: number, color: string): void {
     const { pen, size } = this;
@@ -149,4 +202,18 @@ export class Brush {
     pen.fillStyle = paint;
     pen.fillRect(0, 0, size, size);
   }
+}
+
+/** Point on the soft curve through all points, `t` counts points. */
+function along(points: readonly (readonly [number, number])[], t: number): [number, number] {
+  const i = Math.min(Math.floor(t), points.length - 2);
+  const f = t - i;
+  const [a, b, c, d] = [-1, 0, 1, 2].map((k) => points[Math.max(0, Math.min(points.length - 1, i + k))]);
+  const mix = (n: 0 | 1) =>
+    0.5 *
+    (2 * b[n] +
+      (c[n] - a[n]) * f +
+      (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * f ** 2 +
+      (3 * b[n] - a[n] - 3 * c[n] + d[n]) * f ** 3);
+  return [mix(0), mix(1)];
 }

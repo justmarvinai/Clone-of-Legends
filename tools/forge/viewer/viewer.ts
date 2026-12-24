@@ -194,7 +194,31 @@ if (mode === 'turn') {
       aim,
     }));
   });
-  shoot(cells, 8);
+  shoot(cells, Number(query.get('columns') ?? 8));
+} else if (mode === 'scene') {
+  // All pieces in one picture. &at=x,y,yaw;x,y,yaw in the axes of the forge.
+  const spots = (query.get('at') ?? '').split(';').map((spot) => spot.split(',').map(Number));
+  const everything = new Group();
+  models.forEach((gltf, i) => {
+    const [x = 0, y = 0, yaw = 0, z = 0] = spots[i] ?? [];
+    const model = figure(gltf);
+    model.position.set(x, z, -y);
+    model.rotation.y = (yaw * Math.PI) / 180;
+    everything.add(model);
+  });
+  const cell = {
+    gltf: { ...models[0], scene: everything, animations: [] } as unknown as GLTF,
+    yaw: Number(query.get('yaw') ?? 0),
+    pitch: Number(query.get('pitch') ?? 56),
+    far: reach / Math.tan((12 * Math.PI) / 180),
+    aim: tall,
+  };
+  const light = query.get('light') ?? 'dawn';
+  const cells = ['dawn', 'dusk'].filter((side) => light === 'both' || light === side);
+  shoot(
+    cells.map((side) => ({ ...cell, dusk: side === 'dusk' })),
+    cells.length,
+  );
 } else if (mode === 'close') {
   const far = Number(query.get('far') ?? 2.2);
   const aim = Number(query.get('aim') ?? 1.85);

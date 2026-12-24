@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { archer, makeWorld, run, target } from '../testkit.ts';
-import { blink, push, startDash } from './motion.ts';
+import { blink, push, startCharge, startDash } from './motion.ts';
 import { applyStatus } from './status.ts';
 
+const NOTHING = () => {};
 const alone = (x = 0, y = 0) => {
   const world = makeWorld([{ def: 'archer', team: 0, x, y }]);
   return { world, unit: world.units[0] };
@@ -16,6 +17,18 @@ describe('walking', () => {
     expect(unit.x).toBeCloseTo(-5 / 60);
     run(world, 1 - 1 / 60);
     expect(unit.x).toBeCloseTo(-5, 1);
+  });
+
+  it('stops to show off, but not all the time', () => {
+    const { world, unit } = alone();
+    world.issue(unit.id, { type: 'move', x: -20, y: 0 });
+    run(world, 0.5);
+    world.issue(unit.id, { type: 'taunt' });
+    const seen = run(world, 1);
+    world.issue(unit.id, { type: 'taunt' });
+    seen.push(...run(world, 1));
+    expect(seen.filter(({ type }) => type === 'taunt')).toHaveLength(1);
+    expect(unit.x).toBeCloseTo(-2.5, 1);
   });
 
   it('goes around walls and arrives', () => {
@@ -45,6 +58,38 @@ describe('walking', () => {
     };
     expect(far(0)).toBeLessThan(0.3);
     expect(far(1)).toBeGreaterThan(1.5);
+  });
+
+  it('finds its way past a structure that leaves only a narrow gap to the wall', () => {
+    const tower = { ...target, id: 'tower', kind: 'structure' as const, radius: 1.4, anchored: true };
+    // The wall ends at (10.5, 8): the straight way to the goal touches the tower.
+    const world = makeWorld(
+      [
+        { def: 'archer', team: 0, x: 6, y: 7.6 },
+        { def: 'tower', team: 0, x: 8, y: 10.4 },
+      ],
+      [archer, tower],
+    );
+    const [walker] = world.units;
+    world.issue(walker.id, { type: 'move', x: 16, y: 10 });
+    run(world, 4);
+    expect(walker.x).toBeCloseTo(16, 1);
+  });
+
+  it('walks up to the near side of a structure to hit it', () => {
+    const tower = { ...target, id: 'tower', kind: 'structure' as const, radius: 3, anchored: true };
+    const world = makeWorld(
+      [
+        { def: 'target', team: 0, x: -20, y: 0 },
+        { def: 'tower', team: 1, x: -8, y: 0 },
+      ],
+      [{ ...target, radius: 0.95, base: { ...target.base, range: 0.5 } }, tower],
+    );
+    const [fighter, wall] = world.units;
+    world.issue(fighter.id, { type: 'attack', target: wall.id });
+    run(world, 4);
+    expect(wall.health).toBeLessThan(wall.stats.health);
+    expect(Math.abs(fighter.y)).toBeLessThan(0.5);
   });
 
   it('walks around units that stand in the way', () => {
@@ -115,6 +160,47 @@ describe('leaps', () => {
     expect(world.grid.walkable(unit.x, unit.y, 0.75)).toBe(true);
     blink(world, unit, 10.2, 0);
     expect(world.grid.walkable(unit.x, unit.y, 0.75)).toBe(true);
+  });
+
+  it('a blow in the middle of a leap over a wall lands beside the wall', () => {
+    const { world, unit } = alone(8.6);
+    startDash(world, unit, 12, 0, 0.4, 1);
+    while (world.grid.walkable(unit.x, unit.y, unit.def.radius)) world.step();
+    push(world, unit, 0, 1, 0, 0.3, 0.5);
+    run(world, 0.4);
+    expect(unit.motion).toBeNull();
+    expect(world.grid.walkable(unit.x, unit.y, unit.def.radius)).toBe(true);
+  });
+
+  it('a blink in the middle of a leap ends the leap', () => {
+    const { world, unit } = alone(-6);
+    startDash(world, unit, -2, 0, 0.5, 1);
+    run(world, 0.2);
+    blink(world, unit, -6, 5);
+    run(world, 0.5);
+    expect(unit.motion).toBeNull();
+    expect(unit.lift).toBe(0);
+    expect(Math.hypot(unit.x + 6, unit.y - 5)).toBeLessThan(0.01);
+  });
+
+  it('a charge that begins above a wall ends beside it', () => {
+    const { world, unit } = alone(8.6);
+    startDash(world, unit, 12, 0, 0.4, 1);
+    while (world.grid.walkable(unit.x, unit.y, unit.def.radius)) world.step();
+    startCharge(world, unit, 0, 1, 5, 16, NOTHING, NOTHING);
+    run(world, 0.6);
+    expect(unit.motion).toBeNull();
+    expect(world.grid.walkable(unit.x, unit.y, unit.def.radius)).toBe(true);
+  });
+
+  it('a charge that is cut short still cleans up', () => {
+    const { world, unit } = alone(-6);
+    let ended = 0;
+    startCharge(world, unit, 1, 0, 8, 10, NOTHING, () => ended++);
+    run(world, 0.2);
+    push(world, unit, -1, 0, 2, 0.2, 0.3);
+    run(world, 0.5);
+    expect(ended).toBe(1);
   });
 
   it('pushes stop at walls', () => {

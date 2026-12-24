@@ -1,0 +1,40 @@
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.tags button {
+  padding: 3px 12px 4px;
+  border: 1px solid #4a4454;
+  border-radius: 9px;
+  background: none;
+  color: #cfc3b1;
+  font: 500 15px var(--body);
+}
+.tags button:hover {
+  background: #343040;
+}
+.tags button[aria-pressed="true"] {
+  border-color: var(--brass);
+  background: #3a3023;
+  color: #ffe0a3;
+}
+.group h3 {
+  margin: 0 0 4px;
+  color: #ffd98f;
+  font: 700 19px var(--display);
+}
+.group + .group {
+  margin-top: 12px;
+}
+.group > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 7px;
+}
+.nothing {
+  color: var(--ink-dim);
+}

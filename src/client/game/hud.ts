@@ -21,6 +21,7 @@ export interface HudState {
   hero: number;
   health: number;
   maxHealth: number;
+  shield: number;
   mana: number;
   maxMana: number;
   level: number;
@@ -30,6 +31,10 @@ export interface HudState {
   moveSpeed: number;
   attacksPerSecond: number;
   alive: boolean;
+  /** Conditions of the own champion, see `FLAG`. */
+  flags: number;
+  /** Running channel, for example the way home. */
+  channel: { slot: Slot; progress: number } | null;
   abilities: HudAbility[];
   /** Damage per second over the last seconds of fighting. */
   dps: number;
@@ -43,6 +48,8 @@ export interface HudState {
   report: string;
   /** Ability whose range is previewed because the mouse rests on its button. */
   previewSlot: Slot | null;
+  /** Middle of the open ping wheel on the screen. */
+  wheel: { x: number; y: number } | null;
 }
 
 export const useHud = create<HudState>(() => ({
@@ -52,6 +59,7 @@ export const useHud = create<HudState>(() => ({
   hero: 0,
   health: 0,
   maxHealth: 1,
+  shield: 0,
   mana: 0,
   maxMana: 1,
   level: 1,
@@ -60,6 +68,8 @@ export const useHud = create<HudState>(() => ({
   moveSpeed: 0,
   attacksPerSecond: 0,
   alive: true,
+  flags: 0,
+  channel: null,
   abilities: [],
   dps: 0,
   lastHit: 0,
@@ -69,6 +79,7 @@ export const useHud = create<HudState>(() => ({
   results: null,
   report: '',
   previewSlot: null,
+  wheel: null,
 }));
 
 /** Damage per second, counted from the first to the last hit of the current fight. */

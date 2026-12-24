@@ -26,6 +26,8 @@ with colour-blind presets.
 - Light adds, smoke and dust cover. Waves run out as thin sharp fronts, never as flat discs that hide the fight.
 - Every ability has a **tell → travel → impact → fade**. Impact is 80–150 ms and carries most of the brightness.
 - Each champion owns one motif and 2–3 colours (Vespera: ink and paper, Caldus: molten glass, Nim: gold discs).
+- Giants show each blow before it lands: the mark on the ground is exactly what will hit.
+- Shields are a thin shell of light that gets brighter the more they hold.
 - Enemy zones get a red rim on the ground. At most 2 full-screen effects at once.
 
 ## UI
@@ -56,9 +58,12 @@ Python description ─▶ distance field ─▶ mesh ─▶ paint ─▶ rig, cl
   top-to-bottom gradient × brush noise, plus a normal map with small relief. Glow is stored in the alpha channel.
 - **Budgets**: champions up to 12k triangles, one 1024 texture, 1.1 MB. Minions 2.5k. World pieces 8k. A test checks every file.
 - **Rig**: bones rest without rotation, so turning a bone means turning around the axes of the model. Weights follow from distance to the shapes.
-- **Animation**: poses and timing in `*_moves.py`, played as clips. Set: idle, ready, run, 2 attacks, crit, 4 casts, stun, death. Recall and taunt come with M3.
+- **Animation**: poses and timing in `*_moves.py`, played as clips. Set: idle, ready, run, 2 attacks, crit, 4 casts, stun, death, recall, taunt.
 - **Grounds**: thousands of brush dabs that repeat without a seam, light painted from the same side as the sun of the game.
 - **Portraits and icons**: the finished models, posed and lit in a browser page, with light and smoke painted over (`viewer/shots.ts`).
+- **Creatures** have a signature shape too: Siegeback is a mountain with a broken tower on its back,
+  the Colossus a walking stone gate, the Eclipse a black moon with a burning ring behind it.
+- **Structures** exist whole, cracked twice, and as a ruin. Beacons and Daywells go dark instead.
 - **Footprints**: the outline of a piece is written to `src/content/map/footprints.json`, and the simulation blocks exactly that.
 - Same input gives the same bytes. Scripts and results are both committed.
 
@@ -66,6 +71,7 @@ Python description ─▶ distance field ─▶ mesh ─▶ paint ─▶ rig, cl
 |---|---|
 | A model from all sides, in both lights | `pnpm dev`, then `/tools/forge/viewer/?asset=juno` |
 | Its movements as contact sheets | `/tools/forge/viewer/?asset=juno&mode=clips&clip=run` |
+| The real map at any minute | `node tools/look/shoot.ts --time 600 --out /tmp/map -- 0,0 fight colossus,28 "fx taunt 0.5 hero"` |
 | World pieces | `/tools/forge/viewer/?asset=gate,rock_1&mode=world` |
 | All portraits and icons | `/tools/forge/viewer/pictures.html` |
 

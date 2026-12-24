@@ -1,82 +1,70 @@
 /** The puppets that march down the lanes. */
-import { type AttackDef, emptyStats, type Stats, type UnitDef } from '../../sim/core/defs.ts';
-import { distance } from '../../sim/core/math.ts';
-import type { Unit } from '../../sim/core/unit.ts';
-import type { World } from '../../sim/core/world.ts';
-import { canSee } from '../../sim/systems/vision.ts';
+import { type AttackDef, emptyStats, type Stats, type UnitDef, type Worth } from '../../sim/core/defs.ts';
+import { march } from './march.ts';
 
-/** How far a minion looks for enemies, and how long it stays with one. */
-const NOTICE = 7;
-const WAYPOINT_REACHED = 2.5;
-
-function closestEnemy(world: World, unit: Unit): Unit | null {
-  let best: Unit | null = null;
-  let bestGap = NOTICE;
-  for (const other of world.units) {
-    if (!other.alive || other.team === unit.team || other.def.kind === 'training') continue;
-    if (!canSee(world, unit.team, other)) continue;
-    const gap = distance(unit.x, unit.y, other.x, other.y) - other.def.radius;
-    if (gap < bestGap) {
-      best = other;
-      bestGap = gap;
-    }
-  }
-  return best;
+interface Kind {
+  base: Partial<Stats>;
+  growth: Partial<Stats>;
+  worth: Worth;
+  /** Share of its health a tower shot takes. */
+  towerShare: number;
+  radius?: number;
+  height: number;
 }
 
-/** Walks from waypoint to waypoint and fights whatever comes near. */
-function march(world: World, unit: Unit): void {
-  const current = unit.target ? world.unit(unit.target) : undefined;
-  if (current?.alive && distance(unit.x, unit.y, current.x, current.y) < NOTICE + 1.5) return;
-  const enemy = closestEnemy(world, unit);
-  if (enemy) {
-    world.issue(unit.id, { type: 'attack', target: enemy.id });
-    return;
-  }
-  const { lane } = world.map;
-  if (!lane) return;
-  const count = lane.length / 2;
-  let step = unit.memory.waypoint ?? 1;
-  const at = () => (unit.team === 0 ? step : count - 1 - step) * 2;
-  while (step < count - 1 && distance(unit.x, unit.y, lane[at()], lane[at() + 1]) < WAYPOINT_REACHED) step++;
-  const changed = step !== unit.memory.waypoint;
-  unit.memory.waypoint = step;
-  if (changed || unit.order !== 'move') {
-    world.issue(unit.id, { type: 'move', x: lane[at()], y: lane[at() + 1] });
-  }
-}
+const SHIELDHAND: Kind = {
+  base: { health: 470, attack: 13, attackSpeed: 1.1, range: 0.5 },
+  growth: { health: 24, attack: 1.3 },
+  worth: { gold: 20, xp: 62, goldGrowth: 0.4, xpGrowth: 1.5 },
+  towerShare: 0.45,
+  height: 1.6,
+};
+const SLINGER: Kind = {
+  base: { health: 300, attack: 22, attackSpeed: 0.7, range: 5.2 },
+  growth: { health: 15, attack: 2.1 },
+  worth: { gold: 16, xp: 32, goldGrowth: 0.4, xpGrowth: 1 },
+  towerShare: 0.7,
+  height: 1.7,
+};
+const RAM: Kind = {
+  base: { health: 860, attack: 42, attackSpeed: 0.7, range: 4.6, armor: 20, resist: 20 },
+  growth: { health: 60, attack: 3.4 },
+  worth: { gold: 55, xp: 95, goldGrowth: 0.8, xpGrowth: 2 },
+  towerShare: 0.14,
+  radius: 0.85,
+  height: 2,
+};
+const ZEALOT: Kind = {
+  base: { health: 1250, attack: 62, attackSpeed: 0.8, range: 0.8, armor: 40, resist: 20, moveSpeed: 4.2 },
+  growth: { health: 85, attack: 6 },
+  worth: { gold: 45, xp: 95, goldGrowth: 0.5, xpGrowth: 2 },
+  towerShare: 0.09,
+  radius: 0.9,
+  height: 2.7,
+};
 
-function minion(
-  id: string,
-  look: string,
-  values: Partial<Stats>,
-  height: number,
-  attack: AttackDef,
-): UnitDef {
+function minion(name: string, side: string, kind: Kind, attack: AttackDef): UnitDef {
   return {
-    id,
-    look,
+    id: `${name}.${side}`,
+    look: `${name}_${side}`,
     kind: 'minion',
-    radius: 0.48,
-    height,
-    base: { ...emptyStats(), moveSpeed: 4.1, ...values },
-    growth: {},
+    radius: kind.radius ?? 0.48,
+    height: kind.height,
+    base: { ...emptyStats(), moveSpeed: 4.1, ...kind.base },
+    growth: kind.growth,
+    worth: kind.worth,
+    towerShare: kind.towerShare,
     attack,
     abilities: {},
     think: march,
   };
 }
 
-const MELEE = { health: 470, attack: 13, attackSpeed: 1.1, range: 0.5 };
-const RANGED = { health: 300, attack: 22, attackSpeed: 0.7, range: 5.2 };
 const mallet: AttackDef = { windup: 0.4, projectileSpeed: 0, visual: 'minion.mallet' };
-const seed = (side: string): AttackDef => ({
-  windup: 0.42,
-  projectileSpeed: 14,
-  visual: `minion.seed.${side}`,
-});
 
 export const minions: readonly UnitDef[] = ['dawn', 'dusk'].flatMap((side) => [
-  minion(`shieldhand.${side}`, `shieldhand_${side}`, MELEE, 1.6, mallet),
-  minion(`slinger.${side}`, `slinger_${side}`, RANGED, 1.7, seed(side)),
+  minion('shieldhand', side, SHIELDHAND, mallet),
+  minion('slinger', side, SLINGER, { windup: 0.42, projectileSpeed: 14, visual: `minion.seed.${side}` }),
+  minion('ram', side, RAM, { windup: 0.45, projectileSpeed: 15, visual: `minion.stone.${side}` }),
+  minion('zealot', side, ZEALOT, { windup: 0.42, projectileSpeed: 0, visual: 'minion.mallet' }),
 ]);

@@ -12,7 +12,10 @@ export interface Zone {
   until: number;
   /** Units inside can only be seen from inside. */
   hides: boolean;
+  tick: ZoneHook | null;
 }
+
+export type ZoneHook = (world: World, zone: Zone) => void;
 
 export interface ZoneOptions {
   visual: string;
@@ -21,6 +24,8 @@ export interface ZoneOptions {
   radius: number;
   duration: number;
   hides?: boolean;
+  /** Runs every tick while the zone lasts. */
+  tick?: ZoneHook;
 }
 
 export function createZone(world: World, source: Unit, options: ZoneOptions): Zone {
@@ -34,6 +39,7 @@ export function createZone(world: World, source: Unit, options: ZoneOptions): Zo
     startsAt: world.time,
     until: world.time + options.duration,
     hides: options.hides ?? false,
+    tick: options.tick ?? null,
   };
   world.zones.push(zone);
   world.emit({
@@ -54,5 +60,8 @@ export function insideZone(zone: Zone, unit: Unit): boolean {
 
 export function updateZones(world: World): void {
   const { zones } = world;
-  for (let i = zones.length - 1; i >= 0; i--) if (zones[i].until <= world.time) zones.splice(i, 1);
+  for (let i = zones.length - 1; i >= 0; i--) {
+    if (zones[i].until <= world.time) zones.splice(i, 1);
+    else zones[i].tick?.(world, zones[i]);
+  }
 }
