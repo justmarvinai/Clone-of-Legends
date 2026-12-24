@@ -38,6 +38,8 @@ export interface Skill {
   dive: number;
   /** How often it does something careless, 0 to 1. */
   slips: number;
+  /** How often it takes a double for the real one, 0 to 1. */
+  trusting: number;
 }
 
 export const SKILLS: Readonly<Record<Level, Skill>> = {
@@ -59,6 +61,7 @@ export const SKILLS: Readonly<Record<Level, Skill>> = {
     macro: 0,
     dive: 2,
     slips: 0.5,
+    trusting: 0.95,
   },
   adept: {
     level: 'adept',
@@ -78,6 +81,7 @@ export const SKILLS: Readonly<Record<Level, Skill>> = {
     macro: 1,
     dive: 0.86,
     slips: 0.2,
+    trusting: 0.8,
   },
   veteran: {
     level: 'veteran',
@@ -97,6 +101,7 @@ export const SKILLS: Readonly<Record<Level, Skill>> = {
     macro: 2,
     dive: 0.8,
     slips: 0.1,
+    trusting: 0.55,
   },
   master: {
     level: 'master',
@@ -116,6 +121,7 @@ export const SKILLS: Readonly<Record<Level, Skill>> = {
     macro: 3,
     dive: 0.76,
     slips: 0.01,
+    trusting: 0.35,
   },
 };
 

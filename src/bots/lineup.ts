@@ -1,8 +1,9 @@
+import { champions } from '../content/index.ts';
 import { ROLES, type Role } from '../sim/core/hero.ts';
 import { Rng } from '../sim/core/rng.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import type { World } from '../sim/core/world.ts';
-import { profileOf, profiles } from './profiles/index.ts';
+import { profileOf } from './profiles/index.ts';
 
 /** How gladly a champion plays a role. Those it never plays count least, but they are possible. */
 function likes(champion: string, role: Role): number {
@@ -10,41 +11,66 @@ function likes(champion: string, role: Role): number {
   return at < 0 ? 0 : [4, 2.6, 2][at];
 }
 
-/** The best way to seat champions in the free roles, nobody twice. A bit of chance keeps it fresh. */
-export function pickLineup(roles: readonly Role[], taken: readonly string[], rng: Rng): Map<Role, string> {
-  const pool = profiles.map(({ champion }) => champion).filter((id) => !taken.includes(id));
-  const taste = new Map<string, number>();
-  for (const id of pool) for (const role of roles) taste.set(id + role, likes(id, role) + rng.range(0, 1.8));
-  let best: string[] = [];
+/** Attempts from another start, so that a lineup does not get stuck with something mediocre. */
+const STARTS = 6;
+
+/**
+ * Seats champions in the free roles of both teams at once, nobody twice in the whole match. A bit of chance
+ * keeps it fresh. Returns one champion per seat.
+ */
+export function draft(seats: readonly Role[], taken: readonly string[], rng: Rng): string[] {
+  const pool = champions.map(({ id }) => id).filter((id) => !taken.includes(id));
+  if (pool.length < seats.length) throw new Error('Not enough champions for a match');
+  const taste = pool.map((id) => seats.map((role) => likes(id, role) + rng.range(0, 1.8)));
+  let best: number[] = [];
   let bestScore = -Infinity;
-  const seat = (picked: string[], score: number) => {
-    if (picked.length === roles.length) {
-      if (score <= bestScore) return;
-      bestScore = score;
-      best = picked;
-      return;
+  for (let start = 0; start < STARTS; start++) {
+    // The first ones have a seat, the others wait. Swaps go on as long as one of them makes it better.
+    const order = pool.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) swap(order, i, rng.int(i + 1));
+    const worth = (seat: number) => (seat < seats.length ? taste[order[seat]][seat] : 0);
+    let improved = true;
+    while (improved) {
+      improved = false;
+      for (let a = 0; a < seats.length; a++) {
+        for (let b = a + 1; b < order.length; b++) {
+          const before = worth(a) + worth(b);
+          swap(order, a, b);
+          if (worth(a) + worth(b) > before + 1e-9) improved = true;
+          else swap(order, a, b);
+        }
+      }
     }
-    for (const id of pool) {
-      if (picked.includes(id)) continue;
-      seat([...picked, id], score + taste.get(id + roles[picked.length])!);
-    }
-  };
-  seat([], 0);
-  return new Map(roles.map((role, i) => [role, best[i]]));
+    const score = seats.reduce((sum, _, seat) => sum + worth(seat), 0);
+    if (score <= bestScore) continue;
+    bestScore = score;
+    best = order.slice(0, seats.length);
+  }
+  return best.map((i) => pool[i]);
 }
 
-/** Fills all seats of a team that are still free. The same seed gives the same people. */
-export function fillTeam(world: World, team: 0 | 1, seed = 1): Unit[] {
-  const mates = world.heroes.filter((unit) => unit.team === team);
-  const free = ROLES.filter((role) => !mates.some(({ hero }) => hero!.role === role));
-  const rng = new Rng(Math.imul(seed * 2 + team + 0x51ed, 0xc2b2ae35) >>> 0);
-  const lineup = pickLineup(
-    free,
-    mates.map(({ def }) => def.id),
+function swap(list: number[], a: number, b: number): void {
+  const kept = list[a];
+  list[a] = list[b];
+  list[b] = kept;
+}
+
+/** Fills all seats that are still free in both teams. The same seed gives the same people. */
+export function fillTeams(world: World, seed = 1): Unit[] {
+  const seats = ([0, 1] as const).flatMap((team) => {
+    const mates = world.heroes.filter((unit) => unit.team === team);
+    return ROLES.filter((role) => !mates.some(({ hero }) => hero!.role === role)).map((role) => ({
+      team,
+      role,
+    }));
+  });
+  const rng = new Rng(Math.imul(seed * 2 + 0x51ed, 0xc2b2ae35) >>> 0);
+  const lineup = draft(
+    seats.map(({ role }) => role),
+    world.heroes.map(({ def }) => def.id),
     rng,
   );
-  return free.map((role) => {
-    const champion = lineup.get(role)!;
-    return world.join(champion, team, role, profileOf(champion).loadout(role));
-  });
+  return seats.map(({ team, role }, i) =>
+    world.join(lineup[i], team, role, profileOf(lineup[i]).loadout(role)),
+  );
 }

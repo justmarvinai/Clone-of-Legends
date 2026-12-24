@@ -8,7 +8,7 @@ import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { Director } from '../../src/bots/director.ts';
-import { fillTeam } from '../../src/bots/lineup.ts';
+import { fillTeams } from '../../src/bots/lineup.ts';
 import type { Level, Skill } from '../../src/bots/skill.ts';
 import { content } from '../../src/content/index.ts';
 import { TICK_RATE } from '../../src/sim/core/constants.ts';
@@ -43,7 +43,7 @@ function brawl(seed: number, { a, b, tweak, level, seconds }: Plan): Outcome {
   const side = (seed % 2) as 0 | 1;
   const world = new World(content, { seed, map: 'meridian' });
   // The same ten people on both sides of the comparison: every pair of seeds swaps the levels.
-  for (const team of [0, 1] as const) fillTeam(world, team, seed >> 1);
+  fillTeams(world, seed >> 1);
   const director = new Director(world, seed, {
     levels: side === 0 ? [a, b] : [b, a],
     tweaks: side === 0 ? [tweak, {}] : [{}, tweak],

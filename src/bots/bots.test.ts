@@ -3,12 +3,11 @@ import { content } from '../content/index.ts';
 import { TICK_RATE } from '../sim/core/constants.ts';
 import { World } from '../sim/core/world.ts';
 import { Director } from './director.ts';
-import { fillTeam } from './lineup.ts';
+import { fillTeams } from './lineup.ts';
 
 const setUp = (seed: number) => {
   const world = new World(content, { seed, map: 'meridian' });
-  fillTeam(world, 0, seed);
-  fillTeam(world, 1, seed);
+  fillTeams(world, seed);
   return { world, director: new Director(world, seed) };
 };
 

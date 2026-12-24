@@ -1,5 +1,5 @@
 import { Director } from '../bots/director.ts';
-import { fillTeam } from '../bots/lineup.ts';
+import { fillTeams } from '../bots/lineup.ts';
 import { content, rivalOf } from '../content/index.ts';
 import type { Command } from '../sim/core/commands.ts';
 import { DAWN, DT, DUSK } from '../sim/core/constants.ts';
@@ -45,7 +45,7 @@ export class SimHost {
   private takeSeat({ champion, seed, difficulty = 'adept', minute = 0, at }: StartOptions, seat: Seat): Unit {
     const { world } = this;
     const player = world.join(champion, seat.team, seat.role, seat);
-    for (const team of [0, 1] as const) fillTeam(world, team, seed);
+    fillTeams(world, seed);
     const levels = [difficulty, difficulty] as const;
     if (minute > 0) this.runAhead(minute * 60, new Director(world, seed, { levels }));
     if (at) world.grid.nearestWalkable(at[0], at[1], player.def.radius, player);

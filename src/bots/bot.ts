@@ -101,6 +101,19 @@ export class Bot {
     if (rng.next() < skill.slips) this.carelessUntil = world.time + span * 0.5;
   }
 
+  /** Whether it takes a double for the real one. Decided once for each of them. */
+  fallsFor(world: World, double: Unit): boolean {
+    if (world.time - double.bornAt < this.skill.reaction) return false;
+    const key = `double${double.id}`;
+    let fooled = this.rolls.get(key);
+    if (fooled === undefined) {
+      fooled = this.rng.next() < this.skill.trusting;
+      this.rolls.set(key, fooled);
+    }
+    // Nobody can miss that a blow took much more than it should.
+    return fooled && double.health > double.stats.health * 0.35;
+  }
+
   isCareless(world: World): boolean {
     return world.time < this.carelessUntil;
   }

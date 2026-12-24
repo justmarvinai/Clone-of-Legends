@@ -13,15 +13,14 @@ import { updateGuards } from '../sim/systems/structures.ts';
 import { canSee } from '../sim/systems/vision.ts';
 import { Director } from './director.ts';
 import { type Fighter, outcome } from './estimate.ts';
-import { fillTeam, pickLineup } from './lineup.ts';
+import { draft, fillTeams } from './lineup.ts';
 import { profileOf } from './profiles/index.ts';
 import { LEVELS, type Level, levelOf, SKILLS } from './skill.ts';
 
 function setUp(seed: number, level: Level = 'adept', human = false) {
   const world = new World(content, { seed, map: 'meridian' });
   const player = human ? world.join('juno', 0, 'low', profileOf('juno').loadout('low')) : null;
-  fillTeam(world, 0, seed);
-  fillTeam(world, 1, seed);
+  fillTeams(world, seed);
   const humans = player ? [player.id] : [];
   return { world, player, director: new Director(world, seed, { levels: [level, level], humans }) };
 }
@@ -46,6 +45,7 @@ describe('lineup', () => {
   it('gives every seat to somebody else, and the same people for the same seed', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const { world } = setUp(seed);
+      expect(new Set(world.heroes.map(({ def }) => def.id)).size).toBe(10);
       for (const team of [0, 1]) {
         const names = world.heroes.filter((unit) => unit.team === team).map(({ def }) => def.id);
         expect(new Set(names).size).toBe(5);
@@ -58,8 +58,8 @@ describe('lineup', () => {
 
   it('leaves the champion of the player to the player', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const lineup = pickLineup(['high', 'wild', 'mid', 'support'], ['juno'], new Rng(seed));
-      expect([...lineup.values()]).not.toContain('juno');
+      const lineup = draft(['high', 'wild', 'mid', 'support'], ['juno'], new Rng(seed));
+      expect(lineup).not.toContain('juno');
     }
   });
 

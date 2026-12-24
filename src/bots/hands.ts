@@ -60,7 +60,8 @@ function dodge(world: World, bot: Bot): boolean {
   if (bot.skill.combos === 0 || !profile.evade) return false;
   // Not enough time to walk: a leap to the side, if there is one.
   const side = danger.shape === 'line' ? sideOf(danger, unit.x, unit.y) : outward(danger, unit.x, unit.y);
-  if (!profile.evade(bot.tools(world), side.x, side.y)) return false;
+  const from = danger.shot ? { x: -danger.dirX, y: -danger.dirY } : null;
+  if (!profile.evade(bot.tools(world), side.x, side.y, from)) return false;
   bot.dodgingUntil = world.time + 0.25;
   return true;
 }

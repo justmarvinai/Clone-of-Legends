@@ -1,6 +1,6 @@
 import type { Bot } from '../../src/bots/bot.ts';
 import { Director } from '../../src/bots/director.ts';
-import { fillTeam } from '../../src/bots/lineup.ts';
+import { fillTeams } from '../../src/bots/lineup.ts';
 import type { Level, Skill } from '../../src/bots/skill.ts';
 import { content } from '../../src/content/index.ts';
 import { TICK_RATE } from '../../src/sim/core/constants.ts';
@@ -59,8 +59,7 @@ const clock = (time: number) =>
 /** Runs one match between ten bots to its end. */
 export function playMatch({ seed, minutes, levels, tweaks, log = false }: Setup): Result {
   const world = new World(content, { seed, map: 'meridian' });
-  fillTeam(world, 0, seed);
-  fillTeam(world, 1, seed);
+  fillTeams(world, seed);
   const director = new Director(world, seed, { levels, tweaks });
   const problems = new Set<string>();
   const watch = new Idle(log);

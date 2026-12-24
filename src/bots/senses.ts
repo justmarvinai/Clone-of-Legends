@@ -42,6 +42,8 @@ export class Senses {
   /** Everybody of the other side and every awake or resting monster in view. */
   enemies: Unit[] = [];
   enemyChampions: Unit[] = [];
+  /** Those in view who only look like a champion. Whoever falls for it goes for them, see `judge`. */
+  doubles: Unit[] = [];
   allies: Unit[] = [];
   champions: Unit[] = [];
   /** All champions of the other side, seen or not. Who plays is announced before the match. */
@@ -69,18 +71,23 @@ export class Senses {
   look(world: World): void {
     this.enemies.length = 0;
     this.enemyChampions.length = 0;
+    this.doubles.length = 0;
     this.allies.length = 0;
     this.champions.length = 0;
     for (const unit of world.units) {
       if (!unit.alive) continue;
       if (unit.team === this.team) {
         this.allies.push(unit);
-        if (unit.def.kind === 'champion') this.champions.push(unit);
+        if (unit.def.kind === 'champion' && !unit.def.decoy) this.champions.push(unit);
         continue;
       }
       if (!canSee(world, this.team, unit)) continue;
       this.enemies.push(unit);
       if (unit.def.kind !== 'champion') continue;
+      if (unit.def.decoy) {
+        this.doubles.push(unit);
+        continue;
+      }
       this.enemyChampions.push(unit);
       const known = this.memory.get(unit.id) ?? this.fresh(world, unit);
       if (world.time - known.at > 0.6 || known.since === Infinity) known.since = world.time;

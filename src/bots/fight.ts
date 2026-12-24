@@ -62,6 +62,9 @@ export function judge(world: World, bot: Bot, x: number, y: number, range = AREN
     }
   }
   if (foes.length > 0) addHelpers(world, bot, x, y);
+  for (const double of senses.doubles) {
+    if (hypot(double.x - x, double.y - y) <= range && bot.fallsFor(world, double)) foes.push(double);
+  }
   return { friends, foes, chances: Math.max(0, Math.min(1, outcome(ownSide, foeSide))) };
 }
 

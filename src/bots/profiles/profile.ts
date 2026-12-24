@@ -59,8 +59,8 @@ export interface Profile extends Preset {
   flee: (moment: Moment) => boolean;
   /** Clears minions or monsters around the target. */
   clear: (moment: Moment) => boolean;
-  /** Steps out of danger with an ability, in this direction. */
-  evade?: (tools: Tools, dirX: number, dirY: number) => boolean;
+  /** Steps out of danger with an ability, in this direction. `from` points to where a shot comes from. */
+  evade?: (tools: Tools, dirX: number, dirY: number, from: { x: number; y: number } | null) => boolean;
   /** Does something for a friend. `need` says how badly it is in trouble, 0 to 1. */
   help?: (tools: Tools, friend: Unit, need: number) => boolean;
   /** Prepares a place while nothing happens, for example with lamps. */
