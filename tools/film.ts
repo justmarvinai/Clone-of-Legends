@@ -10,7 +10,8 @@
  *   at x y        moves the mouse          key KeyQ      presses a key (codes as in KeyboardEvent.code)
  *   down, up K    holds and lets go        right x y     right click
  *   run ms        lets time pass           film n ms     takes n pictures, ms apart
- *   level n       n levels up              day v         daylight from -1 to 1
+ *   level n       n levels up              day v         daylight from 0 to 1
+ *                 (both move the mouse to the panel, so `at` comes after them)
  *   page          picture of the whole page with the interface
  */
 import { writeFile } from 'node:fs/promises';

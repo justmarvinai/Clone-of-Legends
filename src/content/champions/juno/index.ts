@@ -27,7 +27,7 @@ export const juno: UnitDef = {
     healthRegen: 0.1,
     mana: 38,
     manaRegen: 0.12,
-    attack: 3.3,
+    attack: 3.1,
     armor: 4,
     resist: 1.2,
     attackSpeed: 0.03,

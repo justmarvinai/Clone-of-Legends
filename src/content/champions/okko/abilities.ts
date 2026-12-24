@@ -52,7 +52,7 @@ export const hotRivets: AbilityDef = {
     duration: [6],
     lasts: [4],
     softer: [0.06],
-    damage: [12, 20, 28, 36],
+    damage: [14, 24, 34, 44],
     attackShare: [0.12],
   },
   onRelease({ world, caster, value }) {

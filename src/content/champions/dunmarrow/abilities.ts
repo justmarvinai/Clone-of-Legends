@@ -27,7 +27,7 @@ export const graveRake: AbilityDef = {
   values: {
     range: [5.8],
     width: [2.4],
-    damage: [65, 105, 145, 185],
+    damage: [60, 97, 134, 171],
     healthShare: [0.04],
     monsters: [1.35],
     pull: [2],
@@ -136,7 +136,7 @@ export const graveGoods: AbilityDef = {
   mana: [45],
   windup: 0,
   values: {
-    shield: [45, 70, 95, 120],
+    shield: [40, 62, 84, 106],
     healthShare: [0.04],
     perBarrow: [12, 18, 24, 30],
     duration: [3],
@@ -165,7 +165,7 @@ export const stateFuneral: AbilityDef = {
     range: [7],
     radius: [5.4],
     duration: [3, 3.5, 4],
-    damage: [90, 150, 210],
+    damage: [80, 135, 190],
     healthShare: [0.05],
     again: [0.4],
     pause: [0.8],

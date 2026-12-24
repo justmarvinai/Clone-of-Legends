@@ -11,7 +11,7 @@ export const kessrith: UnitDef = {
   height: 2.3,
   base: {
     ...emptyStats(),
-    health: 640,
+    health: 650,
     healthRegen: 1.6,
     mana: 290,
     manaRegen: 1.7,
@@ -23,7 +23,7 @@ export const kessrith: UnitDef = {
     moveSpeed: 5.65,
   },
   growth: {
-    health: 100,
+    health: 104,
     healthRegen: 0.14,
     mana: 38,
     manaRegen: 0.1,

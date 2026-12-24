@@ -10,7 +10,7 @@ import { MAX_LEVEL } from '../../../sim/systems/levels.ts';
 export const PAYMENT = 'ysolde.payment';
 
 const values = {
-  share: 0.32,
+  share: 0.36,
   lasts: 6,
   cap: 80,
   capPerLevel: 24,

@@ -11,7 +11,7 @@ export const vespera: UnitDef = {
   height: 2.7,
   base: {
     ...emptyStats(),
-    health: 590,
+    health: 600,
     healthRegen: 1,
     mana: 420,
     manaRegen: 2.4,
@@ -23,7 +23,7 @@ export const vespera: UnitDef = {
     moveSpeed: 5.45,
   },
   growth: {
-    health: 94,
+    health: 97,
     healthRegen: 0.1,
     mana: 48,
     manaRegen: 0.16,

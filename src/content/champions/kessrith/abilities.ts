@@ -24,7 +24,7 @@ export const lunge: AbilityDef = {
   values: {
     range: [5.6],
     speed: [21],
-    damage: [50, 85, 120, 155],
+    damage: [55, 92, 129, 166],
     attackShare: [0.7],
     monsters: [1.35],
     refund: [0.5],

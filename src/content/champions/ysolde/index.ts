@@ -11,7 +11,7 @@ export const ysolde: UnitDef = {
   height: 2.6,
   base: {
     ...emptyStats(),
-    health: 650,
+    health: 665,
     healthRegen: 1.5,
     mana: 300,
     manaRegen: 1.6,
@@ -23,7 +23,7 @@ export const ysolde: UnitDef = {
     moveSpeed: 5.55,
   },
   growth: {
-    health: 106,
+    health: 110,
     healthRegen: 0.14,
     mana: 40,
     manaRegen: 0.1,
