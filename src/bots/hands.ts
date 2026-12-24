@@ -1,9 +1,10 @@
 /** What fingers do between two thoughts: step out of the way, step around between two attacks, strike in time. */
 import { hypot } from '../sim/core/math.ts';
 import type { World } from '../sim/core/world.ts';
-import { attackInterval, inAttackRange } from '../sim/systems/combat.ts';
+import { inAttackRange } from '../sim/systems/combat.ts';
 import { canMove, currentSpeed } from '../sim/systems/status.ts';
 import type { Bot } from './bot.ts';
+import { harmUntil, swingTime } from './minions.ts';
 import { secondsUntil, strikes, type Threat } from './threats.ts';
 
 /** Distances and number of directions that are looked at for a way out. */
@@ -140,14 +141,8 @@ function strikeInTime(world: World, bot: Bot): void {
   if (!strike) return;
   const target = world.unit(strike.target);
   if (!target?.alive || unit.attackHitsAt > 0 || unit.attackReadyAt > world.time) return;
-  if (target.health - strike.loss * swingTime(bot, target) * 0.6 > strike.harm) return;
+  const lands = world.time + swingTime(bot, target);
+  if (target.health - harmUntil(world, bot, target, lands) > strike.harm) return;
   bot.attack(world, target);
   bot.strike = null;
-}
-
-/** Seconds from the decision to the blow. */
-export function swingTime({ unit }: Bot, target: { x: number; y: number }): number {
-  const { projectileSpeed, windup } = unit.def.attack!;
-  const flight = projectileSpeed > 0 ? hypot(target.x - unit.x, target.y - unit.y) / projectileSpeed : 0;
-  return windup * attackInterval(unit) + flight + 0.03;
 }

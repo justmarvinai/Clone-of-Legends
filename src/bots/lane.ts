@@ -2,97 +2,14 @@
 import { hypot } from '../sim/core/math.ts';
 import type { Unit } from '../sim/core/unit.ts';
 import type { World } from '../sim/core/world.ts';
-import { attackInterval } from '../sim/systems/combat.ts';
 import type { Bot } from './bot.ts';
 import { GROUP_FROM } from './captain.ts';
 import { attackDamage } from './estimate.ts';
 import { closestTo, type Fight, helpFriends } from './fight.ts';
 import { type Front, frontOf } from './front.ts';
-import { swingTime } from './hands.ts';
 import type { LaneLine } from './lanes.ts';
+import { pickMinion, WORK_RANGE, type Work } from './minions.ts';
 import { canStandAt, nextBuilding, towerOver } from './siege.ts';
-
-/** Distance to an enemy minion at which it is somebody's business. */
-const WORK_RANGE = 11;
-/** Minions hit in turns: only this share of the expected harm is certain. A blow too early is a blow lost. */
-const SURE = 0.5;
-
-/** Damage per second that own minions and towers are doing to each enemy minion. */
-function pressure(bot: Bot): Map<number, number> {
-  const out = new Map<number, number>();
-  for (const ally of bot.team.senses.allies) {
-    if (!ally.target || (ally.def.kind !== 'minion' && ally.def.kind !== 'structure')) continue;
-    const { attack, attackSpeed } = ally.stats;
-    // A tower shot takes a share of the health instead, see `towerShare`. That is roughly this much.
-    const harm = ally.def.kind === 'structure' ? attack * 1.2 : attack * attackSpeed;
-    out.set(ally.target, (out.get(ally.target) ?? 0) + harm);
-  }
-  return out;
-}
-
-interface Work {
-  target: Unit;
-  /** Strike now, or stand ready because it will be time soon. */
-  now: boolean;
-  harm: number;
-  loss: number;
-}
-
-/** A player of the own side stands close enough to take this one. */
-const isForPlayer = ({ team }: Bot, foe: Unit) =>
-  team.humans.some(
-    ({ alive, stats, x, y }) => alive && hypot(x - foe.x, y - foe.y) < Math.max(4, stats.range + 2.5),
-  );
-
-/** Looks random, but stays the same for one minion. From 0 to 1. */
-const luck = (id: number, salt: number) => ((id * salt) % 101) / 101;
-
-/** The minion that falls to one more attack, or the one that soon will. */
-function pickMinion(
-  world: World,
-  bot: Bot,
-  foes: readonly Unit[],
-  push: boolean,
-  fill: boolean,
-): Work | null {
-  const { unit, skill } = bot;
-  const incoming = pressure(bot);
-  const ready = Math.max(0, unit.attackReadyAt - world.time);
-  const pause = attackInterval(unit);
-  const late = world.time > GROUP_FROM;
-  let best: Work | null = null;
-  let bestScore = Infinity;
-  for (const foe of foes) {
-    if (foe.def.kind !== 'minion') continue;
-    const gap = bot.distanceTo(foe);
-    if (gap > WORK_RANGE) continue;
-    const harm = attackDamage(unit, foe);
-    const reach = unit.stats.range + unit.def.radius + foe.def.radius;
-    const walk = Math.max(0, gap - reach) / unit.stats.moveSpeed;
-    const delay = swingTime(bot, foe) + 0.04 + Math.max(walk, ready);
-    const loss = incoming.get(foe.id) ?? 0;
-    const left = foe.health - loss * delay * SURE;
-    // Nobody gets all of them, and beginners strike too early. Decided per minion, not per look.
-    // What a player nearby could still get belongs to the player.
-    const taken = isForPlayer(bot, foe);
-    if (taken && foe.health < harm * 1.8) continue;
-    const wanted = luck(foe.id, 7919) <= skill.lastHits && !taken;
-    const guess = harm * (1 + (1 - skill.timing) * (luck(foe.id, 104_729) - 0.35) * 0.7);
-    const worth = foe.def.worth?.gold ?? 0;
-    const offer = (now: boolean, score: number) => {
-      if (score >= bestScore) return;
-      bestScore = score;
-      best = { target: foe, now, harm: guess, loss };
-    };
-    if (wanted && left <= guess && left > -harm * 0.4) offer(true, foe.health - worth * 4 - 1000);
-    else if (push && (late || loss === 0)) offer(true, (late ? 0 : 400) + gap * 8 + foe.health * 0.05);
-    else if (wanted && loss > 0 && (foe.health - guess) / loss < pause + 1) offer(false, 200 + left - worth);
-    // Nothing falls before the next blow is ready: hit somebody whom nobody else hits, that one is safe.
-    else if (fill && gap < reach + 2 && foe.health > harm * 1.9)
-      offer(true, 500 + loss * 4 + gap * 6 - (foe.id === unit.target ? 60 : 0));
-  }
-  return best;
-}
 
 /** How far ahead it is wise to walk, while nobody knows where the enemies are. */
 function limitOf(world: World, bot: Bot, line: LaneLine): number {
@@ -258,7 +175,7 @@ function besidePartner(bot: Bot, line: LaneLine, goal: number): number {
 function workOn(
   world: World,
   bot: Bot,
-  { target, now, harm, loss }: Work,
+  { target, now, harm }: Work,
   near: readonly Unit[],
   push: boolean,
   fight: Fight,
@@ -275,13 +192,13 @@ function workOn(
     return true;
   }
   // Close enough to strike in time, not closer. The hands watch for the moment.
-  bot.strike = { target: target.id, harm, loss };
+  bot.strike = { target: target.id, harm };
   const gap = bot.distanceTo(target) || 1;
   const reach = unit.stats.range + unit.def.radius + target.def.radius - 0.4;
   if (gap > reach) {
     const step = (gap - reach) / gap;
     bot.walk(world, unit.x + (target.x - unit.x) * step, unit.y + (target.y - unit.y) * step, 0.3);
-  } else if (unit.order === 'move') bot.order(world, { type: 'stop' });
+  } else bot.rest(world);
   return true;
 }
 

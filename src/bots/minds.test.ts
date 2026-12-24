@@ -1,6 +1,7 @@
 /** What bots know, estimate, dodge and pick. Whole minutes of play are in `bots.test.ts`. */
 import { describe, expect, it } from 'vitest';
 import { champions, content } from '../content/index.ts';
+import { removeEffect } from '../sim/core/effects.ts';
 import { ROLES } from '../sim/core/hero.ts';
 import { TIER } from '../sim/core/mapdef.ts';
 import { Rng } from '../sim/core/rng.ts';
@@ -179,6 +180,8 @@ describe('dodging', () => {
       put(world, shooter, -6, 0);
       put(world, bot.unit, 6, 0);
       bot.unit.health = bot.unit.stats.health;
+      // Nobody has the wind of the Hearth at its back out here.
+      removeEffect(world, bot.unit, 'buff.hearthwind');
       let struck = false;
       const { x, y } = bot.unit;
       const gap = Math.hypot(x - shooter.x, y - shooter.y);
@@ -281,19 +284,23 @@ describe('the base in danger', () => {
 describe('allies of a player', () => {
   it('leave the last hits near the player to the player', () => {
     // The same lane twice: once a player stands in the middle of the wave, once nobody does.
-    const gold = [true, false].map((human) => {
-      const { world, director, player } = setUp(12, 'veteran', true);
+    const taken = [true, false].map((human) => {
+      const { world, director, player } = setUp(1, 'veteran', true);
       const mate = director.bots.find(({ unit, hero }) => unit.team === 0 && hero.role === 'high')!;
       const line = director.teams[0].lanes[0];
+      const { x, y } = line.point(line.length / 2);
+      let close = 0;
       play(world, director, 170, () => {
-        if (!human) return;
-        const { x, y } = line.point(line.length / 2);
         // Pinned to the place where the waves meet, and too well to be driven away.
-        Object.assign(player!, { x, y: y - 2, health: player!.stats.health });
+        if (human) Object.assign(player!, { x, y: y - 2, health: player!.stats.health });
+        for (const event of world.events) {
+          if (event.type !== 'death' || event.killer !== mate.unit.id) continue;
+          if (Math.hypot(event.x - x, event.y - y + 2) < 7) close++;
+        }
       });
-      return mate.hero.lastHits;
+      return close;
     });
-    expect(gold[0]).toBeLessThan(gold[1] * 0.6);
-    expect(gold[1]).toBeGreaterThan(5);
+    expect(taken[0]).toBe(0);
+    expect(taken[1]).toBeGreaterThan(2);
   }, 40_000);
 });

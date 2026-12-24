@@ -25,8 +25,6 @@ export interface Strike {
   target: number;
   /** Damage of the blow. */
   harm: number;
-  /** Health the target loses per second to others. */
-  loss: number;
 }
 
 /** One champion played by the computer. It acts through commands and knows what its team knows. */
@@ -137,13 +135,22 @@ export class Bot {
     this.order(world, { type: 'move', x, y });
   }
 
+  /** Lowers the weapon. A champion goes on striking by itself, even at the next one after a target has fallen. */
+  rest(world: World): void {
+    const { order, attackHitsAt } = this.unit;
+    if (order !== 'idle' && attackHitsAt === 0) this.order(world, { type: 'stop' });
+  }
+
   /** Waits at a place like somebody with a restless mouse: small steps, never like a statue. */
   linger(world: World, x: number, y: number, slack = 1.2): void {
     if (hypot(this.unit.x - x, this.unit.y - y) > slack + SWAY) {
       this.walk(world, x, y, slack);
       return;
     }
-    if (world.time < this.swayAt) return;
+    if (world.time < this.swayAt) {
+      if (this.unit.order !== 'move') this.rest(world);
+      return;
+    }
     this.swayAt = world.time + this.rng.range(0.9, 2.6);
     for (let i = 0; i < 5; i++) {
       const angle = this.rng.range(0, Math.PI * 2);
