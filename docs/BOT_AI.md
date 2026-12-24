@@ -88,8 +88,8 @@ the danger map of one side. It shows both sides, so it is for development and no
 | Fights it takes | nearly any | fair ones | fair ones | those it expects to win |
 | Map play | stays in lane | answers fights, hunts, wards a little | rotates, sets up objectives, ends matches | leaves lost duels in time, watches respawn times, marches to end it |
 | Tower dives | never on purpose | when obvious | calculated | coordinated |
-| **Measured**: creep score at 10:00 | 36 | 44 | 51 | 59 |
-| **Measured**: dodged shots per bot and match | 1 | 4 | 11 | 42 |
+| **Measured**: creep score at 10:00 | 38 | 45 | 52 | 57 |
+| **Measured**: dodged shots per bot and match | 2 | 6 | 17 | 57 |
 
 The exact numbers are in `src/bots/skill.ts`. A wave gives a lane about 120 minions in ten minutes, so a player who farms well stays ahead of all of them.
 
@@ -104,13 +104,15 @@ such as overextending or arriving late, more often at lower levels.
 
 ## How we measure it
 
-| Target | Measured with 0.4.0 (six champions) |
+Every lineup is played twice with sides swapped, so the levels decide and not the champions.
+
+| Target | Measured with 0.5.0 (ten different champions) |
 |---|---|
-| Each level beats the one below in 75–90% of matches | Master 85% and Veteran 74% of 72 each, Adept 96% of 24 |
-| Matches last 18–38 minutes, none stuck | 288 matches, 27 minutes on average, one over 38 (43), all with a winner |
-| Win rate of every champion in even matches 45–55% | 49–51% in 96 matches. Says little yet, because both sides mostly have the same champions |
-| Both sides win equally often | dawn 54% of 96 even matches, which is within chance |
-| Nobody stands still for more than 3 s without a reason | longest pause per bot and match: 4 s in the middle, 8 s for one in ten, nearly always waiting for a wave, a camp or friends |
+| Each level beats the one below in 75–90% of matches | Master 31 of 40 (78%), Veteran 22 of 24 (92%), Adept 14 of 16 (88%) |
+| Matches last 18–38 minutes, none stuck | 128 matches, 30 minutes on average, 11 over 38 (longest 43), all with a winner. Even matches: Adept 27, Veteran 33 |
+| Win rate of every champion in even matches 45–55% | 40–56% in 112 even matches, each ±5. Brannoch at the bottom, the next ones are at 44% |
+| Both sides win equally often | dawn 52 of 112 even matches |
+| Nobody stands still for more than 3 s without a reason | longest pause per bot and match: 4 s in the middle, 6 s for one in ten, 11 s at most, nearly always waiting for a wave, a camp or friends |
 
 Novice is meant for the first matches ever, so the big step to Adept is fine. Fine tuning follows in M9, with more champions.
 The final word is the player's: is Adept beatable but alive, is Master hard but fair?

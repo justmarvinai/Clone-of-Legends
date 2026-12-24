@@ -108,6 +108,13 @@ _Done when_: a 5v5 against Adept bots is a real game, with champions appearing o
 - [x] Production time and quality checks per champion refined (`docs/ART_DIRECTION.md`, "How a champion gets made")
 - [ ] Test break: GO for M6
 
+Checked here: 128 headless matches on the final numbers, every one with a winner, 30 minutes on average, 27 at the default level. Master beats
+Veteran in 78% of 40, Veteran beats Adept in 92% of 24, Adept beats Novice in 88% of 16. Ten champions with random items doing random things for
+an hour leave no broken state. A tick takes 1.7 ms at the 99th percentile. The largest fights found reach 158 draw calls and 349k triangles.
+About 16 MB to download until the first step. The browser tests run with the security rules of the live site.
+For M9: Brannoch wins only 40% of even matches, and two teams of Veterans need 33 minutes, one more than planned.
+Open until the test break: whether the four new champions are fun, feel, real frame rate, sound.
+
 _Done when_: ten different champions fill a match, each passing the quality gate.
 
 ## M6 · Roster II
