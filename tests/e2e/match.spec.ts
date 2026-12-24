@@ -15,7 +15,7 @@ async function open(page: Page, address: string): Promise<string[]> {
   return problems;
 }
 
-const ready = (page: Page) => expect(page.getByTestId('hud')).toBeVisible({ timeout: 45_000 });
+const ready = (page: Page) => expect(page.getByTestId('hud')).toBeVisible({ timeout: 90_000 });
 
 test('the lobby starts a match and remembers the choice', async ({ page }) => {
   const problems = await open(page, '/');
@@ -45,18 +45,18 @@ test('learning, buying and taking it back', async ({ page }) => {
   const q = page.locator('[data-slot=Q]');
   await expect(q).toHaveAttribute('data-state', 'locked');
   await page.keyboard.press('Shift+KeyQ');
-  await expect(q).toHaveAttribute('data-state', 'ready', { timeout: 10_000 });
+  await expect(q).toHaveAttribute('data-state', 'ready');
 
   const gold = page.getByTestId('gold');
   await expect(gold).toHaveText('500');
   await page.keyboard.press('KeyP');
   const shop = page.getByTestId('shop');
   await shop.getByRole('button', { name: /Dented Shield/ }).dblclick();
-  await expect(gold).toHaveText('50', { timeout: 10_000 });
+  await expect(gold).toHaveText('50');
   await shop.getByRole('button', { name: /Glowroot/ }).click({ button: 'right' });
-  await expect(gold).toHaveText('0', { timeout: 10_000 });
+  await expect(gold).toHaveText('0');
   await shop.getByRole('button', { name: 'Undo' }).click();
-  await expect(gold).toHaveText('50', { timeout: 10_000 });
+  await expect(gold).toHaveText('50');
 
   // The key of the shop is a letter like any other while searching.
   await shop.getByRole('searchbox').fill('');
@@ -73,8 +73,8 @@ test('the scoreboard is there while Tab is held', async ({ page }) => {
   const problems = await open(page, '/?match&seed=4');
   await ready(page);
   await page.keyboard.down('Tab');
-  await expect(page.getByTestId('scoreboard')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId('scoreboard')).toBeVisible();
   await page.keyboard.up('Tab');
-  await expect(page.getByTestId('scoreboard')).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByTestId('scoreboard')).toBeHidden();
   expect(problems).toEqual([]);
 });

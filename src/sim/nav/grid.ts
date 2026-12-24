@@ -9,6 +9,15 @@ const WIDEST = 3.2;
 /** Free cells that hang together with fewer others are gaps between rocks. Nobody gets out of them again. */
 const POCKET = 12;
 
+const terrains = new WeakMap<MapDef, Terrain>();
+
+/** The land of a map never changes, so all matches on it share one table. */
+function terrainOf(map: MapDef): Terrain {
+  const terrain = terrains.get(map) ?? new Terrain(map);
+  terrains.set(map, terrain);
+  return terrain;
+}
+
 /**
  * Walkability of a map. Every cell knows its clearance, the distance to the nearest obstacle,
  * so one grid serves units of every size.
@@ -20,7 +29,7 @@ export class NavGrid {
   readonly minY: number;
   readonly clearance: Float32Array;
   /** Clearance without the structures. */
-  private readonly rock: Float32Array;
+  readonly rock: Float32Array;
   private readonly pocket = new Int32Array(POCKET);
   private readonly bodies: { x: number; y: number; radius: number }[] = [];
   readonly blocked: Uint8Array;
@@ -29,7 +38,11 @@ export class NavGrid {
   /** One-way drops, by the cell where they start. */
   readonly drops = new Map<number, { cell: number; toX: number; toY: number; length: number }>();
 
+  /** The map this grid was made from. */
+  readonly map: MapDef;
+
   constructor(map: MapDef) {
+    this.map = map;
     this.cols = Math.round(map.width / CELL);
     this.rows = Math.round(map.height / CELL);
     this.minX = -map.width / 2;
@@ -37,7 +50,7 @@ export class NavGrid {
     this.blocked = new Uint8Array(this.cols * this.rows);
     this.clearance = new Float32Array(this.cols * this.rows);
     this.brush = new Uint8Array(this.cols * this.rows);
-    if (map.carve) this.block(new Terrain(map));
+    if (map.carve) this.block(terrainOf(map));
     for (const obstacle of map.obstacles) this.rasterise(obstacle.points);
     this.computeClearance();
     this.rock = this.clearance.slice();
