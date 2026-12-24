@@ -124,8 +124,10 @@ export function camp(world: World, bot: Bot, index: number): void {
     return;
   }
   // Too early: better a threat to a lane than a guest in an empty clearing.
-  const early = team.senses.campAt[index] - world.time;
-  if (early > EARLY && bot.skill.macro >= 1 && bot.isNear(spot.x, spot.y, 14) && lurk(world, bot)) return;
+  const walk = (hypot(spot.x - unit.x, spot.y - unit.y) * 1.25) / MOVE_SPEED;
+  const early = team.senses.campAt[index] - world.time - walk;
+  // Once on the way it takes more to turn around again.
+  if (early > (bot.doing === 'lurk' ? EARLY : EARLY + 4) && bot.skill.macro >= 1 && lurk(world, bot)) return;
   bot.doing = 'walk to camp';
   bot.linger(world, spot.x + Math.cos(spot.facing) * 3, spot.y + Math.sin(spot.facing) * 3, 0.5);
 }

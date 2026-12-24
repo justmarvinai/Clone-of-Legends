@@ -11,6 +11,8 @@ import type { LaneLine } from './lanes.ts';
 import { pickMinion, WORK_RANGE, type Work } from './minions.ts';
 import { canStandAt, nextBuilding, towerOver } from './siege.ts';
 
+/** Whoever is further beside the lane goes back to it first. What is almost as far away is no work of this lane. */
+const BESIDE = 14;
 /** How far in front of what they defend people stand. */
 const POST = 9;
 
@@ -131,7 +133,7 @@ export function lane(world: World, bot: Bot, index: number, push: boolean, fight
   }
   // On a march nobody stops for minions on the way.
   const passes = marches(bot, push) && !danger && fight.foes.length === 0 && place.s < goal - 5;
-  if (place.gap > 14 || passes) {
+  if (place.gap > BESIDE || passes) {
     const on = line.point(goal);
     if (passes) bot.doing = 'march';
     bot.walk(world, on.x, on.y, 2);
@@ -149,7 +151,8 @@ export function lane(world: World, bot: Bot, index: number, push: boolean, fight
   if (helpFriends(world, bot, fight)) return;
   const foe = closestTo(unit, fight.foes);
   const near = team.senses.enemies.filter(
-    ({ x, y, guarded }) => !guarded && hypot(x - unit.x, y - unit.y) <= WORK_RANGE + 2,
+    ({ x, y, guarded }) =>
+      !guarded && hypot(x - unit.x, y - unit.y) <= WORK_RANGE + 2 && line.project(x, y).gap < BESIDE - 2,
   );
   // A minion that is about to fall comes first, then the other champion.
   // The wave may go forward up to the middle, further on it only helps the other side.
