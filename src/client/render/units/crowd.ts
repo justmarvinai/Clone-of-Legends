@@ -18,6 +18,7 @@ import type { Slot } from '../../../sim/core/constants.ts';
 import type { UnitView } from '../../../worker/protocol.ts';
 import type { ModelAsset } from '../assets.ts';
 import { Spring } from '../motion.ts';
+import { castShadow } from '../shadows.ts';
 import { Animator, type FigureLook } from './animator.ts';
 import { unitMaterial } from './material.ts';
 import type { UnitLights, UnitModel } from './model.ts';
@@ -84,7 +85,7 @@ export class Crowd {
     this.mesh = new InstancedMesh(own, patch(material, uniforms), CAPACITY);
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.mesh.customDepthMaterial = patch(new MeshDepthMaterial(), uniforms);
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    castShadow(this.mesh);
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
   }

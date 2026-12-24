@@ -57,6 +57,7 @@ Python description ─▶ distance field ─▶ mesh ─▶ paint ─▶ rig, cl
 - **Paint**: for every texel the shape tells colour, depth in folds, edges, height. That gives base colour × occlusion × edge highlights ×
   top-to-bottom gradient × brush noise, plus a normal map with small relief. Glow is stored in the alpha channel.
 - **Budgets**: champions up to 12k triangles, one 1024 texture, 1.1 MB. Minions 2.5k. World pieces 8k. A test checks every file.
+  Shadows are drawn with about a quarter of the triangles, made while loading (`src/client/render/shadows.ts`).
 - **Rig**: bones rest without rotation, so turning a bone means turning around the axes of the model. Weights follow from distance to the shapes.
 - **Animation**: poses and timing in `*_moves.py`, played as clips. Set: idle, ready, run, 2 attacks, crit, 4 casts, stun, death, recall, taunt.
 - **Grounds**: thousands of brush dabs that repeat without a seam, light painted from the same side as the sun of the game.

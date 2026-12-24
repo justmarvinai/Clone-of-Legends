@@ -11,6 +11,7 @@ import {
   TextureLoader,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { prepareShadow } from './shadows.ts';
 import { bakeClips, type ClipSet } from './units/pose.ts';
 
 const models = import.meta.glob<string>('/assets/*.glb', { query: '?url', import: 'default', eager: true });
@@ -81,6 +82,7 @@ async function loadModel(name: string): Promise<ModelAsset> {
   const { map, normalMap } = (mesh as Mesh).material as MeshStandardMaterial;
   if (!map) throw new Error(`Model without paint: ${name}`);
   map.anisotropy = 4;
+  await prepareShadow((mesh as Mesh).geometry);
   const skinned = (mesh as SkinnedMesh).isSkinnedMesh;
   return {
     scene,

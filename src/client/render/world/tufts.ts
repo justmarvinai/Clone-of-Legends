@@ -4,8 +4,9 @@ type Corner = readonly [number, number, number];
 
 const same = (a: Corner, b: Corner) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6;
 
-/** Blades thinner than this bend in two steps, nobody sees more. */
+/** Blades thinner or shorter than this bend in two steps, nobody sees more. */
 const THIN = 0.055;
+const SHORT = 0.7;
 
 /** Collects triangles with a colour per corner. */
 class Shape {
@@ -39,7 +40,7 @@ class Shape {
   ): void {
     const dirX = Math.cos(angle);
     const dirZ = Math.sin(angle);
-    const steps = width < THIN ? 2 : 3;
+    const steps = width < THIN || height < SHORT ? 2 : 3;
     const at = (t: number, side: number): Corner => {
       const w = width * 0.5 * (1 - t * t) * side;
       const out = lean * t * t;

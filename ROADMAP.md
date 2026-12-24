@@ -95,7 +95,7 @@ _Done when_: a match can be played from start to victory screen, and 100 headles
 
 Checked here: 288 headless matches between all levels, every one with a winner, 27 minutes on average. Master beats Veteran in 85% of 72,
 Veteran beats Adept in 74% of 72, Adept beats Novice in 96% of 24. Ten champions with random items doing random things for 100 simulated
-minutes leave no broken state. A tick takes 1.4 to 2.3 ms at the 99th percentile. Large fights with six champions reach 151 draw calls and 538k
+minutes leave no broken state. A tick takes 1.4 to 2.3 ms at the 99th percentile. The largest fights found, inside a base, reach 151 draw calls and 553k
 triangles. The whole game is 19 MB to download, so from M5 on a match only loads the champions that take part.
 Open until the test break: whether Adept is a fair opponent for a person, feel, real frame rate, sound.
 

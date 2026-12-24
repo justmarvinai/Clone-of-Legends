@@ -27,7 +27,7 @@ Opponents that think, and four new champions, so that every role has its special
 - Waves spread their blows over several enemies and no longer strike in step. Minions lose health in small steps, so last hits can be timed.
 - **Hearthwind**: whoever sets out from home runs 50% faster for up to 10 s, until the first blow.
 - The Daywell has more health, so nobody loses a match within five seconds. Walls crumble from 18:00 on instead of 26:00, Beacons that fall after 26:00 stay dark, and late death timers are a little longer, so a won fight decides more.
-- Plants cost a third fewer triangles and look the same.
+- Large fights draw up to a fifth fewer triangles and look the same: shadows use simpler shapes, plants waste nothing.
 
 ### Fixed
 

@@ -4,6 +4,7 @@ import type { Slot } from '../../../sim/core/constants.ts';
 import { FLAG, type UnitView } from '../../../worker/protocol.ts';
 import type { ModelAsset } from '../assets.ts';
 import { ease, Spring } from '../motion.ts';
+import { castShadow } from '../shadows.ts';
 import { Animator, type FigureLook } from './animator.ts';
 import { type UnitMaterial, unitMaterial } from './material.ts';
 import type { UnitModel } from './model.ts';
@@ -39,7 +40,7 @@ export class FigureModel implements UnitModel {
     });
     const skinned = mesh! as SkinnedMesh;
     skinned.material = this.lights;
-    skinned.castShadow = skinned.receiveShadow = true;
+    castShadow(skinned);
     // The clips move far beyond the resting pose, so the stored bounds do not fit.
     skinned.frustumCulled = false;
     this.bones = skinned.skeleton.bones;
