@@ -21,6 +21,8 @@ import type { Team } from './team.ts';
 const BETWEEN_CASTS = 0.3;
 /** Length of the small steps while it waits. */
 const SWAY = 1.1;
+/** As close as it gets when others already stand at the place to wait at. */
+const CROWDED = 3;
 
 /** A minion that is about to fall to one more blow. */
 export interface Strike {
@@ -159,9 +161,15 @@ export class Bot {
 
   /** Waits at a place like somebody with a restless mouse: small steps, never like a statue. */
   linger(world: World, x: number, y: number, slack = 1.2): void {
-    if (hypot(this.unit.x - x, this.unit.y - y) > slack + SWAY) {
-      this.walk(world, x, y, slack);
-      return;
+    const gap = hypot(this.unit.x - x, this.unit.y - y);
+    if (gap > slack + SWAY) {
+      const { order, stillTime } = this.unit;
+      // Friends stand all over the place: close enough, then.
+      if (gap > slack + CROWDED || order !== 'idle' || stillTime < 0.3) {
+        this.walk(world, x, y, slack);
+        return;
+      }
+      ({ x, y } = this.unit);
     }
     if (world.time < this.swayAt) {
       if (this.unit.order !== 'move') this.rest(world);

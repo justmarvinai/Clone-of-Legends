@@ -195,6 +195,11 @@ export function joinHunt(world: World, bot: Bot, id: number, x: number, y: numbe
     return;
   }
   if (snuff(world, bot, target.x, target.y)) return;
+  // Announced to everybody, but there may be a wall in between: nobody strikes what they cannot see.
+  if (!target.seen[team.senses.team]) {
+    bot.walk(world, target.x, target.y, 1);
+    return;
+  }
   // Wait for the others, unless it is already going on.
   const here = team.senses.alliesNear(target.x, target.y, 15).length;
   if (here < Math.min(2, team.party.size) && !target.memory.awake) {
