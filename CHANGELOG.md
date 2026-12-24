@@ -21,7 +21,7 @@ The first whole match: from the first wave to the fall of the Daywell, five agai
 - Simple bots on the nine other seats. They take last hits, clear camps, shop, fight for giants, defend and end the match.
 - Keys can be changed. New ones: attack champions only, pings, show off.
 - Recall and taunt animations for both champions. The game now has 69 sounds, all made from code.
-- `pnpm match` plays matches between bots without a picture, `tools/look` takes pictures of any place at any minute, and `?match&minute=12` starts a match late.
+- `pnpm match` plays matches between bots without a picture, `pnpm chaos` shakes out broken states with random players, `tools/look` takes pictures of any place at any minute, and `?match&minute=12` starts a match late.
 
 ### Changed
 
@@ -32,7 +32,8 @@ The first whole match: from the first wave to the fall of the Daywell, five agai
 
 - Sparks and splinters of hits were never visible, because they faced away from the camera.
 - Units of both sides now have equal chances when they strike at the same moment.
-- Champions struck down in the middle of a leap over a wall land beside it.
+- Champions struck down in the middle of a leap over a wall land beside it. A charge begun up there does too.
+- Blink in the middle of a leap works. Before, the leap carried the champion back and Blink was gone.
 
 ## [0.2.0] - 2026-12-23
 

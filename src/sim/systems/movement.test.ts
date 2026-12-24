@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { archer, makeWorld, run, target } from '../testkit.ts';
-import { blink, push, startDash } from './motion.ts';
+import { blink, push, startCharge, startDash } from './motion.ts';
 import { applyStatus } from './status.ts';
 
+const NOTHING = () => {};
 const alone = (x = 0, y = 0) => {
   const world = makeWorld([{ def: 'archer', team: 0, x, y }]);
   return { world, unit: world.units[0] };
@@ -169,6 +170,37 @@ describe('leaps', () => {
     run(world, 0.4);
     expect(unit.motion).toBeNull();
     expect(world.grid.walkable(unit.x, unit.y, unit.def.radius)).toBe(true);
+  });
+
+  it('a blink in the middle of a leap ends the leap', () => {
+    const { world, unit } = alone(-6);
+    startDash(world, unit, -2, 0, 0.5, 1);
+    run(world, 0.2);
+    blink(world, unit, -6, 5);
+    run(world, 0.5);
+    expect(unit.motion).toBeNull();
+    expect(unit.lift).toBe(0);
+    expect(Math.hypot(unit.x + 6, unit.y - 5)).toBeLessThan(0.01);
+  });
+
+  it('a charge that begins above a wall ends beside it', () => {
+    const { world, unit } = alone(8.6);
+    startDash(world, unit, 12, 0, 0.4, 1);
+    while (world.grid.walkable(unit.x, unit.y, unit.def.radius)) world.step();
+    startCharge(world, unit, 0, 1, 5, 16, NOTHING, NOTHING);
+    run(world, 0.6);
+    expect(unit.motion).toBeNull();
+    expect(world.grid.walkable(unit.x, unit.y, unit.def.radius)).toBe(true);
+  });
+
+  it('a charge that is cut short still cleans up', () => {
+    const { world, unit } = alone(-6);
+    let ended = 0;
+    startCharge(world, unit, 1, 0, 8, 10, NOTHING, () => ended++);
+    run(world, 0.2);
+    push(world, unit, -1, 0, 2, 0.2, 0.3);
+    run(world, 0.5);
+    expect(ended).toBe(1);
   });
 
   it('pushes stop at walls', () => {

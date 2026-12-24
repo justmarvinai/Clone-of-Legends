@@ -46,6 +46,15 @@ export function startDash(
   unit.lastDashAt = world.time;
 }
 
+/** Whatever comes next takes over. An own movement that is cut short still cleans up after itself. */
+function endMotion(world: World, unit: Unit): void {
+  const { motion } = unit;
+  if (!motion) return;
+  unit.motion = null;
+  unit.lift = 0;
+  if (!motion.forced) motion.onEnd?.(world, unit);
+}
+
 /** Jumps to a place that is known to be free, for example down from a ledge. */
 export function leap(
   world: World,
@@ -55,6 +64,7 @@ export function leap(
   duration: number,
   height: number,
 ): void {
+  endMotion(world, unit);
   unit.motion = {
     forced: false,
     fromX: unit.x,
@@ -70,6 +80,8 @@ export function leap(
 }
 
 export function blink(world: World, unit: Unit, toX: number, toY: number): void {
+  // Also in the middle of a leap, which would carry the unit back otherwise.
+  endMotion(world, unit);
   world.grid.nearestWalkable(toX, toY, unit.def.radius, spot);
   world.emit({ type: 'blink', unit: unit.id, fromX: unit.x, fromY: unit.y, toX: spot.x, toY: spot.y });
   unit.x = spot.x;
@@ -93,9 +105,11 @@ export function startCharge(
   const share = 1 - Math.min(0.8, strengthOf(unit, 'hobble'));
   const reach = freeWay(world, unit, dirX, dirY, length * share);
   unit.lastDashAt = world.time;
-  const toX = unit.x + dirX * reach;
-  const toY = unit.y + dirY * reach;
-  const duration = Math.max(0.05, reach / speed);
+  // Begun in the air above a rock, it ends beside the rock.
+  world.grid.nearestWalkable(unit.x + dirX * reach, unit.y + dirY * reach, unit.def.radius, spot);
+  const { x: toX, y: toY } = spot;
+  const duration = Math.max(0.05, Math.hypot(toX - unit.x, toY - unit.y) / speed);
+  endMotion(world, unit);
   unit.motion = {
     forced: false,
     fromX: unit.x,
@@ -148,12 +162,14 @@ export function push(
   world.grid.nearestWalkable(unit.x + dirX * reach, unit.y + dirY * reach, unit.def.radius, spot);
   interruptCast(world, unit);
   cancelAttack(world, unit);
+  const { x: toX, y: toY } = spot;
+  endMotion(world, unit);
   unit.motion = {
     forced: true,
     fromX: unit.x,
     fromY: unit.y,
-    toX: spot.x,
-    toY: spot.y,
+    toX,
+    toY,
     startedAt: world.time,
     duration,
     height,

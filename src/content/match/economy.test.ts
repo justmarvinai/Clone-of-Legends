@@ -31,6 +31,27 @@ describe('income and levels', () => {
     expect([rank('Q'), rank('W'), juno.hero!.points]).toEqual([1, 0, 0]);
   });
 
+  it('a rank gained during a wind-up never leaves a debt of mana', () => {
+    const { world, heroes } = startMatch([['juno', 0, 'mid']]);
+    const [juno] = heroes;
+    act(world, juno, { type: 'skill', slot: 'Q' });
+    juno.level = 3;
+    juno.hero!.points = 1;
+    // Away from the Hearth, which would refill it at once.
+    place(world, juno, 0, 2);
+    world.step();
+    // Enough for the first rank, not enough for the second.
+    juno.mana = 41;
+    act(world, juno, { type: 'cast', slot: 'Q', x: juno.x + 5, y: juno.y });
+    expect(juno.cast).not.toBeNull();
+    act(world, juno, { type: 'skill', slot: 'Q' });
+    for (let tick = 0; tick < 40; tick++) {
+      world.step();
+      expect(juno.mana).toBeGreaterThanOrEqual(0);
+    }
+    expect(juno.cast).toBeNull();
+  });
+
   it('gives gold for the last hit and experience to everybody close', () => {
     const { world, heroes } = startMatch([
       ['juno', 0, 'low'],

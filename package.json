@@ -19,6 +19,7 @@
     "test:e2e": "playwright test",
     "match": "node tools/headless/match.ts",
     "soak": "node tools/headless/soak.ts",
+    "chaos": "node tools/headless/chaos.ts",
     "forge": "node tools/forge/cli.ts",
     "film": "node tools/film.ts"
   },

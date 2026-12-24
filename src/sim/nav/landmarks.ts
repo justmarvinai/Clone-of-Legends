@@ -1,4 +1,4 @@
-import type { NavGrid } from './grid.ts';
+import { CELL, type NavGrid } from './grid.ts';
 
 const COUNT = 10;
 /** The tables are made for a body of this size. For others they are a close guess. */
@@ -61,23 +61,40 @@ export class Landmarks {
 
 /** Distances are kept in tenths of a cell. */
 const SCALE = 10;
+/** Longer than the longest single step, which is a jump down a ledge. */
+const RING = 512;
 
 function firstFree({ clearance }: NavGrid): number {
   for (let cell = 0; cell < clearance.length; cell++) if (clearance[cell] >= BODY) return cell;
   return 0;
 }
 
-/** Walking distance from one cell to all others. Straight steps cost 10, diagonal ones 14. */
+/**
+ * Walking distance from one cell to all others. Straight steps cost 10, diagonal ones 14. Ledges count in both
+ * directions here: the tables may promise too little way, never too much, or the search would miss the jump.
+ */
 function flood(grid: NavGrid, start: number): Uint16Array {
   const { cols, rows, clearance } = grid;
   const out = new Uint16Array(cols * rows).fill(FAR);
   // Costs are small whole numbers, so a ring of buckets replaces a heap.
-  const buckets: number[][] = Array.from({ length: 15 }, () => []);
+  const buckets: number[][] = Array.from({ length: RING }, () => []);
   out[start] = 0;
   buckets[0].push(start);
   let open = 1;
+  const jumps = new Map<number, { cell: number; way: number }[]>();
+  for (const [from, { cell, length }] of grid.drops) {
+    const way = Math.min(RING - 1, Math.floor((length / CELL) * SCALE));
+    jumps.set(from, [...(jumps.get(from) ?? []), { cell, way }]);
+    jumps.set(cell, [...(jumps.get(cell) ?? []), { cell: from, way }]);
+  }
+  const reach = (next: number, way: number) => {
+    if (way >= out[next]) return;
+    out[next] = way;
+    buckets[way % RING].push(next);
+    open++;
+  };
   for (let cost = 0; open > 0; cost++) {
-    const bucket = buckets[cost % 15];
+    const bucket = buckets[cost % RING];
     for (let k = 0; k < bucket.length; k++) {
       const cell = bucket[k];
       open--;
@@ -91,12 +108,9 @@ function flood(grid: NavGrid, start: number): Uint16Array {
         const next = r * cols + c;
         if (clearance[next] < BODY) continue;
         if (i > 3 && (clearance[row * cols + c] < BODY || clearance[r * cols + col] < BODY)) continue;
-        const way = cost + (i > 3 ? 14 : 10);
-        if (way >= out[next]) continue;
-        out[next] = way;
-        buckets[way % 15].push(next);
-        open++;
+        reach(next, cost + (i > 3 ? 14 : 10));
       }
+      for (const jump of jumps.get(cell) ?? []) reach(jump.cell, cost + jump.way);
     }
     bucket.length = 0;
   }

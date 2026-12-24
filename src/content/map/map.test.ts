@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { World } from '../../sim/core/world.ts';
 import { NavGrid } from '../../sim/nav/grid.ts';
 import { Pathfinder } from '../../sim/nav/pathfinder.ts';
 import { content } from '../index.ts';
@@ -107,6 +108,26 @@ describe('Broken Meridian', () => {
       const up = wayLength(to[0], to[1], from[0], from[1]);
       expect(down).toBeLessThan(15);
       expect(up).toBeGreaterThan(down + 10);
+    }
+  });
+
+  it('lets champions jump down every ledge, wherever they click below', () => {
+    for (const { from, to } of ledges) {
+      const side = Math.sign(from[1]);
+      for (const [x, y] of [
+        [0, 0],
+        [0.8, 0.8],
+        [0, -2],
+      ]) {
+        const world = new World(content, { seed: 1, map: 'meridian' });
+        const hero = world.join('juno', 0, 'mid', { talismans: [], oaths: [] });
+        hero.x = from[0] + side * 1.2;
+        hero.y = from[1] + side * 2.4;
+        world.issue(hero.id, { type: 'move', x: to[0] + x, y: to[1] + side * y });
+        for (let tick = 0; tick < 150; tick++) world.step();
+        const gap = Math.hypot(hero.x - to[0] - x, hero.y - to[1] - side * y);
+        expect(gap, `${from} with ${x}, ${y}`).toBeLessThan(0.1);
+      }
     }
   });
 

@@ -137,7 +137,6 @@ export const shoulderThrough: AbilityDef = {
     const touched: number[] = [];
     const amount = value('damage') + value('attackShare') * caster.stats.attack;
     const stun = value('stun');
-    caster.stance = STANCE.charge;
     const contact = (w: World, unit: Unit) => {
       for (const target of enemiesInCircle(w, unit, unit.x, unit.y, value('width') / 2)) {
         if (touched.includes(target.id)) continue;
@@ -170,6 +169,7 @@ export const shoulderThrough: AbilityDef = {
     startCharge(world, caster, dirX, dirY, value('range'), value('speed'), contact, (_, unit) => {
       if (unit.stance === STANCE.charge) unit.stance = STANCE.none;
     });
+    caster.stance = STANCE.charge;
   },
 };
 

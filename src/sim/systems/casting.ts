@@ -143,7 +143,8 @@ function releaseCast(world: World, unit: Unit): void {
       cast.y = unit.y + (dy / length) * range;
     }
   }
-  if (!world.freeMana(unit)) unit.mana -= atRank(ability.def.mana, ability.rank);
+  // A rank gained during the wind-up makes the cast dearer than what was asked for at its start.
+  if (!world.freeMana(unit)) unit.mana = Math.max(0, unit.mana - atRank(ability.def.mana, ability.rank));
   startCooldown(world, unit, ability, cooldownOf(unit, ability));
   unit.facing = Math.atan2(cast.dirY, cast.dirX);
   unit.cast = null;

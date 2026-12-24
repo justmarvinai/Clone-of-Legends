@@ -111,7 +111,10 @@ function dropsDown(world: World, unit: Unit): boolean {
   if (grid.drops.size === 0) return false;
   const drop = grid.drops.get(grid.rowOf(unit.y) * grid.cols + grid.colOf(unit.x));
   const { path, pathStep } = unit;
-  if (!drop || path[pathStep * 2] !== drop.toX || path[pathStep * 2 + 1] !== drop.toY) return false;
+  // The next waypoint is the landing place, or the goal itself when it lies right there.
+  if (!drop) return false;
+  const next = grid.rowOf(path[pathStep * 2 + 1]) * grid.cols + grid.colOf(path[pathStep * 2]);
+  if (next !== drop.cell) return false;
   leap(world, unit, drop.toX, drop.toY, drop.length / DROP_SPEED, 1.1);
   unit.repathAt = 0;
   return true;
