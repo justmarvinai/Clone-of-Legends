@@ -97,6 +97,13 @@ export function breakWards(world: World, bot: Bot): boolean {
       (bot.skill.macro > 0 || bot.distanceTo(other) < unit.stats.range + 1),
   );
   if (!post) return false;
+  if (post.guarded) {
+    // A barrow does not mind blows. Feet do it, but nobody makes a detour with somebody waiting around the corner.
+    if (team.influence.risk(post.x, post.y, unit) > 0.5) return false;
+    bot.doing = 'trample';
+    if (bot.distanceTo(post) > 0.6) bot.walk(world, post.x, post.y, 0.4);
+    return true;
+  }
   bot.doing = 'break ward';
   bot.attack(world, post);
   return true;
