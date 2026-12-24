@@ -88,6 +88,8 @@ export const mound: EffectDef = {
       }
     }
     barrow.memory.trodden = trodden ? (barrow.memory.trodden ?? 0) + 0.1 : 0;
+    // Its bar shows how long it will stand under those feet.
+    barrow.health = barrow.stats.health * Math.max(0.01, 1 - barrow.memory.trodden / values.seconds);
     if (barrow.memory.trodden < values.seconds) return;
     burst(world, king ?? barrow, 'dunmarrow.cave_in', 1.6, barrow);
     world.dismiss(barrow);

@@ -12,7 +12,7 @@ export const text = {
   choose: 'Choose your champion',
   benchmark: 'Performance test',
   milestone:
-    'Milestone 4: Opponents. Six champions and bots that think, dodge, roam and plan. Until the roster is complete, a champion can appear on both sides.',
+    'Milestone 5: Roster I. Ten champions, and in every match ten different ones meet. Ten more are on their way.',
   minds: {
     title: 'What the bots think',
     chances: 'odds',

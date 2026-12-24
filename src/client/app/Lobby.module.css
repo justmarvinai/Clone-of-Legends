@@ -83,7 +83,7 @@
 .setup {
   zoom: var(--ui);
   display: grid;
-  grid-template-columns: 300px 340px minmax(0, 1fr);
+  grid-template-columns: 340px 340px minmax(0, 1fr);
   flex: 1;
   gap: 18px;
   width: min(1560px, 100% - 64px);
@@ -154,14 +154,12 @@
   margin-top: 3px;
 }
 .roster {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
 }
 .roster button {
-  width: 68px;
-  height: 68px;
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
   border-radius: 50%;

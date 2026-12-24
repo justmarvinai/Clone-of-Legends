@@ -150,6 +150,8 @@ export class Bars {
         const small = def.radius < 0.6;
         const giant = def.radius > 1.8 && def.kind !== 'structure';
         const pool = Math.max(1, view.maxHealth);
+        // Things with a single life only show a bar while it runs out, for example a barrow under somebody's feet.
+        if (def.kind === 'ward' && pool === 1 && view.health >= pool) continue;
         const total = Math.max(1, (view.health + view.shield) / pool);
         this.anchor.setXYZW(
           i,
