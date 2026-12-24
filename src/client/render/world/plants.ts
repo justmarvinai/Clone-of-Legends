@@ -11,7 +11,7 @@ import { flowerTuft, grassTuft, heatherTuft, reedTuft, wheatTuft } from './tufts
 import { windTime } from './wind.ts';
 
 /** Side of the squares that are drawn or skipped as a whole. */
-const CHUNK = 22;
+const CHUNK = 16;
 /** Plants per square unit of brush. The same on every quality level, because it matters for the game. */
 const BRUSH = 3.4;
 

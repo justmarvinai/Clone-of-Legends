@@ -1,23 +1,29 @@
 import { BufferAttribute, BufferGeometry, Color } from 'three';
 
+type Corner = readonly [number, number, number];
+
+const same = (a: Corner, b: Corner) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6;
+
+/** Blades thinner than this bend in two steps, nobody sees more. */
+const THIN = 0.055;
+
 /** Collects triangles with a colour per corner. */
 class Shape {
   private readonly positions: number[] = [];
   private readonly colors: number[] = [];
 
-  quad(corners: readonly (readonly [number, number, number])[], low: Color, high: Color): void {
+  quad(corners: readonly Corner[], low: Color, high: Color): void {
     const [a, b, c, d] = corners;
-    for (const [corner, color] of [
-      [a, low],
-      [b, low],
-      [c, high],
-      [a, low],
-      [c, high],
-      [d, high],
-    ] as const) {
+    // A side without length, like the tip of a blade, needs only one triangle.
+    if (!same(a, b)) this.triangle([a, b, c], [low, low, high]);
+    if (!same(c, d)) this.triangle([a, c, d], [low, high, high]);
+  }
+
+  private triangle(corners: readonly Corner[], colors: readonly Color[]): void {
+    corners.forEach((corner, i) => {
       this.positions.push(...corner);
-      this.colors.push(color.r, color.g, color.b);
-    }
+      this.colors.push(colors[i].r, colors[i].g, colors[i].b);
+    });
   }
 
   /** A blade that starts at (x, z), leans by `lean` toward `angle` and ends in a tip. */
@@ -33,8 +39,8 @@ class Shape {
   ): void {
     const dirX = Math.cos(angle);
     const dirZ = Math.sin(angle);
-    const steps = 3;
-    const at = (t: number, side: number): [number, number, number] => {
+    const steps = width < THIN ? 2 : 3;
+    const at = (t: number, side: number): Corner => {
       const w = width * 0.5 * (1 - t * t) * side;
       const out = lean * t * t;
       return [x + dirX * out - dirZ * w, height * t * (1 - lean * 0.12 * t), z + dirZ * out + dirX * w];
