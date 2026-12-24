@@ -17,6 +17,7 @@ Ten champions, so that in every match ten different ones meet.
 
 ### Changed
 
+- Brannoch, Juno and Ysolde were adjusted: Juno's shots and Brannoch's charge hurt a little less, Ysolde writes down more and lives longer. Kessrith and Vespera got a little stronger.
 - Nobody appears twice in a match any more. Bots take the seats they are good at.
 - A match loads only the champions that take part, and all models arrive packed: 16 MB instead of 21 MB until the first step.
 

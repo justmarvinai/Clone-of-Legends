@@ -28,7 +28,7 @@ export const brannoch: UnitDef = {
     mana: 42,
     manaRegen: 0.1,
     attack: 3.4,
-    armor: 4.6,
+    armor: 4.3,
     resist: 1.9,
     attackSpeed: 0.022,
   },
