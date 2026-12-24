@@ -17,13 +17,15 @@ Ten champions, so that in every match ten different ones meet.
 
 ### Changed
 
-- Brannoch, Juno and Ysolde were adjusted: Juno's shots and Brannoch's charge hurt a little less, Ysolde writes down more and lives longer. Kessrith and Vespera got a little stronger.
+- Brannoch, Juno and Ysolde were adjusted: Juno's shots and Brannoch's charge hurt a little less. Ysolde writes down and collects more, her debts last 8 s, Foreclosure lasts 10 s, and she lives longer. Kessrith and Vespera got a little stronger.
 - Nobody appears twice in a match any more. Bots take the seats they are good at.
 - A match loads only the champions that take part, and all models arrive packed: 16 MB instead of 21 MB until the first step.
 
 ### Fixed
 
 - Bots stood still like statues when their waiting place was next to a rock or a friend.
+- The slow of Ysolde's Interest hardly grew with the debt, because her own blows had already collected most of it.
+- The performance test showed no gates, and bots gave up on giants behind a wall.
 - Status badges of champion abilities showed technical names instead of a text.
 - No match could be started on the live site: a helper for shadows needed WebAssembly, which the security rules of the site forbid. The browser tests now run with the same rules.
 

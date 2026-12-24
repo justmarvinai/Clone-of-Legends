@@ -10,13 +10,13 @@ describe('Ysolde', () => {
     const { world, hero, units } = duel('ysolde', [['juno', 1, 1.8, 0]]);
     const [juno] = units;
     strike(world, juno, hero, 300, 'ability');
-    expect(debtShare(hero, juno)).toBeCloseTo((300 * 0.36) / (80 + 24 * 5));
+    expect(debtShare(hero, juno)).toBeCloseTo((300 * 0.45) / (80 + 26 * 5));
     expect(readMark(juno.marks, 'debt')).toBeGreaterThan(0);
     const before = debtShare(hero, juno);
     strike(world, hero, juno, 1);
     expect(debtShare(hero, juno)).toBeLessThan(before);
     // The rest lapses.
-    run(world, 6.5);
+    run(world, 8.5);
     expect(debtShare(hero, juno)).toBe(0);
     expect(readMark(juno.marks, 'debt')).toBe(0);
   });
@@ -83,7 +83,7 @@ describe('Ysolde', () => {
     world.issue(hero.id, { type: 'attack', target: juno.id });
     const events = run(world, 1.6);
     expect(ofType(events, 'damage').filter(({ visual }) => visual === 'ysolde.interest')).toHaveLength(2);
-    expect(strengthOf(juno, 'slow')).toBeGreaterThan(0.26);
+    expect(strengthOf(juno, 'slow')).toBeGreaterThan(0.45);
     expect(hero.stats.attackSpeed).toBeCloseTo(speed);
   });
 
@@ -94,7 +94,7 @@ describe('Ysolde', () => {
     run(world, 0.5);
     const owed = debtShare(hero, juno);
     expect(owed).toBeGreaterThan(0);
-    run(world, 6.5);
+    run(world, 8.5);
     expect(debtShare(hero, juno)).toBeCloseTo(owed);
     world.issue(hero.id, { type: 'attack', target: juno.id });
     run(world, 0.2);

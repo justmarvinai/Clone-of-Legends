@@ -64,3 +64,12 @@ and everybody starts to strike in a rhythm of its own.
 
 **D-021 · The Hearth sends everybody off with a wind.** *Why*: the way back to the lane was the dullest part of a match, about 25 s without a decision.
 It ends with the first blow, so it never decides a fight.
+
+**D-022 · Shadows are drawn with simple shapes from the forge.** *Why*: shadows doubled the triangles of a fight. The first solution simplified models in the browser with
+a WebAssembly helper, which the security rules of the live site forbid. Now every model carries its simple shape in the file, and the browser only picks it.
+
+**D-023 · Ten different champions in every match.** *Why*: with mirrored teams it was hard to tell friend from enemy, and win rates of champions said nothing.
+Bots choose seats by what they are good at, the player's choice comes first.
+
+**D-024 · Models are packed when the game is built.** *Why*: hosts compress scripts but not 3D files. Packed models save a fifth of the download, and the browser unpacks
+them with what it has built in.

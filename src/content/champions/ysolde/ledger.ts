@@ -10,18 +10,18 @@ import { MAX_LEVEL } from '../../../sim/systems/levels.ts';
 export const PAYMENT = 'ysolde.payment';
 
 const values = {
-  share: 0.36,
-  lasts: 6,
+  share: 0.45,
+  lasts: 8,
   cap: 80,
-  capPerLevel: 24,
-  collect: 0.34,
-  least: 10,
+  capPerLevel: 26,
+  collect: 0.45,
+  least: 15,
   apexHeal: 0.35,
 };
 
 /**
  * What champions do to her is written down. Every hit of hers on them collects a part of it.
- * `state[id]` is what that champion owes, `state.until<id>` when it lapses.
+ * `state[id]` is what that champion owes, `state.until<id>` when it lapses, `state.most<id>` what it was before her hits.
  */
 export const ledger: EffectDef = {
   id: 'ysolde.ledger',
@@ -65,6 +65,13 @@ export function debtShare(unit: Unit, target: Unit): number {
   return (findEffect(unit, 'passive')?.state[target.id] ?? 0) / capOf(unit);
 }
 
+/** The same before her latest hits collected a part of it. */
+export function writtenShare(world: World, unit: Unit, target: Unit): number {
+  const state = findEffect(unit, 'passive')?.state;
+  if (!state || !(state[`until${target.id}`] > world.time)) return 0;
+  return state[`most${target.id}`] / capOf(unit);
+}
+
 export function addDebt(
   world: World,
   unit: Unit,
@@ -73,6 +80,7 @@ export function addDebt(
   amount: number,
 ): void {
   state[debtor.id] = Math.min(capOf(unit), (state[debtor.id] ?? 0) + amount);
+  state[`most${debtor.id}`] = state[debtor.id];
   state[`until${debtor.id}`] = world.time + values.lasts;
   showDebt(unit, state, debtor);
 }

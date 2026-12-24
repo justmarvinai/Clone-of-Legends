@@ -43,9 +43,9 @@ Broad old bridge warden with a studded door for a shield and a brass bell on a c
 Lean debt collector in a long grey coat, rapier and a ledger chained to her belt.
 - **Passive, Ledger**: damage a champion deals to her becomes debt. Her hits on them collect it as bonus damage. *Apex*: collecting heals her.
 - **Q, Itemize**: short thrust, up to three times. A thrust into a new direction deals 35% more.
-- **W, Escrow**: for 1.5 s, half of incoming damage is postponed and paid over 4 s. Taking down the debtor cancels the rest.
+- **W, Escrow**: for a moment, half of incoming damage is postponed and paid over 4 s. Taking down the debtor cancels the rest.
 - **E, Interest**: her next two attacks are faster. The second slows, more so on whoever owes most.
-- **R, Foreclosure**: marks one champion for 8 s. Their debt stops expiring, counts double, and she cannot be slowed while chasing them.
+- **R, Foreclosure**: marks one champion for 10 s. Their debt stops expiring, counts double, and she cannot be slowed while chasing them.
 - *Weak to*: enemies who refuse to trade, being focused by several at once.
 
 ### 3. Old Ogrun, the Orchard-Back

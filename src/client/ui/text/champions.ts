@@ -63,7 +63,7 @@ export const passives: Record<string, Entry> = {
   },
   'ysolde.ledger': {
     name: 'Ledger',
-    body: '{share%} of the damage that champions deal to you becomes their debt. Every hit of yours collects a third of it as extra damage. Debts lapse after {lasts} s.',
+    body: '{share%} of the damage that champions deal to you becomes their debt. Every hit of yours collects {collect%} of it as extra damage. Debts lapse after {lasts} s.',
   },
   'kessrith.guttering': {
     name: 'Guttering',

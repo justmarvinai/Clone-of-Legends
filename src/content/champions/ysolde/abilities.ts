@@ -7,7 +7,7 @@ import { cooldownOf } from '../../../sim/systems/casting.ts';
 import { dealDamage, mitigation } from '../../../sim/systems/damage.ts';
 import { startCharge } from '../../../sim/systems/motion.ts';
 import { applyStatus } from '../../../sim/systems/status.ts';
-import { addDebt, debtShare, isForeclosed, PAYMENT } from './ledger.ts';
+import { addDebt, isForeclosed, PAYMENT, writtenShare } from './ledger.ts';
 
 /** `Unit.stance` of Ysolde. */
 export const STANCE = { none: 0, escrow: 1 } as const;
@@ -43,7 +43,7 @@ export const itemize: AbilityDef = {
     step: [2.7],
     speed: [18],
     damage: [18, 36, 54, 72],
-    attackShare: [0.5],
+    attackShare: [0.6],
     thrusts: [3],
     open: [3.2],
     pause: [0.3],
@@ -159,7 +159,7 @@ export const escrow: AbilityDef = {
   id: 'ysolde.escrow',
   targeting: { shape: 'self' },
   maxRank: 4,
-  cooldown: [18, 16, 14, 12],
+  cooldown: [16, 14, 12, 10],
   mana: [40],
   windup: 0,
   values: { duration: [1.5, 1.75, 2, 2.25], share: [0.5], over: [4] },
@@ -180,7 +180,7 @@ const due: EffectDef = {
     abilityDamage(world, unit, target, { amount: state.damage, type: 'physical', visual: 'ysolde.interest' });
     state.count = (state.count ?? 0) + 1;
     if (state.count < effect.def.values.attacks) return;
-    const slow = state.slow + state.debtSlow * debtShare(unit, target);
+    const slow = state.slow + state.debtSlow * writtenShare(world, unit, target);
     applyStatus(world, target, 'slow', state.slowTime, unit, slow);
     removeEffect(world, unit, effect.key);
   },
@@ -197,7 +197,7 @@ export const interest: AbilityDef = {
   values: {
     duration: [4],
     attackSpeed: [0.6, 0.75, 0.9, 1.05],
-    damage: [10, 20, 30, 40],
+    damage: [15, 30, 45, 60],
     slow: [0.25],
     debtSlow: [0.35],
     slowTime: [1.5],
@@ -253,9 +253,9 @@ export const foreclosure: AbilityDef = {
   interrupted: 0.3,
   values: {
     range: [8],
-    duration: [8],
-    damage: [60, 110, 160],
-    attackShare: [0.5],
+    duration: [10],
+    damage: [80, 145, 210],
+    attackShare: [0.6],
     debt: [0.4],
     speed: [0.15, 0.2, 0.25],
   },
