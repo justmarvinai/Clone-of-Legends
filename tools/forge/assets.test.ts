@@ -53,6 +53,8 @@ const creatures = [
   ],
   ...['shieldhand', 'slinger', 'ram', 'zealot'].flatMap((name) => [`${name}_dawn`, `${name}_dusk`]),
 ];
+/** Abilities that change how a champion stands and walks instead of having a movement of their own. */
+const REPLACED: Record<string, Record<string, string>> = { kessrith: { castW: 'snuffed' } };
 /** Movements beyond standing, walking, striking and falling. */
 const extras: Record<string, string[]> = {
   thornmane: ['castQ', 'rest'],
@@ -112,7 +114,7 @@ describe.each(champions)('$id', ({ id, abilities, passive }) => {
       'recall',
       'taunt',
     ]) {
-      expect(clips).toContain(name);
+      expect(clips).toContain(REPLACED[id]?.[name] ?? name);
     }
   });
 });

@@ -12,6 +12,8 @@ export interface ShotLook {
   linger: number;
   /** Size of the glowing ball at the tip, for slow shots that want to be dodged or watched. */
   orb?: number;
+  /** Loses dark drops on its way. */
+  drops?: Rgba;
   /** Flies in an arc this high above the straight line and looks like a stone. */
   arc?: number;
 }
@@ -23,6 +25,14 @@ export const DAYLIGHT: Rgba = [3, 2.1, 0.9, 1];
 export const NIGHTLIGHT: Rgba = [1.3, 0.8, 3, 1];
 export const INCENSE: Rgba = [0.86, 0.82, 0.78, 0.6];
 export const DUST: Rgba = [0.78, 0.66, 0.5, 0.5];
+/** Vespera writes with this. The light around it is what one sees at dusk. */
+export const INK: Rgba = [0.055, 0.03, 0.11, 0.96];
+export const INKLIGHT: Rgba = [1.15, 0.55, 2.5, 1];
+/** Seals of the ledger, and the edge of a thin sword. */
+export const WAX: Rgba = [2.5, 0.36, 0.3, 1];
+export const STEEL: Rgba = [1.5, 1.8, 2.3, 1];
+/** Light of candles and paper lamps. */
+export const CANDLE: Rgba = [2.7, 1.35, 0.42, 1];
 export const WOOD: Rgba = [0.42, 0.24, 0.12, 1];
 
 export const shotLooks: Record<string, ShotLook> = {
@@ -30,6 +40,10 @@ export const shotLooks: Record<string, ShotLook> = {
   'juno.ricochet': { color: [2.6, 1.1, 0.3, 1], width: 0.66, tail: 5.5, linger: 0.18 },
   'juno.recoil': { color: [2.2, 1.1, 0.36, 1], width: 1.1, tail: 2.8, linger: 0.12 },
   'juno.canonize': { color: [3, 2.1, 1, 1], width: 1.3, tail: 34, linger: 0.55 },
+  'vespera.attack': { color: INKLIGHT, width: 0.26, tail: 1.8, linger: 0.1, orb: 0.36, drops: INK },
+  'vespera.stroke': { color: INKLIGHT, width: 1.05, tail: 5, linger: 0.2, drops: INK },
+  'oona.attack': { color: CANDLE, width: 0.24, tail: 1.5, linger: 0.1, orb: 0.46 },
+  'oona.flicker': { color: [3, 1.6, 0.5, 1], width: 0.6, tail: 3.4, linger: 0.16, orb: 1.15 },
   'minion.seed.dawn': { color: [2.2, 1.4, 0.5, 1], width: 0.14, tail: 0.9, linger: 0.06, orb: 0.34 },
   'minion.seed.dusk': { color: [1, 0.8, 2.6, 1], width: 0.14, tail: 0.9, linger: 0.06, orb: 0.34 },
   'minion.stone.dawn': { color: [1.6, 1, 0.4, 0.7], width: 0.3, tail: 1.6, linger: 0.05, arc: 1.9 },
@@ -60,6 +74,21 @@ export const hitLooks: Record<string, HitLook> = {
   'brannoch.release': hit([2.6, 1.8, 0.7, 1]),
   'brannoch.charge': hit([2, 1.5, 0.9, 1]),
   'brannoch.vice': hit([2.4, 1.5, 0.5, 1]),
+  'ysolde.attack': hit(STEEL),
+  'ysolde.itemize': hit(STEEL, 1.1),
+  'ysolde.crosscut': hit([2.6, 1.1, 0.8, 1], 1.5),
+  'ysolde.interest': hit(GOLD, 0.7),
+  'ysolde.foreclosure': hit(WAX, 1.7),
+  'ysolde.payment': hit(WAX, 0.35),
+  'kessrith.attack': hit([2.3, 1.5, 0.9, 1], 0.9, true),
+  'kessrith.lunge': hit(EMBER, 1.3, true),
+  'kessrith.ambush': hit([1.2, 0.9, 2.6, 1], 1.4, true),
+  'kessrith.worry': hit([2.3, 1.3, 0.8, 1], 1, true),
+  'kessrith.night': hit([1.2, 0.9, 2.6, 1], 0.6),
+  'vespera.stop': hit(INKLIGHT, 1.2),
+  'vespera.strike': hit(INKLIGHT, 1.2),
+  'vespera.period': hit(INKLIGHT, 1.6),
+  'oona.festival': hit(CANDLE, 1.2),
   'minion.mallet': hit([1.1, 0.9, 0.6, 1], 0.5),
   'monster.claw': hit([2.4, 1.6, 1.1, 1], 0.8, true),
   'monster.blow': hit([1.9, 1.4, 0.9, 1], 1.4),

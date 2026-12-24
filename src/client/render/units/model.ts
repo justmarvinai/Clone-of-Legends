@@ -10,6 +10,8 @@ export interface UnitLights {
   hover: { value: number };
   /** 1 solid, 0 dissolved. */
   fade: { value: number };
+  /** Strength of everything that glows by itself. 0 is a lamp that has gone out. */
+  power?: { value: number };
 }
 
 export interface UnitModel {

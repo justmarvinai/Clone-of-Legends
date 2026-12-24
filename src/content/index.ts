@@ -48,7 +48,7 @@ export const content: Content = {
 };
 
 /** Champions the player can pick, in the order of the menu. */
-export const champions = [juno, brannoch];
+export const champions = [juno, brannoch, ysolde, kessrith, vespera, oona];
 
 /** Who stands on the other side in the lane section: always the other champion. */
 export function rivalOf(champion: string): string {

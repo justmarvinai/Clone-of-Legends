@@ -5,6 +5,7 @@ import type { Rgba } from './particles.ts';
 
 export const FLAME: Rgba = [2.3, 0.72, 0.1, 0.9];
 const FLAME_END: Rgba = [1.1, 0.12, 0.03, 0];
+export const PAPER: Rgba = [0.98, 0.9, 0.74, 1];
 const SMOKE: Rgba = [0.2, 0.17, 0.17, 0.32];
 
 /** One tongue of fire with a little smoke above it. */
@@ -75,6 +76,98 @@ export function column(
       light,
     ]);
   });
+}
+
+/** A line of light that shoots forward from (x, y) and fades from its start. */
+export function lance(
+  kit: EffectKit,
+  x: number,
+  y: number,
+  dirX: number,
+  dirY: number,
+  length: number,
+  height: number,
+  width: number,
+  life: number,
+  color: Rgba,
+): void {
+  kit.run(life, (age) => {
+    const tip = length * Math.min(1, age * 3 + 0.2);
+    const tail = length * Math.max(0, age * 1.4 - 0.4);
+    const left = 1 - age;
+    kit.streaks.add(
+      x + dirX * tail,
+      height,
+      -(y + dirY * tail),
+      x + dirX * tip,
+      height,
+      -(y + dirY * tip),
+      width * (0.3 + 0.7 * left),
+      [color[0], color[1], color[2], left],
+    );
+  });
+}
+
+/** Sheets of paper that whirl up and sail down again. */
+export function papers(
+  kit: EffectKit,
+  x: number,
+  y: number,
+  count: number,
+  force = 1,
+  color: Rgba = PAPER,
+): void {
+  for (let i = 0; i < count; i++) {
+    const angle = rand(0, Math.PI * 2);
+    const push = rand(1, 3.6) * force;
+    const tone = rand(0.8, 1.1);
+    kit.emit({
+      x: x + Math.cos(angle) * 0.4,
+      y: rand(0.4, 1.7),
+      z: -y + Math.sin(angle) * 0.4,
+      vx: Math.cos(angle) * push,
+      vy: rand(1.4, 4) * force,
+      vz: Math.sin(angle) * push,
+      life: rand(0.6, 1.2),
+      from: rand(0.09, 0.14),
+      to: 0.08,
+      color: [color[0] * tone, color[1] * tone, color[2] * tone, 1],
+      drag: 2.4,
+      gravity: 3,
+      shape: 3,
+    });
+  }
+}
+
+/** Drops of something dark and heavy. */
+export function splash(
+  kit: EffectKit,
+  x: number,
+  y: number,
+  count: number,
+  color: Rgba,
+  force = 1,
+  height = 0.4,
+): void {
+  for (let i = 0; i < count; i++) {
+    const angle = rand(0, Math.PI * 2);
+    const push = rand(1, 6) * force;
+    kit.emit({
+      x,
+      y: height,
+      z: -y,
+      vx: Math.cos(angle) * push,
+      vy: rand(2, 7) * force,
+      vz: Math.sin(angle) * push,
+      life: rand(0.35, 0.75),
+      from: rand(0.12, 0.34) * Math.min(1.3, force),
+      to: 0.06,
+      color,
+      drag: 1,
+      gravity: 17,
+      shape: 5,
+    });
+  }
 }
 
 /** Points of light that rise from a round area. `rate` is their number per second. */
