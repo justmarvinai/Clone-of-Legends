@@ -194,5 +194,12 @@ export function updateMotion(world: World, unit: Unit): void {
   unit.motion = null;
   unit.lift = 0;
   unit.repathAt = 0;
+  // A Beacon may have come back to where the leap was going to end.
+  const { def } = unit;
+  if (!def.anchored && !world.grid.walkable(unit.x, unit.y, def.radius * 0.7)) {
+    world.grid.nearestWalkable(unit.x, unit.y, def.radius, spot);
+    unit.x = spot.x;
+    unit.y = spot.y;
+  }
   motion.onEnd?.(world, unit);
 }

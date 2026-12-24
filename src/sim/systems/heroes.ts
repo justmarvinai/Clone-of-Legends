@@ -1,5 +1,6 @@
 import type { Command } from '../core/commands.ts';
 import { DT, TICK_RATE } from '../core/constants.ts';
+import { addEffect } from '../core/effects.ts';
 import type { Hero } from '../core/hero.ts';
 import { TIER } from '../core/mapdef.ts';
 import { hypot } from '../core/math.ts';
@@ -66,6 +67,9 @@ export function updateHeroes(world: World): void {
     if (gap <= hearth.radius) {
       unit.health = Math.min(unit.stats.health, unit.health + unit.stats.health * hearth.healShare * DT);
       unit.mana = Math.min(unit.stats.mana, unit.mana + unit.stats.mana * hearth.manaShare * DT);
+      const { effect, duration } = hearth.wind;
+      if (world.tick % 6 === 0 && world.time - unit.lastFoughtAt >= rules.daylight.calm)
+        addEffect(world, unit, world.effect(effect), { duration });
     }
     if (gap > hearth.shopRadius && hero.undo.length > 0) hero.undo.length = 0;
     if (hypot(unit.x - away.x, unit.y - away.y) <= hearth.radius) scorch(world, unit, hearth.enemyDamage);

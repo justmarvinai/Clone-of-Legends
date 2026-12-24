@@ -94,6 +94,11 @@ export const gearEffects: Required<Pick<EffectScript, 'casts' | 'bursts'>> = {
     },
   },
   bursts: {
+    'buff.hearthwind': (kit, actor, { x, y, dirX, dirY }) => {
+      const side = rand(-0.5, 0.5);
+      dust(kit, x - dirX * 0.4, y - dirY * 0.4, 2, -dirX * 2, -dirY * 2, 0.4);
+      motes(kit, x - dirY * side, y + dirX * side, 0.35, 2, 1, teamLight(actor), 0.9);
+    },
     'item.thorns': (kit, actor, { x, y, radius }) => {
       kit.wave(x, y, radius * 1.05, 0.32, [1, 1.7, 0.6, 0.9]);
       ringOf(kit, x, y, radius, 34, [0.42, 0.5, 0.2, 1], 3);

@@ -31,7 +31,15 @@ export interface MatchRules {
     memory: number;
   };
   death: { base: number; perLevel: number; lateFrom: number; lateTo: number; lateShare: number; cap: number };
-  hearth: { radius: number; healShare: number; manaShare: number; enemyDamage: number; shopRadius: number };
+  hearth: {
+    radius: number;
+    healShare: number;
+    manaShare: number;
+    enemyDamage: number;
+    shopRadius: number;
+    /** Effect for whoever sets out from home, and how long it lasts on the way. */
+    wind: { effect: string; duration: number };
+  };
   shop: { sellShare: number };
   daylight: { calm: number; speed: number; regenShare: number };
   surrenderFrom: number;
